@@ -26,6 +26,7 @@ Then install the plugins you want:
 | [learn](plugins/learn) | Explains a concept in a short structured chat answer, or a topic as an illustrated explainer page; keeps every answer simple and structured | `/plugin install learn@malanka-marketplace` |
 | [database-bundle](plugins/database-bundle) | Read-only SQL reviewer agent and PostgreSQL playbook | `/plugin install database-bundle@malanka-marketplace` |
 | [google](plugins/google) | Google Chat MCP: list chats, read and search messages; sending is an opt-in setting. NotebookLM: notebooks, sources, audio overviews, quizzes | `/plugin install google@malanka-marketplace` |
+| [linux](plugins/linux) | Creates, checks and debugs cron jobs and systemd timers on your machine, avoiding the traps that make them fail silently | `/plugin install linux@malanka-marketplace` |
 
 ## Adding Plugins to This Marketplace
 

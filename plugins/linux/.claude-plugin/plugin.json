@@ -1,0 +1,10 @@
+{
+  "name": "linux",
+  "version": "0.1.0",
+  "description": "Linux system tools for Claude Code — create, check and fix scheduled jobs on this machine with cron and systemd timers, avoiding the traps that make jobs fail silently",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["linux", "cron", "crontab", "systemd", "timers", "scheduling"]
+}

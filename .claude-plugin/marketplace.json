@@ -92,6 +92,16 @@
       },
       "category": "productivity",
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/google"
+    },
+    {
+      "name": "linux",
+      "source": "./plugins/linux",
+      "description": "Linux system tools — create, check and debug scheduled jobs with cron and systemd timers, avoiding the traps that make jobs fail silently",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development"
     }
   ]
 }
