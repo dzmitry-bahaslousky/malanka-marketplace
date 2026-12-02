@@ -1,0 +1,58 @@
+{
+  "name": "reflect",
+  "version": "0.1.0",
+  "description": "Claude gets better with every session: after a session closes, a background review saves the habits you repeated and writes skills for the problems you solved, so the next session already knows them",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": [
+    "learning",
+    "memory",
+    "skills",
+    "habits",
+    "hooks"
+  ],
+  "userConfig": {
+    "learn_habits": {
+      "type": "boolean",
+      "title": "Learn habits",
+      "description": "Save a preference you stated in 2 sessions of one project to that project's Claude memory, and one you stated in 2 different projects to ~/.claude/rules/habits.md, which every project loads.",
+      "default": true
+    },
+    "learn_skills": {
+      "type": "boolean",
+      "title": "Write skills",
+      "description": "When a session found the working way to do a recurring task after a failure, or you explained how to do it, write a skill for it in the project's .claude/skills folder. A strong model writes each skill, so this uses more of your Claude usage than habits do.",
+      "default": true
+    },
+    "ask_before_saving": {
+      "type": "boolean",
+      "title": "Ask before saving",
+      "description": "Off: habits and skills are saved by themselves. On: they wait until you approve them with /reflect:show, and a new session tells you how many wait.",
+      "default": false
+    },
+    "min_requests": {
+      "type": "number",
+      "title": "Shortest session to review",
+      "description": "Review a session only when it has at least this many new requests of yours. A higher number means fewer model runs.",
+      "default": 3,
+      "min": 1,
+      "max": 100
+    },
+    "archive_days": {
+      "type": "number",
+      "title": "Archive unused skills after this many days",
+      "description": "A skill written by this plugin that was not used or updated for this many days is moved out of Claude's sight into the plugin's archive folder. Skills you wrote yourself are never touched.",
+      "default": 30,
+      "min": 1,
+      "max": 3650
+    },
+    "skill_model": {
+      "type": "string",
+      "title": "Model that writes skills",
+      "description": "The model name passed to Claude Code for writing a skill, for example opus or sonnet. Finding habits and deciding whether a skill is needed always uses the small Haiku model.",
+      "default": "opus"
+    }
+  }
+}
