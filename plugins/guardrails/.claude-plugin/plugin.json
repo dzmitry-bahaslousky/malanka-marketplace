@@ -1,0 +1,36 @@
+{
+  "name": "guardrails",
+  "version": "0.1.0",
+  "description": "Checks that run before Claude acts and can say no — refuses git check bypasses and edits to files your project protects, and makes Claude look around before a first edit or a destructive command. Works the same in any language",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["guardrails", "hooks", "safety", "quality"],
+  "userConfig": {
+    "git_bypass": {
+      "type": "boolean",
+      "title": "Block git check bypasses",
+      "description": "Refuse git commands that skip the project's own git checks, such as git commit --no-verify or a changed core.hooksPath.",
+      "default": true
+    },
+    "protected_files": {
+      "type": "boolean",
+      "title": "Protect listed files",
+      "description": "Refuse edits to existing files matched by protectedFiles in the project's .claude/guardrails.json. Does nothing until a project lists files.",
+      "default": true
+    },
+    "dangerous_commands": {
+      "type": "boolean",
+      "title": "Question destructive commands",
+      "description": "Stop commands such as rm -r, git reset --hard, a forced push or DROP TABLE once, until Claude lists what is lost and how to undo it.",
+      "default": true
+    },
+    "look_before_edit": {
+      "type": "boolean",
+      "title": "Look before the first edit",
+      "description": "Stop the first edit of each file in a session until Claude has searched for what refers to it. Adds one extra step per file. Sensitive files are always checked.",
+      "default": true
+    }
+  }
+}

@@ -31,3 +31,6 @@ jobs:
 
       - name: Validate marketplace and plugins
         run: node .github/scripts/validate.js
+
+      - name: Run plugin tests
+        run: node --test "plugins/*/test/*.test.js"

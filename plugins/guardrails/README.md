@@ -1,0 +1,90 @@
+# guardrails
+
+Checks that run before Claude acts and can say no.
+
+A rule written in Claude's instructions is a request: Claude may forget it or decide this case is an exception. This plugin puts four rules into hooks, small programs that Claude Code runs by itself before each tool call. A hook can refuse the call, and Claude reads the reason and tries another way.
+
+The plugin names no programming language and no language's tools, so it works the same in any project. What is specific to your project goes into one file, `.claude/guardrails.json`.
+
+## The four checks
+
+| Check | What it stops | How often |
+|---|---|---|
+| Git check bypass | `git commit --no-verify`, and pointing git at another hooks folder (`core.hooksPath`) | Every time |
+| Protected files | Editing an existing file that your project lists as protected, such as the settings of a code checker | Every time |
+| Destructive commands | `rm -r`, `git reset --hard`, `git clean -f`, a forced `git push`, `git branch -D`, `DROP TABLE`, `TRUNCATE TABLE`, `DELETE FROM`, plus your own patterns | Once per command |
+| Look before you edit | The first edit of each file in a session | Once per file |
+
+### Destructive commands
+
+The command is stopped once. Claude must list what it changes or deletes, write the one-line command that undoes it, and quote your instruction. The same command sent again then passes. The question "how do I undo this?" often shows that nothing can, which is the point.
+
+### Look before you edit
+
+Example: Claude wants to edit `price.txt`.
+
+1. If Claude searched the project for the word `price` since your last message, the edit passes. It has already looked.
+2. If not, the edit is stopped with three tasks: list every file that refers to this file, say what those files rely on that the change alters, and quote your instruction.
+3. Claude searches, answers, and sends the edit again. It passes, and so do later edits of that file.
+
+Details:
+
+- A search counts when it looks across files (the Grep tool, or `rg`, `grep`, `git grep`, `ag`, `ack` in the terminal) and contains the file's name without its extension as a whole word. A search for `payments` gives no credit for `payment.py`.
+- Reading the file does not count. Claude Code requires that before every edit, so it shows nothing about the files around it.
+- Names shared by too many files, such as `index`, `main`, `utils` or `config`, never give credit.
+- Your next message clears the credit, and so does compaction (when Claude Code replaces older conversation with a summary). An old search may describe code that has changed.
+- Edits made by a subagent (a helper session that Claude starts) pass. The main session is the one that is checked.
+- **Sensitive files get no shortcuts.** Their first edit always gets the full questions: `.env` files, `*.pem`, `*.key`, SSH keys, `credentials*`, `secrets.*`, anything in a folder named `auth`, `security`, `secrets`, `payment(s)`, `billing` or `migrations`, `.github/workflows`, and `.claude/guardrails.json` itself.
+
+## Configure a project
+
+Ask Claude to "set up guardrails", or run `/guardrails:setup`. Claude looks at the project, proposes the lists and writes the file after you confirm. Or write it by hand:
+
+```json
+{
+  "protectedFiles": ["checkstyle.xml", ".editorconfig"],
+  "sensitive": ["deploy"],
+  "exempt": ["**/build/**"],
+  "dangerousCommands": ["terraform\\s+destroy"],
+  "maxDenials": 20
+}
+```
+
+| Key | What it does |
+|---|---|
+| `protectedFiles` | Claude cannot edit an existing file that matches. Creating a new one is allowed |
+| `sensitive` | Added to the built-in sensitive list |
+| `exempt` | Matching files skip the look-before-edit check. Sensitive files are never exempt |
+| `dangerousCommands` | Extra regular expressions for destructive commands |
+| `maxDenials` | A budget per request: after this many stopped first edits since your last message, other files pass. Your next message starts a new count. Sensitive files are always checked |
+
+Patterns work like `.gitignore`. A name with no slash matches at any depth, and a folder name covers everything inside it. A pattern with a slash is matched from the project root. `**` crosses folders. Upper and lower case are ignored.
+
+Without this file, protected files does nothing and the other three checks use their defaults.
+
+## Turn a check off
+
+Each check has its own switch in the plugin's settings: `git_bypass`, `protected_files`, `dangerous_commands`, `look_before_edit`. All are on by default.
+
+## Limits
+
+- **The answers are not checked.** After a stop, the retry passes whatever Claude wrote. The checks work because Claude, given a concrete question, usually does run the search. They are a strong nudge, not a proof.
+- **These are pattern checks, not a sandbox.** The hooks read the text of a command. They see through quotes, `sudo`, `sh -c "..."` and `eval`, but not through a command built while it runs, such as one stored in a variable or fed to a shell from a here-document. For real isolation use Claude Code's permission settings or a sandbox.
+- **Protected files covers the edit tools only.** A terminal command that rewrites the file is not seen.
+- **Several calls in one message.** When Claude sends a search and an edit together, or two edits of the same file together, the order the checks run in is not defined, so the second one may pass.
+- **They cost time.** Each first edit of a file costs one extra step. For a change across many files, use `exempt` or `maxDenials`.
+- A request larger than 1 MB is refused, because a check that cannot read all of a request cannot know it is safe.
+
+## Requirements
+
+Node.js 18 or newer on your `PATH`. Without it the hooks do not run and nothing is checked.
+
+## Install
+
+```
+/plugin install guardrails@malanka-marketplace
+```
+
+## Credits
+
+The ideas come from the guardrail hooks in [ECC](https://github.com/affaan-m/ecc) (MIT): GateGuard, config protection and the `--no-verify` blocker. This plugin is a smaller, language-neutral rewrite and shares no code with it.

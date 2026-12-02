@@ -10,6 +10,12 @@ node .github/scripts/validate.js
 
 CI runs the same command on every push and pull request. Each check is a module in `.github/scripts/validate/`.
 
+Plugins with scripts keep their tests in `plugins/<name>/test/*.test.js`. CI runs them too:
+
+```bash
+node --test "plugins/*/test/*.test.js"
+```
+
 ## Adding or changing a plugin
 
 1. Create `plugins/<name>/.claude-plugin/plugin.json` with `name` and `version`.
