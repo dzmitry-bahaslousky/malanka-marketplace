@@ -27,6 +27,7 @@ Then install the plugins you want:
 | [database-bundle](plugins/database-bundle) | Read-only SQL reviewer agent and PostgreSQL playbook | `/plugin install database-bundle@malanka-marketplace` |
 | [google](plugins/google) | Google Chat MCP: list chats, read and search messages; sending is an opt-in setting. NotebookLM: notebooks, sources, audio overviews, quizzes | `/plugin install google@malanka-marketplace` |
 | [linux](plugins/linux) | Creates, checks and debugs cron jobs and systemd timers on your machine, avoiding the traps that make them fail silently | `/plugin install linux@malanka-marketplace` |
+| [guardrails](plugins/guardrails) | Checks Claude's tool calls before they run: refuses git check bypasses and edits to protected files, and makes Claude look around before a first edit or a destructive command. Works in any language | `/plugin install guardrails@malanka-marketplace` |
 
 ## Adding Plugins to This Marketplace
 

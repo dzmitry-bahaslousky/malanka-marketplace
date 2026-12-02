@@ -102,6 +102,16 @@
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
       },
       "category": "development"
+    },
+    {
+      "name": "guardrails",
+      "source": "./plugins/guardrails",
+      "description": "Checks that run before Claude acts and can say no — refuses git check bypasses and edits to files your project protects, and makes Claude look around before a first edit or a destructive command",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development"
     }
   ]
 }
