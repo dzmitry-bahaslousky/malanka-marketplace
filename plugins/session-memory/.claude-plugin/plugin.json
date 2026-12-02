@@ -1,6 +1,6 @@
 {
   "name": "session-memory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Keeps short notes for every Claude Code session and shows them to Claude when you start again in the same folder — your requests, the files edited, and a summary of what was decided and what failed",
   "author": {
     "name": "Dzmitry Bahaslouski",
@@ -28,40 +28,40 @@
     },
     "summary_min_requests": {
       "type": "number",
-      "title": "Shortest session to summarize and to list",
-      "description": "When a session closes, run the Haiku summary only if you sent at least this many requests. A higher number means fewer Haiku runs. Does not affect the summary before compaction. A session with fewer requests and without a summary or handoff is also left out of the one-line list of other sessions.",
+      "title": "Shortest session to summarize and to list (default 3)",
+      "description": "When a session closes, run the Haiku summary only if you sent at least this many requests. A higher number means fewer Haiku runs. Does not affect the summary before compaction. A session with fewer requests and without a summary or handoff is also left out of the one-line list of other sessions. Default: 3.",
       "default": 3,
       "min": 1,
       "max": 100
     },
     "max_age_days": {
       "type": "number",
-      "title": "Show notes up to this many days old",
-      "description": "At session start, skip notes that were last changed more than this many days ago. They are neither loaded nor listed.",
+      "title": "Show notes up to this many days old (default 7)",
+      "description": "At session start, skip notes that were last changed more than this many days ago. They are neither loaded nor listed. Default: 7.",
       "default": 7,
       "min": 1,
       "max": 365
     },
     "listed_sessions": {
       "type": "number",
-      "title": "How many other sessions to list",
-      "description": "Besides the one session loaded in full, list up to this many other recent sessions of the project, one line each, so Claude can read their notes when your task is related. 0 lists none.",
+      "title": "How many other sessions to list (default 10)",
+      "description": "Besides the one session loaded in full, list up to this many other recent sessions of the project, one line each, so Claude can read their notes when your task is related. 0 lists none. Default: 10.",
       "default": 10,
       "min": 0,
       "max": 30
     },
     "keep_days": {
       "type": "number",
-      "title": "Keep notes for this many days",
-      "description": "Notes last changed more than this many days ago are deleted when a session starts.",
+      "title": "Keep notes for this many days (default 30)",
+      "description": "Notes last changed more than this many days ago are deleted when a session starts. Default: 30.",
       "default": 30,
       "min": 1,
       "max": 365
     },
     "max_chars": {
       "type": "number",
-      "title": "Longest notes to show, in characters",
-      "description": "At session start, cut the shown notes to this length. The text stays in Claude's context for the whole session, so a smaller number leaves more room. Claude Code itself allows at most 10,000.",
+      "title": "Longest notes to show, in characters (default 8000)",
+      "description": "At session start, cut the shown notes to this length. The text stays in Claude's context for the whole session, so a smaller number leaves more room. Claude Code itself allows at most 10,000. Default: 8000.",
       "default": 8000,
       "min": 500,
       "max": 9500
