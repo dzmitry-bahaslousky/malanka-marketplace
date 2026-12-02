@@ -64,7 +64,3 @@ Then ask Claude, for example:
 - "Create a notebook called 'Q3 Research' and add https://example.com/paper"
 - "Generate an audio overview of my research notebook"
 - "Make flashcards from my notes notebook"
-
-## Updating googlechat-py
-
-`.mcp.json` pins googlechat-py to a release tag, so users get a new server version only with a new plugin version. Every Monday the `Update googlechat-py` workflow checks for a newer release (pre-releases count, drafts don't) and opens a pull request that moves the pin and bumps `version` in `plugin.json`. To update by hand, run `node .github/scripts/update-googlechat-py.js`.
