@@ -28,6 +28,7 @@ Then install the plugins you want:
 | [google](plugins/google) | Google Chat MCP: list chats, read and search messages; sending is an opt-in setting. NotebookLM: notebooks, sources, audio overviews, quizzes | `/plugin install google@malanka-marketplace` |
 | [linux](plugins/linux) | Creates, checks and debugs cron jobs and systemd timers on your machine, avoiding the traps that make them fail silently | `/plugin install linux@malanka-marketplace` |
 | [guardrails](plugins/guardrails) | Checks Claude's tool calls before they run: refuses git check bypasses and edits to protected files, and makes Claude look around before a first edit or a destructive command. Works in any language | `/plugin install guardrails@malanka-marketplace` |
+| [session-memory](plugins/session-memory) | Keeps short notes for every session (your requests, edited files, a summary of what was decided and what failed) and shows them to Claude when you start again in the same folder; `/session-memory:save-session` writes a detailed handoff | `/plugin install session-memory@malanka-marketplace` |
 
 ## Adding Plugins to This Marketplace
 
