@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 530" width="640" height="530" role="img" aria-label="Decision path of the look-before-edit check. Questions are asked from top to bottom; a yes on most of them lets the edit pass. A sensitive file skips every shortcut and goes straight to the questions. The last step stops the edit once and marks the file checked.">
+<title>Decision path of the look-before-edit check. Questions are asked from top to bottom; a yes on most of them lets the edit pass. A sensitive file skips every shortcut and goes straight to the questions. The last step stops the edit once and marks the file checked.</title>
+<style>
+  svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
+  .bg { fill: #f5f7fa; }
+  .box { fill: #ffffff; stroke: #ccd4df; stroke-width: 1.5; }
+  .acc { fill: #e1eaf8; stroke: #2b5fb8; stroke-width: 1.5; }
+  .ok { fill: #dcf0e4; stroke: #1d7a4a; stroke-width: 1.5; }
+  .stop { fill: #f8e1df; stroke: #b3372f; stroke-width: 1.5; }
+  .warn { fill: #faefd8; stroke: #a96300; stroke-width: 1.5; }
+  .group { fill: none; stroke: #8a97a8; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .ln { stroke: #18202b; stroke-width: 1.5; fill: none; }
+  .dash { stroke: #576272; stroke-width: 1.5; fill: none; stroke-dasharray: 4 4; }
+  .red { stroke: #b3372f; stroke-width: 1.8; fill: none; }
+  .green { stroke: #1d7a4a; stroke-width: 1.8; fill: none; }
+  .t { fill: #18202b; font-size: 13px; }
+  .b { fill: #18202b; font-size: 13.5px; font-weight: 600; }
+  .s { fill: #576272; font-size: 11.5px; }
+  .m { fill: #576272; font-size: 11.5px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .h { fill: #18202b; font-size: 15px; font-weight: 700; }
+  .tok { fill: #1d7a4a; font-size: 12px; font-weight: 600; }
+  .tstop { fill: #b3372f; font-size: 12px; font-weight: 600; }
+  .tacc { fill: #2b5fb8; font-size: 12px; font-weight: 600; }
+  .afg { fill: #18202b; } .aok { fill: #1d7a4a; } .astop { fill: #b3372f; } .amut { fill: #576272; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #10151c; }
+    .box { fill: #172029; stroke: #334152; }
+    .acc { fill: #1b2a42; stroke: #7aa7f0; }
+    .ok { fill: #15301f; stroke: #5cc98d; }
+    .stop { fill: #3d1f1c; stroke: #ef7f76; }
+    .warn { fill: #3a2c14; stroke: #e6a64a; }
+    .group { stroke: #5d6b7d; }
+    .ln { stroke: #e2e8f0; }
+    .dash { stroke: #9aa7b8; }
+    .red { stroke: #ef7f76; } .green { stroke: #5cc98d; }
+    .t, .b, .h { fill: #e2e8f0; }
+    .s, .m { fill: #9aa7b8; }
+    .tok { fill: #5cc98d; } .tstop { fill: #ef7f76; } .tacc { fill: #7aa7f0; }
+    .afg { fill: #e2e8f0; } .aok { fill: #5cc98d; } .astop { fill: #ef7f76; } .amut { fill: #9aa7b8; }
+  }
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="afg"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="aok"/></marker>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="astop"/></marker>
+  <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="amut"/></marker>
+</defs>
+<rect width="640" height="530" rx="12" class="bg"/>
+<rect x="50" y="20" width="330" height="44" rx="7" class="box"/>
+<text x="215" y="47" text-anchor="middle" class="t">Sent by a subagent?</text>
+<rect x="50" y="84" width="330" height="44" rx="7" class="box"/>
+<text x="215" y="111" text-anchor="middle" class="t">File already checked in this session?</text>
+<rect x="50" y="148" width="330" height="44" rx="7" class="warn"/>
+<text x="215" y="168" text-anchor="middle" class="t">Sensitive file?</text>
+<text x="215" y="184" text-anchor="middle" class="s">.env, *.key, auth/, payments/, migrations/ …</text>
+<rect x="50" y="212" width="330" height="44" rx="7" class="box"/>
+<text x="215" y="239" text-anchor="middle" class="t">Matches an "exempt" pattern?</text>
+<rect x="50" y="276" width="330" height="44" rx="7" class="box"/>
+<text x="215" y="296" text-anchor="middle" class="t">Searched across files for its name</text>
+<text x="215" y="312" text-anchor="middle" class="s">since your last message?</text>
+<rect x="50" y="340" width="330" height="44" rx="7" class="box"/>
+<text x="215" y="360" text-anchor="middle" class="t">"maxDenials" first edits already stopped</text>
+<text x="215" y="376" text-anchor="middle" class="s">since your last message?</text>
+<g class="ln">
+<line x1="215" y1="64" x2="215" y2="82" marker-end="url(#a)"/>
+<line x1="215" y1="128" x2="215" y2="146" marker-end="url(#a)"/>
+<line x1="215" y1="192" x2="215" y2="210" marker-end="url(#a)"/>
+<line x1="215" y1="256" x2="215" y2="274" marker-end="url(#a)"/>
+<line x1="215" y1="320" x2="215" y2="338" marker-end="url(#a)"/>
+<line x1="215" y1="384" x2="215" y2="414" marker-end="url(#a)"/>
+</g>
+<g class="s"><text x="222" y="78">no</text><text x="222" y="142">no</text><text x="222" y="206">no</text><text x="222" y="270">no</text><text x="222" y="334">no</text><text x="222" y="403">no</text></g>
+<g class="green">
+<line x1="380" y1="42" x2="448" y2="42" marker-end="url(#ag)"/>
+<line x1="380" y1="106" x2="448" y2="106" marker-end="url(#ag)"/>
+<line x1="380" y1="234" x2="448" y2="234" marker-end="url(#ag)"/>
+<line x1="380" y1="298" x2="448" y2="298" marker-end="url(#ag)"/>
+<line x1="380" y1="362" x2="448" y2="362" marker-end="url(#ag)"/>
+</g>
+<g class="tok"><text x="400" y="36">yes</text><text x="400" y="100">yes</text><text x="400" y="228">yes</text><text x="400" y="292">yes</text><text x="400" y="356">yes</text></g>
+<rect x="450" y="20" width="170" height="364" rx="10" class="ok"/>
+<text x="535" y="190" text-anchor="middle" class="b">Edit passes</text>
+<text x="535" y="212" text-anchor="middle" class="s">after a search, the file</text>
+<text x="535" y="228" text-anchor="middle" class="s">is marked checked too</text>
+<path d="M50 170 H26 V466 H48" class="red" marker-end="url(#ar)"/>
+<text x="20" y="318" text-anchor="middle" transform="rotate(-90 20 318)" class="tstop">yes: no shortcuts</text>
+<rect x="50" y="416" width="330" height="100" rx="8" class="stop"/>
+<text x="215" y="440" text-anchor="middle" class="tstop">STOP ONCE · mark the file checked</text>
+<text x="215" y="461" text-anchor="middle" class="t">Claude must list the files that use it,</text>
+<text x="215" y="478" text-anchor="middle" class="t">say what they rely on, quote your request</text>
+<text x="215" y="502" text-anchor="middle" class="s">The same edit sent again passes</text>
+<path d="M380 466 H535 V386" class="green" marker-end="url(#ag)"/>
+<text x="460" y="458" text-anchor="middle" class="tok">retry</text>
+</svg>

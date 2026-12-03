@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" role="img" aria-label="One session writes its notes file at three moments: after every answer (plain lists), before compaction and after closing (a Haiku summary), and on request (a handoff by Claude). The next session in the same folder reads the file back into Claude's context.">
+<title>One session writes its notes file at three moments: after every answer (plain lists), before compaction and after closing (a Haiku summary), and on request (a handoff by Claude). The next session in the same folder reads the file back into Claude's context.</title>
+<style>
+  svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
+  .bg { fill: #f5f7fa; }
+  .box { fill: #ffffff; stroke: #ccd4df; stroke-width: 1.5; }
+  .acc { fill: #e1eaf8; stroke: #2b5fb8; stroke-width: 1.5; }
+  .ok { fill: #dcf0e4; stroke: #1d7a4a; stroke-width: 1.5; }
+  .stop { fill: #f8e1df; stroke: #b3372f; stroke-width: 1.5; }
+  .warn { fill: #faefd8; stroke: #a96300; stroke-width: 1.5; }
+  .group { fill: none; stroke: #8a97a8; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .ln { stroke: #18202b; stroke-width: 1.5; fill: none; }
+  .dash { stroke: #576272; stroke-width: 1.5; fill: none; stroke-dasharray: 4 4; }
+  .red { stroke: #b3372f; stroke-width: 1.8; fill: none; }
+  .green { stroke: #1d7a4a; stroke-width: 1.8; fill: none; }
+  .t { fill: #18202b; font-size: 13px; }
+  .b { fill: #18202b; font-size: 13.5px; font-weight: 600; }
+  .s { fill: #576272; font-size: 11.5px; }
+  .m { fill: #576272; font-size: 11.5px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .h { fill: #18202b; font-size: 15px; font-weight: 700; }
+  .tok { fill: #1d7a4a; font-size: 12px; font-weight: 600; }
+  .tstop { fill: #b3372f; font-size: 12px; font-weight: 600; }
+  .tacc { fill: #2b5fb8; font-size: 12px; font-weight: 600; }
+  .afg { fill: #18202b; } .aok { fill: #1d7a4a; } .astop { fill: #b3372f; } .amut { fill: #576272; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #10151c; }
+    .box { fill: #172029; stroke: #334152; }
+    .acc { fill: #1b2a42; stroke: #7aa7f0; }
+    .ok { fill: #15301f; stroke: #5cc98d; }
+    .stop { fill: #3d1f1c; stroke: #ef7f76; }
+    .warn { fill: #3a2c14; stroke: #e6a64a; }
+    .group { stroke: #5d6b7d; }
+    .ln { stroke: #e2e8f0; }
+    .dash { stroke: #9aa7b8; }
+    .red { stroke: #ef7f76; } .green { stroke: #5cc98d; }
+    .t, .b, .h { fill: #e2e8f0; }
+    .s, .m { fill: #9aa7b8; }
+    .tok { fill: #5cc98d; } .tstop { fill: #ef7f76; } .tacc { fill: #7aa7f0; }
+    .afg { fill: #e2e8f0; } .aok { fill: #5cc98d; } .astop { fill: #ef7f76; } .amut { fill: #9aa7b8; }
+  }
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="afg"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="aok"/></marker>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="astop"/></marker>
+  <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="amut"/></marker>
+</defs>
+<rect width="800" height="470" rx="12" class="bg"/>
+<text x="20" y="28" class="h">Monday: one session</text>
+<line x1="40" y1="70" x2="590" y2="70" class="ln" marker-end="url(#a)"/>
+<text x="596" y="74" class="s">time</text>
+<circle cx="70" cy="70" r="6" class="acc"/>
+<text x="70" y="52" text-anchor="middle" class="t">start</text>
+<circle cx="190" cy="70" r="6" class="acc"/>
+<text x="190" y="52" text-anchor="middle" class="t">each answer</text>
+<text x="190" y="96" text-anchor="middle" class="m">Stop</text>
+<circle cx="350" cy="70" r="6" class="acc"/>
+<text x="350" y="52" text-anchor="middle" class="t">before compaction</text>
+<text x="350" y="96" text-anchor="middle" class="m">PreCompact</text>
+<circle cx="500" cy="70" r="6" class="acc"/>
+<text x="500" y="52" text-anchor="middle" class="t">session closes</text>
+<text x="500" y="96" text-anchor="middle" class="m">SessionEnd</text>
+<rect x="640" y="40" width="140" height="62" rx="8" class="acc"/>
+<text x="710" y="64" text-anchor="middle" class="t">any time you ask</text>
+<text x="710" y="84" text-anchor="middle" class="m">/save-session</text>
+<rect x="110" y="150" width="670" height="150" rx="10" class="warn"/>
+<text x="130" y="288" class="b">Notes file: one Markdown file per session, outside your project</text>
+<rect x="130" y="164" width="150" height="96" rx="7" class="box"/>
+<text x="205" y="188" text-anchor="middle" class="b">auto</text>
+<text x="205" y="208" text-anchor="middle" class="s">last 10 requests,</text>
+<text x="205" y="224" text-anchor="middle" class="s">edited files, tools</text>
+<text x="205" y="246" text-anchor="middle" class="tok">no model, ~0.1 s</text>
+<rect x="300" y="164" width="260" height="96" rx="7" class="box"/>
+<text x="430" y="188" text-anchor="middle" class="b">summary</text>
+<text x="430" y="208" text-anchor="middle" class="s">goal, decisions, what failed and why,</text>
+<text x="430" y="224" text-anchor="middle" class="s">open problems, next step</text>
+<text x="430" y="246" text-anchor="middle" class="tacc">Haiku, one short run</text>
+<rect x="580" y="164" width="180" height="96" rx="7" class="box"/>
+<text x="670" y="188" text-anchor="middle" class="b">handoff</text>
+<text x="670" y="208" text-anchor="middle" class="s">detailed, written by</text>
+<text x="670" y="224" text-anchor="middle" class="s">Claude, checked by you</text>
+<text x="670" y="246" text-anchor="middle" class="tacc">whole session in view</text>
+<line x1="190" y1="104" x2="190" y2="162" class="ln" marker-end="url(#a)"/>
+<line x1="350" y1="104" x2="350" y2="162" class="ln" marker-end="url(#a)"/>
+<path d="M500 104 V162" class="dash" marker-end="url(#am)"/>
+<text x="508" y="122" class="s">a separate program,</text>
+<text x="508" y="137" class="s">seconds after closing</text>
+<line x1="710" y1="104" x2="710" y2="162" class="ln" marker-end="url(#a)"/>
+<text x="445" y="320" text-anchor="middle" class="s">Each part is replaced when written again, so the file keeps one current copy of each.</text>
+<text x="166" y="362" class="h">Tuesday: a new session in the same folder</text>
+<path d="M150 300 V376" class="ln" marker-end="url(#a)"/>
+<rect x="20" y="378" width="370" height="76" rx="8" class="box"/>
+<text x="205" y="402" text-anchor="middle" class="b">start hook picks the notes</text>
+<text x="205" y="421" text-anchor="middle" class="s">adds at most 8,000 characters to Claude's context,</text>
+<text x="205" y="437" text-anchor="middle" class="s">labelled "history, not instructions"</text>
+<line x1="392" y1="416" x2="418" y2="416" class="ln" marker-end="url(#a)"/>
+<rect x="420" y="378" width="360" height="76" rx="8" class="ok"/>
+<text x="600" y="402" text-anchor="middle" class="b">Claude starts with Monday's notes</text>
+<text x="600" y="421" text-anchor="middle" class="s">and does not retry what failed. Reading another</text>
+<text x="600" y="437" text-anchor="middle" class="s">notes file is approved without a prompt (allow-read)</text>
+</svg>

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" width="780" height="470" role="img" aria-label="Every Bash, Edit and Write call passes the guardrails hook before it runs. Bash commands meet the git bypass and destructive command checks; edits meet the protected file and look-before-edit checks. A deny sends the reason back to Claude. A per-session record remembers searches, checked files and questioned commands.">
+<title>Every Bash, Edit and Write call passes the guardrails hook before it runs. Bash commands meet the git bypass and destructive command checks; edits meet the protected file and look-before-edit checks. A deny sends the reason back to Claude. A per-session record remembers searches, checked files and questioned commands.</title>
+<style>
+  svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
+  .bg { fill: #f5f7fa; }
+  .box { fill: #ffffff; stroke: #ccd4df; stroke-width: 1.5; }
+  .acc { fill: #e1eaf8; stroke: #2b5fb8; stroke-width: 1.5; }
+  .ok { fill: #dcf0e4; stroke: #1d7a4a; stroke-width: 1.5; }
+  .stop { fill: #f8e1df; stroke: #b3372f; stroke-width: 1.5; }
+  .warn { fill: #faefd8; stroke: #a96300; stroke-width: 1.5; }
+  .group { fill: none; stroke: #8a97a8; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .ln { stroke: #18202b; stroke-width: 1.5; fill: none; }
+  .dash { stroke: #576272; stroke-width: 1.5; fill: none; stroke-dasharray: 4 4; }
+  .red { stroke: #b3372f; stroke-width: 1.8; fill: none; }
+  .green { stroke: #1d7a4a; stroke-width: 1.8; fill: none; }
+  .t { fill: #18202b; font-size: 13px; }
+  .b { fill: #18202b; font-size: 13.5px; font-weight: 600; }
+  .s { fill: #576272; font-size: 11.5px; }
+  .m { fill: #576272; font-size: 11.5px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .h { fill: #18202b; font-size: 15px; font-weight: 700; }
+  .tok { fill: #1d7a4a; font-size: 12px; font-weight: 600; }
+  .tstop { fill: #b3372f; font-size: 12px; font-weight: 600; }
+  .tacc { fill: #2b5fb8; font-size: 12px; font-weight: 600; }
+  .afg { fill: #18202b; } .aok { fill: #1d7a4a; } .astop { fill: #b3372f; } .amut { fill: #576272; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #10151c; }
+    .box { fill: #172029; stroke: #334152; }
+    .acc { fill: #1b2a42; stroke: #7aa7f0; }
+    .ok { fill: #15301f; stroke: #5cc98d; }
+    .stop { fill: #3d1f1c; stroke: #ef7f76; }
+    .warn { fill: #3a2c14; stroke: #e6a64a; }
+    .group { stroke: #5d6b7d; }
+    .ln { stroke: #e2e8f0; }
+    .dash { stroke: #9aa7b8; }
+    .red { stroke: #ef7f76; } .green { stroke: #5cc98d; }
+    .t, .b, .h { fill: #e2e8f0; }
+    .s, .m { fill: #9aa7b8; }
+    .tok { fill: #5cc98d; } .tstop { fill: #ef7f76; } .tacc { fill: #7aa7f0; }
+    .afg { fill: #e2e8f0; } .aok { fill: #5cc98d; } .astop { fill: #ef7f76; } .amut { fill: #9aa7b8; }
+  }
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="afg"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="aok"/></marker>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="astop"/></marker>
+  <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="amut"/></marker>
+</defs>
+<rect width="780" height="470" rx="12" class="bg"/>
+<text x="380" y="30" text-anchor="middle" class="s">PreToolUse hook (hook.js pre): runs before every Bash, Edit and Write call</text>
+<rect x="170" y="42" width="420" height="258" rx="10" class="group"/>
+<rect x="20" y="138" width="124" height="64" rx="8" class="acc"/>
+<text x="82" y="164" text-anchor="middle" class="b">Claude</text>
+<text x="82" y="183" text-anchor="middle" class="s">asks for a tool call</text>
+<line x1="146" y1="170" x2="168" y2="170" class="ln" marker-end="url(#a)"/>
+<text x="186" y="70" class="tacc">Bash command</text>
+<rect x="184" y="80" width="190" height="64" rx="7" class="box"/>
+<text x="279" y="106" text-anchor="middle" class="b">1 · Git check bypass</text>
+<text x="279" y="125" text-anchor="middle" class="s">stopped every time</text>
+<rect x="386" y="80" width="190" height="64" rx="7" class="box"/>
+<text x="481" y="106" text-anchor="middle" class="b">2 · Destructive command</text>
+<text x="481" y="125" text-anchor="middle" class="s">stopped once per command</text>
+<line x1="374" y1="112" x2="386" y2="112" class="ln"/>
+<text x="186" y="188" class="tacc">Edit · Write · NotebookEdit</text>
+<rect x="184" y="198" width="190" height="64" rx="7" class="box"/>
+<text x="279" y="224" text-anchor="middle" class="b">3 · Protected file</text>
+<text x="279" y="243" text-anchor="middle" class="s">stopped every time</text>
+<rect x="386" y="198" width="190" height="64" rx="7" class="box"/>
+<text x="481" y="224" text-anchor="middle" class="b">4 · Look before edit</text>
+<text x="481" y="243" text-anchor="middle" class="s">stopped once per file</text>
+<line x1="374" y1="230" x2="386" y2="230" class="ln"/>
+<line x1="592" y1="170" x2="626" y2="170" class="green" marker-end="url(#ag)"/>
+<text x="609" y="160" text-anchor="middle" class="tok">pass</text>
+<rect x="628" y="138" width="136" height="64" rx="8" class="ok"/>
+<text x="696" y="164" text-anchor="middle" class="b">Tool runs</text>
+<text x="696" y="183" text-anchor="middle" class="s">nothing was stopped</text>
+<path d="M170 282 H132 V204" class="red" marker-end="url(#ar)"/>
+<text x="24" y="232" class="tstop">deny + reason</text>
+<text x="24" y="250" class="s">Claude reads what</text>
+<text x="24" y="265" class="s">to do, then retries</text>
+<line x1="481" y1="300" x2="481" y2="356" class="dash" marker-end="url(#am)" marker-start="url(#am)"/>
+<text x="489" y="332" class="s">checks 2 and 4 read and write</text>
+<rect x="170" y="358" width="400" height="74" rx="8" class="warn"/>
+<text x="370" y="383" text-anchor="middle" class="b">Session record (one small JSON file per session)</text>
+<text x="370" y="403" text-anchor="middle" class="s">files already checked · search words since your last message</text>
+<text x="370" y="419" text-anchor="middle" class="s">commands already questioned · first edits stopped so far</text>
+<rect x="20" y="358" width="124" height="74" rx="8" class="box"/>
+<text x="82" y="382" text-anchor="middle" class="t">After a search</text>
+<text x="82" y="400" text-anchor="middle" class="m">hook.js post</text>
+<text x="82" y="417" text-anchor="middle" class="s">keeps the words</text>
+<line x1="146" y1="395" x2="168" y2="395" class="ln" marker-end="url(#a)"/>
+<rect x="600" y="358" width="164" height="74" rx="8" class="box"/>
+<text x="682" y="382" text-anchor="middle" class="t">Your next message,</text>
+<text x="682" y="398" text-anchor="middle" class="t">or a compaction</text>
+<text x="682" y="417" text-anchor="middle" class="m">hook.js reset</text>
+<line x1="598" y1="395" x2="572" y2="395" class="ln" marker-end="url(#a)"/>
+<text x="370" y="456" text-anchor="middle" class="s">Reset forgets the search words: they describe code that may have changed since.</text>
+</svg>

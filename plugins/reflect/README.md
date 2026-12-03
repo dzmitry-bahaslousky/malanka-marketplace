@@ -20,6 +20,8 @@ Install it for your user, not for one project: a habit is recognised across proj
 
 The plugin uses hooks, small programs that Claude Code runs by itself when something happens.
 
+![When a session closes, a background review reads only its new part. Haiku finds habits and skill ideas. A habit is saved once seen in two sessions of a project or in two projects. A skill is written by Opus into the project, moves to the global folder when a second project needs it, and is archived after 30 days unused.](docs/review.svg)
+
 1. **A session closes.** A review starts in the background, so closing is not delayed.
 2. **The review reads only what is new.** It remembers how far it read each session. A session that is continued and closed again is read from that point.
 3. **A small model (Haiku) looks for habits and decides whether a skill is worth writing.** One run per 60,000 characters of conversation, about 10 seconds.
@@ -74,6 +76,28 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 - **Hidden from git.** A project skill is added to the local exclude list of that working copy (`.git/info/exclude`), so it does not land in a commit by accident. Remove the line if you want to share the skill with your team.
 - **Archive.** A skill that was not used or updated for 30 days moves to the plugin's `archive` folder. Claude no longer sees it; move the folder back to restore it.
 - **Your own skills are safe.** Only a folder that holds a `.learned` file is ever changed, moved or archived. Delete that file to take a skill over.
+
+### Where things live
+
+![Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code loads by itself.](docs/parts.svg)
+
+The plugin keeps two kinds of files apart:
+
+- **Its own bookkeeping**, in the plugin's data folder: how far each session was read, every habit still being counted, the items waiting for your answer. Claude never loads these files, so they cost no context.
+- **What it learned**, in places Claude Code already loads by itself: project memory, `~/.claude/rules/`, and the skills folders. This is why the plugin needs no hook to load what it learned: Claude Code does it.
+
+Two reviews can run at once (two sessions closing together), so every change to a bookkeeping file holds a short lock.
+
+**Code map**
+
+- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/reflect:show` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`)
+- `scripts/lib/review.js`: one review: reads the new lines, asks the models, saves what they found
+- `scripts/lib/model.js`: the two `claude -p` runs: Haiku finds, Opus writes
+- `scripts/lib/habits.js`: counts habits and saves the ones seen often enough
+- `scripts/lib/skills.js`: writes, moves, archives and marks skills
+- `scripts/lib/store.js`: the bookkeeping files, with the lock
+- `scripts/lib/places.js`: where a project's memory and skills folders are
+- `scripts/lib/transcript.js`: reads the session's saved conversation
 
 ## Command
 

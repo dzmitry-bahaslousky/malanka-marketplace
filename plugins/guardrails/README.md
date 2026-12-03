@@ -6,6 +6,26 @@ A rule written in Claude's instructions is a request: Claude may forget it or de
 
 The plugin names no programming language and no language's tools, so it works the same in any project. What is specific to your project goes into one file, `.claude/guardrails.json`.
 
+## How it works
+
+![Every Bash, Edit and Write call passes the guardrails hook before it runs. A deny sends the reason back to Claude. A small record per session remembers searches, checked files and questioned commands.](docs/checks.svg)
+
+1. **Claude asks for a tool call**, for example "edit `price.txt`" or "run `git reset --hard`". Before the tool runs, Claude Code starts the plugin's hook and hands it the request as JSON.
+2. **The hook runs the checks for that tool.** A terminal command meets the git bypass check, then the destructive command check. A file edit meets the protected files check, then look before you edit. The first check that says no ends the run.
+3. **A "no" carries a reason.** Claude Code does not run the tool and shows Claude the reason. The reason always says what to do instead, because Claude acts on it: a bare "blocked" only makes it look for another way around.
+4. **A small record per session remembers what happened.** Every hook run is a new program that remembers nothing, so the record is a file in the plugin's data folder. Two more hooks keep it current: after a search, `post` saves the words searched for; when you send a message or the conversation is compacted, `reset` forgets them, because they describe code that may have changed since.
+
+**When the hook itself fails.** A request it cannot read whole (larger than 1 MB, or broken) is refused: a check that cannot see a request cannot know it is safe. Any other error of its own lets the call run, with a warning: a broken guardrail must not freeze your work.
+
+**Code map**
+
+- `scripts/hook.js`: the entry point; one mode per hook (`pre`, `post`, `reset`)
+- `scripts/lib/git-bypass.js`, `scripts/lib/dangerous.js`: the two checks on terminal commands
+- `scripts/lib/files.js`: the two checks on file edits, and which searches count
+- `scripts/lib/shell.js`: splits a command the way a shell does, through quotes, `sudo`, `sh -c` and `eval`
+- `scripts/lib/state.js`: the session record
+- `scripts/lib/config.js`, `scripts/lib/glob.js`: reads `.claude/guardrails.json` and matches its `.gitignore`-style patterns
+
 ## The four checks
 
 | Check | What it stops | How often |
@@ -26,6 +46,10 @@ Example: Claude wants to edit `price.txt`.
 1. If Claude searched the project for the word `price` since your last message, the edit passes. It has already looked.
 2. If not, the edit is stopped with three tasks: list every file that refers to this file, say what those files rely on that the change alters, and quote your instruction.
 3. Claude searches, answers, and sends the edit again. It passes, and so do later edits of that file.
+
+The full order of questions the check asks:
+
+![The look-before-edit check asks its questions from top to bottom. A yes to most of them lets the edit pass. A sensitive file skips every shortcut. The last step stops the edit once and marks the file checked, so the same edit sent again passes.](docs/look.svg)
 
 Details:
 

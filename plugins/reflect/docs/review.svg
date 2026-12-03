@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" width="820" height="520" role="img" aria-label="When a session closes, a background review reads only the new part of the conversation. Haiku finds habits and skill ideas. A habit is counted and saved once seen in two sessions of a project (project memory) or in two projects (rules for every project). A skill is written by Opus into the project, moves to the global skills folder when a second project needs it, and is archived after 30 days unused.">
+<title>When a session closes, a background review reads only the new part of the conversation. Haiku finds habits and skill ideas. A habit is counted and saved once seen in two sessions of a project (project memory) or in two projects (rules for every project). A skill is written by Opus into the project, moves to the global skills folder when a second project needs it, and is archived after 30 days unused.</title>
+<style>
+  svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
+  .bg { fill: #f5f7fa; }
+  .box { fill: #ffffff; stroke: #ccd4df; stroke-width: 1.5; }
+  .acc { fill: #e1eaf8; stroke: #2b5fb8; stroke-width: 1.5; }
+  .ok { fill: #dcf0e4; stroke: #1d7a4a; stroke-width: 1.5; }
+  .stop { fill: #f8e1df; stroke: #b3372f; stroke-width: 1.5; }
+  .warn { fill: #faefd8; stroke: #a96300; stroke-width: 1.5; }
+  .group { fill: none; stroke: #8a97a8; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .ln { stroke: #18202b; stroke-width: 1.5; fill: none; }
+  .dash { stroke: #576272; stroke-width: 1.5; fill: none; stroke-dasharray: 4 4; }
+  .red { stroke: #b3372f; stroke-width: 1.8; fill: none; }
+  .green { stroke: #1d7a4a; stroke-width: 1.8; fill: none; }
+  .t { fill: #18202b; font-size: 13px; }
+  .b { fill: #18202b; font-size: 13.5px; font-weight: 600; }
+  .s { fill: #576272; font-size: 11.5px; }
+  .m { fill: #576272; font-size: 11.5px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .h { fill: #18202b; font-size: 15px; font-weight: 700; }
+  .tok { fill: #1d7a4a; font-size: 12px; font-weight: 600; }
+  .tstop { fill: #b3372f; font-size: 12px; font-weight: 600; }
+  .tacc { fill: #2b5fb8; font-size: 12px; font-weight: 600; }
+  .afg { fill: #18202b; } .aok { fill: #1d7a4a; } .astop { fill: #b3372f; } .amut { fill: #576272; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #10151c; }
+    .box { fill: #172029; stroke: #334152; }
+    .acc { fill: #1b2a42; stroke: #7aa7f0; }
+    .ok { fill: #15301f; stroke: #5cc98d; }
+    .stop { fill: #3d1f1c; stroke: #ef7f76; }
+    .warn { fill: #3a2c14; stroke: #e6a64a; }
+    .group { stroke: #5d6b7d; }
+    .ln { stroke: #e2e8f0; }
+    .dash { stroke: #9aa7b8; }
+    .red { stroke: #ef7f76; } .green { stroke: #5cc98d; }
+    .t, .b, .h { fill: #e2e8f0; }
+    .s, .m { fill: #9aa7b8; }
+    .tok { fill: #5cc98d; } .tstop { fill: #ef7f76; } .tacc { fill: #7aa7f0; }
+    .afg { fill: #e2e8f0; } .aok { fill: #5cc98d; } .astop { fill: #ef7f76; } .amut { fill: #9aa7b8; }
+  }
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="afg"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="aok"/></marker>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="astop"/></marker>
+  <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="amut"/></marker>
+</defs>
+<rect width="820" height="520" rx="12" class="bg"/>
+<rect x="20" y="30" width="130" height="78" rx="8" class="acc"/>
+<text x="85" y="58" text-anchor="middle" class="b">Session closes</text>
+<text x="85" y="78" text-anchor="middle" class="m">SessionEnd</text>
+<text x="85" y="94" text-anchor="middle" class="s">returns at once</text>
+<line x1="152" y1="69" x2="176" y2="69" class="dash" marker-end="url(#am)"/>
+<rect x="178" y="30" width="190" height="78" rx="8" class="box"/>
+<text x="273" y="54" text-anchor="middle" class="b">Background review</text>
+<text x="273" y="74" text-anchor="middle" class="s">reads only lines not read before</text>
+<text x="273" y="90" text-anchor="middle" class="s">(progress.json)</text>
+<line x1="370" y1="69" x2="394" y2="69" class="ln" marker-end="url(#a)"/>
+<rect x="396" y="30" width="134" height="78" rx="8" class="box"/>
+<text x="463" y="54" text-anchor="middle" class="b">≥ 3 new</text>
+<text x="463" y="72" text-anchor="middle" class="b">requests?</text>
+<text x="463" y="92" text-anchor="middle" class="s">no: wait for more</text>
+<line x1="532" y1="69" x2="556" y2="69" class="ln" marker-end="url(#a)"/>
+<text x="544" y="60" text-anchor="middle" class="tok">yes</text>
+<rect x="558" y="30" width="242" height="78" rx="8" class="acc"/>
+<text x="679" y="54" text-anchor="middle" class="b">Haiku reads the conversation</text>
+<text x="679" y="74" text-anchor="middle" class="s">in pieces of 60,000 characters;</text>
+<text x="679" y="90" text-anchor="middle" class="s">is shown what is already known</text>
+<path d="M640 110 V136 H200 V162" class="ln" marker-end="url(#a)"/>
+<path d="M720 110 V162" class="ln" marker-end="url(#a)"/>
+<text x="420" y="130" class="tacc">habits it saw</text>
+<text x="712" y="154" text-anchor="end" class="tacc">a skill worth writing</text>
+<text x="20" y="190" class="h">Habits</text>
+<rect x="40" y="200" width="320" height="56" rx="7" class="box"/>
+<text x="200" y="223" text-anchor="middle" class="b">Counted in habits.json</text>
+<text x="200" y="242" text-anchor="middle" class="s">only from what you typed, never Claude's text</text>
+<line x1="200" y1="258" x2="200" y2="276" class="ln" marker-end="url(#a)"/>
+<rect x="40" y="278" width="320" height="40" rx="7" class="box"/>
+<text x="56" y="303" class="t">1 session</text><text x="344" y="303" text-anchor="end" class="s">saved nowhere yet</text>
+<rect x="40" y="324" width="320" height="40" rx="7" class="ok"/>
+<text x="56" y="349" class="t">2 sessions, 1 project</text><text x="344" y="349" text-anchor="end" class="m">project MEMORY.md</text>
+<rect x="40" y="370" width="320" height="40" rx="7" class="ok"/>
+<text x="56" y="395" class="t">2 projects</text><text x="344" y="395" text-anchor="end" class="m">~/.claude/rules/habits.md</text>
+<text x="440" y="190" class="h">Skills</text>
+<rect x="560" y="164" width="240" height="66" rx="7" class="acc"/>
+<text x="680" y="188" text-anchor="middle" class="b">Opus writes SKILL.md</text>
+<text x="680" y="207" text-anchor="middle" class="s">or rewrites the existing one:</text>
+<text x="680" y="222" text-anchor="middle" class="s">update before create</text>
+<line x1="680" y1="232" x2="680" y2="250" class="ln" marker-end="url(#a)"/>
+<rect x="440" y="252" width="360" height="50" rx="7" class="ok"/>
+<text x="456" y="273" class="m">&lt;project&gt;/.claude/skills/&lt;name&gt;/</text>
+<text x="456" y="291" class="s">with a .learned mark; hidden from git</text>
+<line x1="620" y1="304" x2="620" y2="322" class="ln" marker-end="url(#a)"/>
+<text x="628" y="317" class="s">a 2nd project needs it</text>
+<rect x="440" y="324" width="360" height="40" rx="7" class="ok"/>
+<text x="456" y="349" class="m">~/.claude/skills/&lt;name&gt;/</text>
+<text x="784" y="349" text-anchor="end" class="s">every project</text>
+<line x1="620" y1="366" x2="620" y2="384" class="dash" marker-end="url(#am)"/>
+<text x="628" y="380" class="s">not used for 30 days</text>
+<rect x="440" y="386" width="360" height="24" rx="6" class="box"/>
+<text x="456" y="403" class="t">archive/  (Claude no longer sees it)</text>
+<rect x="20" y="440" width="780" height="60" rx="8" class="warn"/>
+<text x="410" y="464" text-anchor="middle" class="b">"Ask before saving" on: everything stops in pending.json</text>
+<text x="410" y="484" text-anchor="middle" class="s">and waits until you approve or drop it with /reflect:show</text>
+</svg>
