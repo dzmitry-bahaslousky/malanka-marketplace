@@ -26,13 +26,14 @@ The plugin uses hooks, small programs that Claude Code runs by itself when somet
 2. **The review reads only what is new.** It remembers how far it read each session. A session that is continued and closed again is read from that point.
 3. **A small model (Haiku) looks for habits and decides whether a skill is worth writing.** One run per 60,000 characters of conversation, about 10 seconds.
 4. **A strong model (Opus) writes the skill**, only when Haiku found one.
-5. **Everything is saved without a question.** Turn on "Ask before saving" if you want to approve each item first.
+5. **Haiku also says which existing skills the session made outdated.** Opus rewrites a skill whose steps are now partly wrong. A skill that is no longer needed at all waits for your approval before it is archived.
+6. **Everything else is saved without a question.** Turn on "Ask before saving" if you want to approve each item first.
 
 A session with fewer than 3 new requests is not reviewed: a quick question rarely teaches anything.
 
 | When | What the plugin does | Cost |
 |---|---|---|
-| A session closes | Starts the review in the background | One Haiku run per reviewed session; one Opus run for each skill written |
+| A session closes | Starts the review in the background | One Haiku run per reviewed session; one Opus run for each skill written or rewritten |
 | A new session starts | Archives skills nobody used for 30 days. Reviews up to 3 sessions of this project that closed without a review (the terminal was killed) | Nothing when there is nothing to catch up on: only file sizes are compared |
 | Claude uses a skill | Notes the date, if the skill was written by this plugin | A few hundredths of a second |
 
@@ -71,7 +72,9 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
   .learned    the mark "written by reflect": dates and projects
 ```
 
+- **Written for the kind of task, not the one case.** A session uploads one plugin and restarts the one service that loads it; the skill says "upload <PLUGIN>" and "restart the service that loads <PLUGIN>", says how to find those, and gives the session's values once as an example. The next plugin then uses the same skill, which is updated rather than copied.
 - **Update before create.** Haiku is shown the existing skills. When a session adds a detail to one, Opus rewrites that skill; it does not write a second one.
+- **Outdated skills are fixed too.** A session can find a newer way that makes an existing skill wrong: say a new skill searches the log store, which keeps the logs of restarted pods, while an older skill still tells Claude to save pod logs by hand. Haiku names the older skill. When only some steps are wrong, Opus rewrites them. When the whole skill is no longer needed, archiving it waits for your approval in `/reflect:show`, even with "Ask before saving" off, because a wrong guess would take away a working skill without you noticing. Only skills of reflect that the current project can see are touched.
 - **Project first, then global.** A skill starts in the project. When a session in a second project needs the same one, it moves to `~/.claude/skills/` and every project sees it.
 - **Hidden from git.** A project skill is added to the local exclude list of that working copy (`.git/info/exclude`), so it does not land in a commit by accident. Remove the line if you want to share the skill with your team.
 - **Archive.** A skill that was not used or updated for 30 days moves to the plugin's `archive` folder. Claude no longer sees it; move the folder back to restore it.
@@ -103,7 +106,7 @@ Two reviews can run at once (two sessions closing together), so every change to 
 
 | Command | What it does |
 |---|---|
-| `/reflect:show` | Lists the habits (saved ones and those still being counted) and the skills written by the plugin. On request it removes one, makes one apply to every project, or approves and drops the items that wait for an answer |
+| `/reflect:show` | Lists the habits (saved ones and those still being counted) and the skills written by the plugin. On request it removes one, makes one apply to every project, or approves and drops the items that wait for an answer. After a skill is removed, Claude reads the skills that are left and points out lines that still rely on it |
 
 Nothing is announced when something is learned. This command is how you look.
 
@@ -115,7 +118,7 @@ Claude Code asks for these when you install the plugin. To change them later, ty
 |---|---|---|---|
 | Learn habits | `learn_habits` | on | Off: no habit is counted or saved |
 | Write skills | `learn_skills` | on | Off: no skill is written, and no Opus run happens |
-| Ask before saving | `ask_before_saving` | off | On: habits and skills wait until you approve them with `/reflect:show`. A new session shows one line with how many wait |
+| Ask before saving | `ask_before_saving` | off | On: habits and skills wait until you approve them with `/reflect:show`. A new session shows one line with how many wait. Archiving an outdated skill waits either way |
 | Shortest session to review | `min_requests` | 3 | A session with fewer new requests gets no model run |
 | Archive unused skills after this many days | `archive_days` | 30 | How long an unused skill stays in Claude's sight |
 | Model that writes skills | `skill_model` | `opus` | For example `sonnet` for cheaper skills |

@@ -264,6 +264,70 @@ test('a skill updated from a second project moves to the global folder', () => {
   assert.deepStrictEqual(json(path.join(dir, '.learned')).projects.sort(), [blog.key, shop.key].sort());
 });
 
+// Two skills in project shop: one to be replaced, one with an outdated step.
+function twoSkills(env, shop) {
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  answer(env, { habits: [], skills: [{ update: null, name: 'save-logs', about: 'x' }, { update: null, name: 'run-e2e', about: 'y' }] });
+  run(env, ['review', 's1', session(shop, 's1', three)]);
+  fs.writeFileSync(env.log, '');
+}
+
+test('a skill shown to be no longer needed waits for the user before it is archived', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  answer(env, { habits: [], skills: [], outdated: [{ skill: 'save-logs', replaced: true, why: 'Search keeps the logs of restarted pods.' }] });
+  run(env, ['review', 's2', session(shop, 's2', three)]);
+
+  // "Ask before saving" is off, and still nothing is archived yet.
+  assert.ok(fs.existsSync(path.join(skillDir(shop, 'save-logs'), 'SKILL.md')));
+  assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku']);
+  const list = run(env, ['list'], { cwd: shop.dir }).stdout;
+  assert.ok(list.includes('P1  archive skill "save-logs" (outdated, project shop): Search keeps the logs of restarted pods.'));
+  assert.ok(run(env, ['show', 'P1']).stdout.includes('why: Search keeps the logs'));
+  const start = { session_id: 'new', source: 'startup', cwd: shop.dir, transcript_path: path.join(shop.transcripts, 'new.jsonl') };
+  assert.ok(JSON.parse(run(env, ['start'], { event: start }).stdout).systemMessage.includes('1 learned item waits'));
+
+  assert.ok(run(env, ['approve', 'P1']).stdout.includes('archived skill "save-logs"'));
+  assert.ok(!fs.existsSync(skillDir(shop, 'save-logs')));
+  assert.ok(fs.existsSync(skillDir(shop, 'run-e2e')));
+});
+
+test('a skill with an outdated step is rewritten by the strong model', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  answer(env, { habits: [], skills: [], outdated: [{ skill: 'run-e2e', replaced: false, why: 'Search keeps the logs of restarted pods.' }] });
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('2. make test', '2. make test\n3. search the logs'));
+  run(env, ['review', 's2', session(shop, 's2', three)]);
+
+  const [, write] = calls(env);
+  assert.ok(write.input.startsWith('NAME: run-e2e\n\nABOUT: Some steps of this skill are outdated: Search keeps the logs of restarted pods.'));
+  assert.ok(write.input.includes('EXISTING SKILL:\nDESCRIPTION: Tests fail'));
+  assert.ok(read(path.join(skillDir(shop, 'run-e2e'), 'SKILL.md')).includes('3. search the logs'));
+  assert.ok(!run(env, ['list'], { cwd: shop.dir }).stdout.includes('WAITING'));
+});
+
+test('an outdated name that is not a skill of ours in this project changes nothing', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const blog = project(env, 'blog');
+  twoSkills(env, shop);
+  const mine = skillDir(blog, 'deploy');
+  fs.mkdirSync(mine, { recursive: true });
+  fs.writeFileSync(path.join(mine, 'SKILL.md'), 'my own deploy skill');
+  answer(env, { habits: [], skills: [], outdated: [
+    { skill: 'save-logs', replaced: true, why: 'a skill of another project' },
+    { skill: 'deploy', replaced: false, why: 'the user\'s own skill' },
+    { skill: 'no-such-skill', replaced: true, why: 'unknown' },
+  ] });
+  run(env, ['review', 'b1', session(blog, 'b1', three)]);
+
+  assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku']);
+  assert.strictEqual(read(path.join(mine, 'SKILL.md')), 'my own deploy skill');
+  assert.ok(!run(env, ['list'], { cwd: blog.dir }).stdout.includes('WAITING'));
+});
+
 test('using a skill is noted, by the tool and by a typed command', () => {
   const env = setup();
   const shop = project(env, 'shop');

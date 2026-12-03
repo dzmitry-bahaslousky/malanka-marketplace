@@ -10,7 +10,12 @@
 //   4. Each habit it finds is counted; one that was now seen often enough is
 //      saved (see habits.js). Each skill it asks for is written by the strong
 //      model and saved (see skills.js).
-//   5. progress.json now says: all lines reviewed.
+//   5. A skill the small model calls outdated (the session found a newer way)
+//      is rewritten by the strong model when only some steps are wrong. When
+//      the whole skill is no longer needed, archiving it waits for the user's
+//      yes, whatever the settings say: a wrong guess would quietly take a
+//      working skill away.
+//   6. progress.json now says: all lines reviewed.
 // When the session is continued and closes again, only the lines after that
 // point are read, so nothing is counted twice.
 
@@ -61,8 +66,9 @@ function addPending(items) {
     for (const item of items) {
       const same = other => other.type === item.type
         && (item.type === 'habit' ? other.habit === item.habit && other.scope === item.scope : other.name === item.name);
-      // A newer draft of the same skill replaces the older one.
-      pending.items = pending.items.filter(other => !(item.type === 'skill' && same(other)));
+      // A newer draft of the same skill, or a newer reason to archive one,
+      // replaces the older one.
+      pending.items = pending.items.filter(other => !(item.type !== 'habit' && same(other)));
       if (pending.items.some(same)) continue;
       pending.items.push({ id: `P${pending.next++}`, ...item });
     }
@@ -72,6 +78,10 @@ function addPending(items) {
 // Carry out one waiting item. Returns a line that says what happened.
 function applyPending(item, now) {
   if (item.type === 'skill') return `skill saved: ${saveSkill(item, now)}`;
+  if (item.type === 'archive') {
+    const skill = skills.read(item.dir);
+    return skill ? `archived skill "${item.name}": ${skills.archive(skill, now)}` : `skill "${item.name}" no longer exists`;
+  }
   return store.update('habits.json', habits.emptyState(), state => {
     const habit = state.items.find(entry => entry.id === item.habit);
     if (!habit) return `habit ${item.habit} no longer exists`;
@@ -128,6 +138,20 @@ function recordSkill(request, conversation, proj, settings, now) {
   else saveSkill(item, now);
 }
 
+// A skill of ours that this session showed to be outdated. Only a skill this
+// project can see is touched, so a guess never reaches another project.
+function recordOutdated(item, conversation, proj, settings, now) {
+  const name = skills.cleanName(item.skill);
+  const skill = skills.visibleIn(proj).find(entry => entry.name === name);
+  if (!skill) return;
+  if (item.replaced) {
+    addPending([{ type: 'archive', name: skill.name, dir: skill.dir, why: item.why, project: proj }]);
+    return;
+  }
+  const about = `Some steps of this skill are outdated: ${item.why} Rewrite the steps that rely on the old way.`;
+  recordSkill({ update: skill.name, name: '', about }, conversation, proj, settings, now);
+}
+
 function setProgress(session, change) {
   store.update('progress.json', {}, progress => {
     progress[session] = { ...(progress[session] || { lines: 0 }), ...change };
@@ -166,6 +190,7 @@ function review(session, transcriptPath, settings, now = Date.now()) {
   try {
     const memoryDir = places.memoryDir(proj, transcriptPath);
     const requests = new Map();
+    const outdated = new Map();
     for (const chunk of transcript.chunks(transcript.turns(fresh), CHUNK_CHARS, MAX_CHUNKS)) {
       const state = store.read('habits.json', habits.emptyState());
       const found = model.find(chunk, {
@@ -183,8 +208,13 @@ function review(session, transcriptPath, settings, now = Date.now()) {
         // One skill per name: a later piece of the conversation knows more.
         if (key) requests.set(key, { request, chunk });
       }
+      for (const item of settings.skills ? found.outdated : []) outdated.set(skills.cleanName(item.skill), { item, chunk });
     }
     for (const { request, chunk } of requests.values()) recordSkill(request, chunk, proj, settings, now);
+    for (const [key, { item, chunk }] of outdated) {
+      // Rewritten above already, with this conversation in view.
+      if (!requests.has(key)) recordOutdated(item, chunk, proj, settings, now);
+    }
   } finally {
     const fails = failed ? (entry.fails || 0) + 1 : 0;
     // After a failed model run the lines stay unread and the next session
