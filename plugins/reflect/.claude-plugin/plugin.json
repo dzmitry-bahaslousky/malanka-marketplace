@@ -1,6 +1,6 @@
 {
   "name": "reflect",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Claude gets better with every session: after a session closes, a background review saves the habits you repeated and writes skills for the problems you solved, so the next session already knows them",
   "author": {
     "name": "Dzmitry Bahaslouski",
@@ -29,7 +29,7 @@
     "ask_before_saving": {
       "type": "boolean",
       "title": "Ask before saving",
-      "description": "Off: habits and skills are saved by themselves. On: they wait until you approve them with /reflect:show, and a new session tells you how many wait.",
+      "description": "Off: habits and skills are saved by themselves. On: they wait until you approve them with /reflect:show, and a new session tells you how many wait. Archiving a skill that a later session showed to be outdated always waits for your approval.",
       "default": false
     },
     "min_requests": {

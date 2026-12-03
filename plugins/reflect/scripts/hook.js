@@ -95,7 +95,9 @@ function onStart(event) {
     const files = unfinished(path.dirname(event.transcript_path), event.session_id, installed, now).map(item => item.file);
     if (files.length) inBackground(['catch-up', ...files]);
   }
-  if (!config.ask || event.source !== 'startup') return;
+  // Waiting items exist with "ask before saving" off too: archiving a skill
+  // that a session showed to be outdated always waits for the user.
+  if (event.source !== 'startup') return;
   const waiting = store.read('pending.json', emptyPending()).items.length;
   if (!waiting) return;
   // Shown to the user, not added to Claude's context.
@@ -147,6 +149,7 @@ function onList() {
     say('\nWAITING FOR AN ANSWER');
     for (const item of waiting) {
       if (item.type === 'habit') say(`  ${item.id}  habit, ${item.scope === 'global' ? 'all projects' : `project ${item.project.name}`}: ${item.text}`);
+      else if (item.type === 'archive') say(`  ${item.id}  archive skill "${item.name}" (outdated, project ${item.project.name}): ${item.why}`);
       else say(`  ${item.id}  skill "${item.name}" (${item.dir ? 'update' : 'new'}, project ${item.project.name}): ${item.description}`);
     }
   }
@@ -165,6 +168,7 @@ function onShow(id) {
   const item = store.read('pending.json', emptyPending()).items.find(entry => entry.id.toLowerCase() === String(id).toLowerCase());
   if (!item) return fail(`nothing waits under "${id}"`);
   if (item.type === 'habit') return say(`${item.id}  habit: ${item.text}`);
+  if (item.type === 'archive') return say(`${item.id}  archive skill "${item.name}"\nwhy: ${item.why}\nfile: ${path.join(item.dir, 'SKILL.md')}`);
   say(`${item.id}  skill "${item.name}"\ndescription: ${item.description}\n\n${item.body}`);
 }
 
