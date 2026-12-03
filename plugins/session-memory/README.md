@@ -17,6 +17,10 @@ The idea comes from the session hooks of [ECC](https://github.com/affaan-m/ecc).
 
 The plugin uses hooks, small programs that Claude Code runs by itself when something happens. Claude does not choose to run them, so it cannot forget.
 
+![One session writes its notes file at three moments: after every answer, before compaction and after closing, and when you ask. The next session in the same folder reads the file back into Claude's context.](docs/lifecycle.svg)
+
+The notes file has three parts, each written by a different hook and at a different cost. The cheap part is rewritten after every answer, so even a session that crashes leaves its lists behind. The summary costs a model run, so it is written only at the two moments when details are about to be lost: just before compaction, and when the session closes. The closing hook only starts a separate program and returns, because Claude Code gives a closing hook about a second and the summary takes about ten.
+
 | When | What the plugin does | Cost |
 |---|---|---|
 | Claude finishes an answer | Rewrites the plain lists in this session's notes: your last 10 requests (200 characters each), the files edited, the tools used | No tokens. About a tenth of a second |
@@ -30,6 +34,8 @@ Example: on Monday you fix a payment bug and try an approach that fails. You clo
 ### Which notes are loaded
 
 One session is loaded in full. Other recent sessions are listed, one line each.
+
+![At a fresh start the plugin keeps notes from the last 7 days, narrows them to this folder or the same git project, and loads the newest one on the current branch in full. The other sessions are listed one line each, above the full notes.](docs/pick.svg)
 
 **The session loaded in full** is picked in this order:
 
@@ -66,6 +72,13 @@ Only notes changed in the last 7 days are loaded or listed (a setting).
 | Resumed (`claude --continue`) or forked | Nothing. The whole conversation is still there |
 
 The loaded notes begin with a label that says they are history, not instructions. Without it, Claude may read an old request such as "create a ticket for the bug" as a new one and do the work twice.
+
+### Code map
+
+- `scripts/hook.js`: the entry point. One mode per hook (`stop`, `pre-compact`, `end`, `start`, `allow-read`), `summarize` for the separate program started at close, and `handoff` and `list` for the two commands
+- `scripts/lib/transcript.js`: reads the session's saved conversation (one JSON record per line) and pulls out your requests, the edited files and the tools used
+- `scripts/lib/notes.js`: the notes file: its parts, picking the notes to load, the one-line list
+- `scripts/lib/summary.js`: runs `claude -p` with Haiku. It marks that run, so the helper's own hooks do nothing and a summary never starts another summary
 
 ## Commands
 

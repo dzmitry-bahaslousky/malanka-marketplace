@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="820" height="380" role="img" aria-label="Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code already loads by itself: project memory, the global rules file, and the project and global skills folders. The /reflect:show command reads and changes both.">
+<title>Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code already loads by itself: project memory, the global rules file, and the project and global skills folders. The /reflect:show command reads and changes both.</title>
+<style>
+  svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
+  .bg { fill: #f5f7fa; }
+  .box { fill: #ffffff; stroke: #ccd4df; stroke-width: 1.5; }
+  .acc { fill: #e1eaf8; stroke: #2b5fb8; stroke-width: 1.5; }
+  .ok { fill: #dcf0e4; stroke: #1d7a4a; stroke-width: 1.5; }
+  .stop { fill: #f8e1df; stroke: #b3372f; stroke-width: 1.5; }
+  .warn { fill: #faefd8; stroke: #a96300; stroke-width: 1.5; }
+  .group { fill: none; stroke: #8a97a8; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .ln { stroke: #18202b; stroke-width: 1.5; fill: none; }
+  .dash { stroke: #576272; stroke-width: 1.5; fill: none; stroke-dasharray: 4 4; }
+  .red { stroke: #b3372f; stroke-width: 1.8; fill: none; }
+  .green { stroke: #1d7a4a; stroke-width: 1.8; fill: none; }
+  .t { fill: #18202b; font-size: 13px; }
+  .b { fill: #18202b; font-size: 13.5px; font-weight: 600; }
+  .s { fill: #576272; font-size: 11.5px; }
+  .m { fill: #576272; font-size: 11.5px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .h { fill: #18202b; font-size: 15px; font-weight: 700; }
+  .tok { fill: #1d7a4a; font-size: 12px; font-weight: 600; }
+  .tstop { fill: #b3372f; font-size: 12px; font-weight: 600; }
+  .tacc { fill: #2b5fb8; font-size: 12px; font-weight: 600; }
+  .afg { fill: #18202b; } .aok { fill: #1d7a4a; } .astop { fill: #b3372f; } .amut { fill: #576272; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #10151c; }
+    .box { fill: #172029; stroke: #334152; }
+    .acc { fill: #1b2a42; stroke: #7aa7f0; }
+    .ok { fill: #15301f; stroke: #5cc98d; }
+    .stop { fill: #3d1f1c; stroke: #ef7f76; }
+    .warn { fill: #3a2c14; stroke: #e6a64a; }
+    .group { stroke: #5d6b7d; }
+    .ln { stroke: #e2e8f0; }
+    .dash { stroke: #9aa7b8; }
+    .red { stroke: #ef7f76; } .green { stroke: #5cc98d; }
+    .t, .b, .h { fill: #e2e8f0; }
+    .s, .m { fill: #9aa7b8; }
+    .tok { fill: #5cc98d; } .tstop { fill: #ef7f76; } .tacc { fill: #7aa7f0; }
+    .afg { fill: #e2e8f0; } .aok { fill: #5cc98d; } .astop { fill: #ef7f76; } .amut { fill: #9aa7b8; }
+  }
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="afg"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="aok"/></marker>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="astop"/></marker>
+  <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="amut"/></marker>
+</defs>
+<rect width="820" height="380" rx="12" class="bg"/>
+<text x="20" y="28" class="h">Hooks</text>
+<rect x="20" y="40" width="240" height="70" rx="8" class="acc"/>
+<text x="32" y="62" class="b">Session closes</text>
+<text x="32" y="82" class="s">starts the review in the</text>
+<text x="32" y="97" class="s">background, returns at once</text>
+<rect x="20" y="122" width="240" height="86" rx="8" class="acc"/>
+<text x="32" y="144" class="b">Session starts</text>
+<text x="32" y="164" class="s">archives skills unused for 30 days;</text>
+<text x="32" y="179" class="s">reviews up to 3 sessions that</text>
+<text x="32" y="194" class="s">closed without a review</text>
+<rect x="20" y="220" width="240" height="70" rx="8" class="acc"/>
+<text x="32" y="242" class="b">Before a skill runs</text>
+<text x="32" y="262" class="s">writes the date into the skill's</text>
+<text x="32" y="277" class="s">.learned mark, if reflect wrote it</text>
+<text x="290" y="28" class="h">Plugin's own data</text>
+<rect x="290" y="40" width="230" height="250" rx="8" class="warn"/>
+<text x="304" y="66" class="m">progress.json</text><text x="304" y="82" class="s">how far each session was read</text>
+<text x="304" y="108" class="m">habits.json</text><text x="304" y="124" class="s">each habit and where it was seen</text>
+<text x="304" y="150" class="m">pending.json</text><text x="304" y="166" class="s">items waiting for your answer</text>
+<text x="304" y="192" class="m">roots.json</text><text x="304" y="208" class="s">projects that hold its skills</text>
+<text x="304" y="234" class="m">archive/</text><text x="304" y="250" class="s">archived and removed skills</text>
+<text x="304" y="276" class="s">Claude never loads this folder</text>
+<text x="550" y="28" class="h">Loaded by Claude Code itself</text>
+<rect x="550" y="40" width="250" height="250" rx="8" class="ok"/>
+<text x="564" y="66" class="m">project MEMORY.md</text><text x="564" y="82" class="s">habits of this project</text>
+<text x="564" y="116" class="m">~/.claude/rules/habits.md</text><text x="564" y="132" class="s">habits of every project</text>
+<text x="564" y="166" class="m">&lt;project&gt;/.claude/skills/</text><text x="564" y="182" class="s">skills of this project</text>
+<text x="564" y="216" class="m">~/.claude/skills/</text><text x="564" y="232" class="s">skills of every project</text>
+<text x="564" y="270" class="s">no extra loading step needed</text>
+<line x1="262" y1="75" x2="288" y2="75" class="ln" marker-end="url(#a)"/>
+<line x1="262" y1="165" x2="288" y2="165" class="ln" marker-end="url(#a)"/>
+<line x1="522" y1="120" x2="548" y2="120" class="ln" marker-end="url(#a)"/>
+<rect x="290" y="316" width="510" height="48" rx="8" class="box"/>
+<text x="304" y="337" class="b">/reflect:show</text>
+<text x="304" y="354" class="s">lists both sides; removes, approves, or makes a habit or skill global</text>
+<path d="M405 314 V292" class="dash" marker-end="url(#am)"/>
+<path d="M675 314 V292" class="dash" marker-end="url(#am)"/>
+</svg>
