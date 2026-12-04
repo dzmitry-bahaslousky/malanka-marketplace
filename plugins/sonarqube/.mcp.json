@@ -1,14 +1,8 @@
 {
   "mcpServers": {
     "sonarqube": {
-      "command": "docker",
-      "args": [
-        "run", "-i", "--rm", "--init",
-        "-e", "SONARQUBE_URL",
-        "-e", "SONARQUBE_TOKEN",
-        "-e", "SONARQUBE_READ_ONLY",
-        "sonarsource/sonarqube-mcp"
-      ],
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/start.sh"],
       "env": {
         "SONARQUBE_URL": "${user_config.url}",
         "SONARQUBE_TOKEN": "${user_config.token}",
