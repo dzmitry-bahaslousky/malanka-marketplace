@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="820" height="380" role="img" aria-label="Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code already loads by itself: project memory, the global rules file, and the project and global skills folders. The /reflect:show command reads and changes both.">
-<title>Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code already loads by itself: project memory, the global rules file, and the project and global skills folders. The /reflect:show command reads and changes both.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="820" height="380" role="img" aria-label="Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code already loads by itself: project memory, the global rules file, and the project and global skills folders. The /self-learn:manage command reads and changes both.">
+<title>Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code already loads by itself: project memory, the global rules file, and the project and global skills folders. The /self-learn:manage command reads and changes both.</title>
 <style>
   svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
   .bg { fill: #f5f7fa; }
@@ -59,7 +59,7 @@
 <rect x="20" y="220" width="240" height="70" rx="8" class="acc"/>
 <text x="32" y="242" class="b">Before a skill runs</text>
 <text x="32" y="262" class="s">writes the date into the skill's</text>
-<text x="32" y="277" class="s">.learned mark, if reflect wrote it</text>
+<text x="32" y="277" class="s">.learned mark, if self-learn wrote it</text>
 <text x="290" y="28" class="h">Plugin's own data</text>
 <rect x="290" y="40" width="230" height="250" rx="8" class="warn"/>
 <text x="304" y="66" class="m">progress.json</text><text x="304" y="82" class="s">how far each session was read</text>
@@ -79,7 +79,7 @@
 <line x1="262" y1="165" x2="288" y2="165" class="ln" marker-end="url(#a)"/>
 <line x1="522" y1="120" x2="548" y2="120" class="ln" marker-end="url(#a)"/>
 <rect x="290" y="316" width="510" height="48" rx="8" class="box"/>
-<text x="304" y="337" class="b">/reflect:show</text>
+<text x="304" y="337" class="b">/self-learn:manage</text>
 <text x="304" y="354" class="s">lists both sides; removes, approves, or makes a habit or skill global</text>
 <path d="M405 314 V292" class="dash" marker-end="url(#am)"/>
 <path d="M675 314 V292" class="dash" marker-end="url(#am)"/>

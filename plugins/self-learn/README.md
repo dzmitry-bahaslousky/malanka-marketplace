@@ -1,4 +1,4 @@
-# reflect
+# self-learn
 
 Claude gets better with every session. After a session closes, the plugin reads it once and keeps two kinds of things for the next sessions:
 
@@ -11,8 +11,10 @@ The idea comes from [Hermes Agent](https://hermes-agent.nousresearch.com/) and f
 
 ```
 /plugin marketplace add dzmitry-bahaslousky/malanka-marketplace
-/plugin install reflect@malanka-marketplace
+/plugin install self-learn@malanka-marketplace
 ```
+
+**Coming from `reflect`?** The plugin had that name before version 0.3.0. Uninstall `reflect` and install `self-learn`. On its first run the plugin copies the habits it counted and its other records from the old data folder. The skills and the saved habits stay where they are. Your settings are not copied: set them again in `/plugin`.
 
 Install it for your user, not for one project: a habit is recognised across projects.
 
@@ -27,9 +29,9 @@ The plugin uses hooks, small programs that Claude Code runs by itself when somet
 3. **A small model (Haiku) looks for habits and decides whether a skill is worth writing.** One run per 60,000 characters of conversation, about 10 seconds.
 4. **A strong model (Opus) writes the skill**, only when Haiku found one.
 5. **Haiku also says which existing skills the session made outdated.** Opus rewrites a skill whose steps are now partly wrong. A skill that is no longer needed at all waits for your approval before it is archived.
-6. **Everything else is saved without a question.** Turn on "Ask before saving" if you want to approve each item first.
+6. **Everything else is saved without a question.** Only two things wait for your answer: archiving a skill that is no longer needed, and a habit that says the opposite of a line already saved.
 
-A session with fewer than 3 new requests is not reviewed: a quick question rarely teaches anything.
+A session with fewer than 3 new requests is not reviewed: a quick question rarely teaches anything. The exception is a session where Claude called tools 20 times or more. One request that took an hour of work is where a working way is found, so it is reviewed. Short scheduled jobs stay below that number.
 
 | When | What the plugin does | Cost |
 |---|---|---|
@@ -41,17 +43,30 @@ Sessions from before the install are never reviewed.
 
 ### Habits
 
-A habit is counted first and saved later. One request ("skip the tests this time") must not become a permanent rule.
+A correction is counted first and saved later. One request ("skip the tests this time") must not become a permanent rule. A rule you called lasting yourself ("always", "never", "from now on") is saved at once: after Claude starts to follow it you have no reason to say it again, so waiting for a repeat would lose it.
 
 | The habit was seen in | It is saved to | Loaded in |
 |---|---|---|
-| 1 session | nowhere yet | — |
-| 2 sessions of one project | one line in that project's Claude memory (`MEMORY.md`) | that project |
+| 1 session, as a correction | nowhere yet | — |
+| 1 session, as a lasting rule | a note in that project's Claude memory | that project |
+| 2 sessions of one project | a note in that project's Claude memory | that project |
 | 2 different projects | one line in `~/.claude/rules/habits.md` | every project |
 
 Example: you say "commit messages in English" in project `shop` on Monday and in project `blog` on Wednesday. Two projects, so the line goes to `habits.md`, and a new project `docs` starts with it.
 
-Haiku takes habits only from what you typed, never from Claude's text or from tool output. It is shown what the memory already holds and does not add it again.
+A habit in the project memory is written the way Claude Code writes its own notes, so the memory keeps one style and Claude can read and edit the habit like any other note:
+
+```
+~/.claude/projects/<project>/memory/
+  MEMORY.md                  - [Commit language](habit-commit-language.md) — Write commit messages in English
+  habit-commit-language.md   the note: the habit, why it is there, how to apply it
+```
+
+The line in `MEMORY.md` carries the whole habit, because that list is what Claude Code loads at every start. The note file is read only when Claude looks it up.
+
+Haiku takes habits only from what you typed, never from Claude's text or from tool output. It is shown what the memory already holds and does not add it again. For each note it sees the line in `MEMORY.md` and the first 400 characters of the note itself, so it judges by what the note says, not by its title.
+
+**No two lines that disagree.** Claude Code writes its own notes into the same memory. When a new habit says the opposite of one of those notes, or of another habit ("commit messages in English" against a note that says Russian), saving it would leave Claude with both. Such a habit is never saved by itself: it waits, next to the line it disagrees with, until you say which one holds. You do not have to remember to look: the next session in that project starts with a note to Claude about the two lines, and Claude tells you it does not know which one to follow and asks. `/self-learn:manage` shows the same item. The plugin does not change the other line. It was written by Claude or by you, so Claude edits it in the session after you decide.
 
 "Project" means what it means for Claude Code's memory: the git repository when you start inside one, otherwise the folder you start in.
 
@@ -69,13 +84,15 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 ```
 <project>/.claude/skills/run-tests-db/
   SKILL.md    when to use, steps, pitfalls, how to verify
-  .learned    the mark "written by reflect": dates and projects
+  .learned    the mark "written by self-learn": dates and projects
 ```
 
 - **Written for the kind of task, not the one case.** A session uploads one plugin and restarts the one service that loads it; the skill says "upload <PLUGIN>" and "restart the service that loads <PLUGIN>", says how to find those, and gives the session's values once as an example. The next plugin then uses the same skill, which is updated rather than copied.
 - **Update before create.** Haiku is shown the existing skills. When a session adds a detail to one, Opus rewrites that skill; it does not write a second one.
-- **Outdated skills are fixed too.** A session can find a newer way that makes an existing skill wrong: say a new skill searches the log store, which keeps the logs of restarted pods, while an older skill still tells Claude to save pod logs by hand. Haiku names the older skill. When only some steps are wrong, Opus rewrites them. When the whole skill is no longer needed, archiving it waits for your approval in `/reflect:show`, even with "Ask before saving" off, because a wrong guess would take away a working skill without you noticing. Only skills of reflect that the current project can see are touched.
+- **Outdated skills are fixed too.** A session can find a newer way that makes an existing skill wrong: say a new skill searches the log store, which keeps the logs of restarted pods, while an older skill still tells Claude to save pod logs by hand. Haiku names the older skill. When only some steps are wrong, Opus rewrites them. When the whole skill is no longer needed, archiving it waits for your approval in `/self-learn:manage`, because a wrong guess would take away a working skill without you noticing. Only skills of self-learn that the current project can see are touched.
 - **Project first, then global.** A skill starts in the project. When a session in a second project needs the same one, it moves to `~/.claude/skills/` and every project sees it.
+- **Tool skills are global from the start.** A skill about a tool that is the same in every project (Claude Code and its plugins, a chat or ticket tool, git, the shell) and that needs nothing of the project is written to `~/.claude/skills/` at once. Haiku decides, and answers "project" when unsure.
+- **A skill can get a new name.** An update can make a skill cover more than its name says: a skill for one chat tool's oversized answers grows to cover every tool's. Opus then gives it a fitting name. The folder is renamed, the count of uses is kept, and the old name is noted in `.learned`.
 - **Hidden from git.** A project skill is added to the local exclude list of that working copy (`.git/info/exclude`), so it does not land in a commit by accident. Remove the line if you want to share the skill with your team.
 - **Archive.** A skill that was not used or updated for 30 days moves to the plugin's `archive` folder. Claude no longer sees it; move the folder back to restore it.
 - **Your own skills are safe.** Only a folder that holds a `.learned` file is ever changed, moved or archived. Delete that file to take a skill over.
@@ -86,19 +103,19 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 
 The plugin keeps two kinds of files apart:
 
-- **Its own bookkeeping**, in the plugin's data folder: how far each session was read, every habit still being counted, the items waiting for your answer. Claude never loads these files, so they cost no context.
+- **Its own bookkeeping**, in the plugin's data folder: how far each session was read, every habit still being counted, the items waiting for your answer, and a log of the model runs with their cost. Claude never loads these files, so they cost no context.
 - **What it learned**, in places Claude Code already loads by itself: project memory, `~/.claude/rules/`, and the skills folders. This is why the plugin needs no hook to load what it learned: Claude Code does it.
 
 Two reviews can run at once (two sessions closing together), so every change to a bookkeeping file holds a short lock.
 
 **Code map**
 
-- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/reflect:show` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`)
+- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`)
 - `scripts/lib/review.js`: one review: reads the new lines, asks the models, saves what they found
 - `scripts/lib/model.js`: the two `claude -p` runs: Haiku finds, Opus writes
 - `scripts/lib/habits.js`: counts habits and saves the ones seen often enough
 - `scripts/lib/skills.js`: writes, moves, archives and marks skills
-- `scripts/lib/store.js`: the bookkeeping files, with the lock
+- `scripts/lib/store.js`: the bookkeeping files, with the lock, and the log of model runs
 - `scripts/lib/places.js`: where a project's memory and skills folders are
 - `scripts/lib/transcript.js`: reads the session's saved conversation
 
@@ -106,27 +123,28 @@ Two reviews can run at once (two sessions closing together), so every change to 
 
 | Command | What it does |
 |---|---|
-| `/reflect:show` | Lists the habits (saved ones and those still being counted) and the skills written by the plugin. On request it removes one, makes one apply to every project, or approves and drops the items that wait for an answer. After a skill is removed, Claude reads the skills that are left and points out lines that still rely on it |
+| `/self-learn:manage` | Lists the habits (saved ones and those still being counted) and the skills written by the plugin. It also shows, read-only, what else Claude's memory holds for the project: the notes Claude saved by itself and lines you added by hand. On request it removes one, makes one apply to every project, or approves and drops the items that wait for an answer. After a skill is removed, Claude reads the skills that are left and points out lines that still rely on it |
 
 Nothing is announced when something is learned. This command is how you look.
 
 ## Settings
 
-Claude Code asks for these when you install the plugin. To change them later, type `/plugin`, pick `reflect`, and open its settings.
+Claude Code asks for these when you install the plugin. To change them later, type `/plugin`, pick `self-learn`, and open its settings.
 
 | Setting | Name | Default | What it changes |
 |---|---|---|---|
 | Learn habits | `learn_habits` | on | Off: no habit is counted or saved |
 | Write skills | `learn_skills` | on | Off: no skill is written, and no Opus run happens |
-| Ask before saving | `ask_before_saving` | off | On: habits and skills wait until you approve them with `/reflect:show`. A new session shows one line with how many wait. Archiving an outdated skill waits either way |
-| Shortest session to review | `min_requests` | 3 | A session with fewer new requests gets no model run |
+| Shortest session to review | `min_requests` | 3 | A session with fewer new requests gets no model run, unless the next setting says otherwise |
+| Tool calls that make a short session worth a review | `min_tool_calls` | 20 | A session with few requests is reviewed anyway when Claude called tools at least this many times |
 | Archive unused skills after this many days | `archive_days` | 30 | How long an unused skill stays in Claude's sight |
 | Model that writes skills | `skill_model` | `opus` | For example `sonnet` for cheaper skills |
 
 ## Good to know
 
+- **What it costs is recorded.** Every model run is noted with its model, its time and the cost Claude Code reports for it. Ask Claude "what did self-learn cost this week", or see `runs` under `/self-learn:manage`. The cost is at list prices; with a subscription it is usage, not a bill.
 - **The review sends conversation text to Claude**, the same way your session does: it runs `claude -p` with your login. Nothing else leaves your machine.
-- **Learned text is plain text on your machine**, and you can edit all of it: `MEMORY.md` of the project, `~/.claude/rules/habits.md`, and each `SKILL.md`.
+- **Learned text is plain text on your machine**, and you can edit all of it: the project's `MEMORY.md` and the `habit-*.md` notes next to it, `~/.claude/rules/habits.md`, and each `SKILL.md`.
 - **A skill is written by a model from a conversation.** It can be wrong. The writer is told to keep only what the conversation shows worked and to replace passwords and keys with placeholders, but read a skill before you rely on it for something risky.
 - **Skill descriptions share a small space.** Claude Code gives the descriptions of all skills 1% of its context and drops the descriptions of the least used skills first when they do not fit. This is why descriptions are kept short and unused skills are archived.
 - **A session that never closes** is reviewed once it was quiet for an hour and another session starts in the same project.

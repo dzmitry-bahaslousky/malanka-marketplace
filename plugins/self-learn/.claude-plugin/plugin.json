@@ -1,6 +1,6 @@
 {
-  "name": "reflect",
-  "version": "0.2.0",
+  "name": "self-learn",
+  "version": "0.3.0",
   "description": "Claude gets better with every session: after a session closes, a background review saves the habits you repeated and writes skills for the problems you solved, so the next session already knows them",
   "author": {
     "name": "Dzmitry Bahaslouski",
@@ -17,7 +17,7 @@
     "learn_habits": {
       "type": "boolean",
       "title": "Learn habits",
-      "description": "Save a preference you stated in 2 sessions of one project to that project's Claude memory, and one you stated in 2 different projects to ~/.claude/rules/habits.md, which every project loads.",
+      "description": "Save a preference to the project's Claude memory once you stated it in 2 sessions of that project, or in 1 session as a lasting rule (always, never, from now on). One you stated in 2 different projects goes to ~/.claude/rules/habits.md, which every project loads. A habit that says the opposite of a saved line waits for your answer.",
       "default": true
     },
     "learn_skills": {
@@ -26,19 +26,21 @@
       "description": "When a session found the working way to do a recurring task after a failure, or you explained how to do it, write a skill for it in the project's .claude/skills folder. A strong model writes each skill, so this uses more of your Claude usage than habits do.",
       "default": true
     },
-    "ask_before_saving": {
-      "type": "boolean",
-      "title": "Ask before saving",
-      "description": "Off: habits and skills are saved by themselves. On: they wait until you approve them with /reflect:show, and a new session tells you how many wait. Archiving a skill that a later session showed to be outdated always waits for your approval.",
-      "default": false
-    },
     "min_requests": {
       "type": "number",
       "title": "Shortest session to review (default 3)",
-      "description": "Review a session only when it has at least this many new requests of yours. A higher number means fewer model runs. Default: 3.",
+      "description": "Review a session when it has at least this many new requests of yours. A higher number means fewer model runs. A session with fewer requests is still reviewed when Claude worked a lot in it: see the next setting. Default: 3.",
       "default": 3,
       "min": 1,
       "max": 100
+    },
+    "min_tool_calls": {
+      "type": "number",
+      "title": "Tool calls that make a short session worth a review (default 20)",
+      "description": "A session with fewer requests than the setting above is reviewed anyway when Claude called tools at least this many times in it: one request that took an hour of work is where a working way is found. Short scheduled jobs stay below it. Default: 20.",
+      "default": 20,
+      "min": 1,
+      "max": 10000
     },
     "archive_days": {
       "type": "number",

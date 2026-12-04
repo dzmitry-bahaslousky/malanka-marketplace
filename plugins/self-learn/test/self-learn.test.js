@@ -20,10 +20,15 @@ const fs = require('fs');
 const args = process.argv.slice(2);
 const model = args[args.indexOf('--model') + 1];
 const input = fs.readFileSync(0, 'utf8');
-fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ model, input }) + '\\n');
+fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ model, input, args }) + '\\n');
 const file = model === 'haiku' ? process.env.FAKE_FIND : process.env.FAKE_WRITE;
 if (!fs.existsSync(file)) process.exit(1);
-process.stdout.write(fs.readFileSync(file, 'utf8'));
+const text = fs.readFileSync(file, 'utf8');
+// With FAKE_COST the answer comes the way Claude Code gives it on request:
+// wrapped in JSON, together with what the run cost.
+process.stdout.write(process.env.FAKE_COST
+  ? JSON.stringify({ type: 'result', is_error: false, result: text, total_cost_usd: Number(process.env.FAKE_COST), usage: { input_tokens: 100, output_tokens: 20 } })
+  : text);
 `;
 
 const SKILL_ANSWER = `DESCRIPTION: Tests fail with "connection refused": start the database first
@@ -42,7 +47,7 @@ The database needs 5 seconds to start.
 make test passes.`;
 
 function setup() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'reflect-test-')));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'self-learn-test-')));
   const env = {
     root,
     home: root,
@@ -88,7 +93,7 @@ function run(env, args, options = {}) {
       PATH: process.env.PATH,
       HOME: env.home,
       CLAUDE_PLUGIN_DATA: env.data,
-      REFLECT_CLAUDE_BIN: env.bin,
+      SELF_LEARN_CLAUDE_BIN: env.bin,
       FAKE_LOG: env.log,
       FAKE_FIND: env.find,
       FAKE_WRITE: env.write,
@@ -103,6 +108,10 @@ const read = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const three = ['fix the webhook', 'commit messages in English only', 'now run the tests'];
 const habit = (text, sameAs = null) => ({ habits: [{ same_as: sameAs, text }], skills: [] });
+// The line a saved habit gets in MEMORY.md: a link to its note, then the habit.
+const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const habitLine = (text, title = text) => `- [${title}](habit-${slug(title)}.md) — ${text}`;
+const noteOf = (proj, title) => path.join(path.dirname(proj.memory), `habit-${slug(title)}.md`);
 const skillDir = (proj, name) => path.join(proj.dir, '.claude', 'skills', name);
 
 test('a session with fewer than 3 requests starts no model run', () => {
@@ -115,6 +124,43 @@ test('a session with fewer than 3 requests starts no model run', () => {
   assert.strictEqual(json(path.join(env.data, 'progress.json')).monday.lines, 0);
 });
 
+test('one request that made Claude work a lot is reviewed', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, { habits: [], skills: [] });
+  const call = { type: 'assistant', cwd: shop.dir, message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Bash', input: { command: 'make test' } }] } };
+  run(env, ['review', 'few', session(shop, 'few', ['fix the build'], Array(19).fill(call))]);
+  assert.strictEqual(calls(env).length, 0);
+  run(env, ['review', 'many', session(shop, 'many', ['fix the build'], Array(20).fill(call))]);
+  assert.strictEqual(calls(env).length, 1);
+  assert.ok(json(path.join(env.data, 'progress.json')).many.lines > 0);
+});
+
+test('every model run is noted with its cost, and "runs" sums them up', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const cost = { env: { FAKE_COST: '0.25' } };
+  answer(env, { habits: [{ same_as: null, text: 'Write commit messages in English' }], skills: [{ update: null, name: 'run-tests-db', about: 'x' }] });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  run(env, ['review', 'monday', session(shop, 'monday', three)], cost);
+  // The wrapped answer was understood: the skill exists.
+  assert.ok(fs.existsSync(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')));
+  assert.ok(calls(env)[0].args.join(' ').includes('--output-format json'));
+
+  const noted = read(path.join(env.data, 'runs.jsonl')).trim().split('\n').map(line => JSON.parse(line));
+  assert.deepStrictEqual(noted.map(entry => entry.kind), ['find', 'write', 'review']);
+  assert.deepStrictEqual([noted[0].model, noted[0].ok, noted[0].cost, noted[0].tokensIn, noted[0].project, noted[0].session], ['haiku', true, 0.25, 100, 'shop', 'monday']);
+  assert.strictEqual(noted[1].skill, 'run-tests-db');
+  assert.deepStrictEqual([noted[2].habits, noted[2].skills], [1, ['run-tests-db']]);
+
+  const report = run(env, ['runs']).stdout;
+  assert.ok(report.includes('sessions reviewed: 1'));
+  assert.ok(/all models: 2 runs, \d+s, \$0\.500/.test(report));
+  assert.ok(/opus: 1 run, \d+s, \$0\.250/.test(report));
+  assert.ok(report.includes('shop: 2 runs'));
+  assert.ok(report.includes('1 habit sighting, skill run-tests-db'));
+});
+
 test('a habit is saved in the project memory after 2 sessions, not after 1', () => {
   const env = setup();
   const shop = project(env, 'shop');
@@ -124,10 +170,66 @@ test('a habit is saved in the project memory after 2 sessions, not after 1', () 
 
   answer(env, habit('Write commit messages in English', 'H1'));
   run(env, ['review', 'wednesday', session(shop, 'wednesday', three)]);
-  assert.strictEqual(read(shop.memory), '- Write commit messages in English\n');
+  assert.strictEqual(read(shop.memory), `${habitLine('Write commit messages in English')}\n`);
+  // The habit is a note of its own, in the form of Claude's memory notes.
+  const note = read(noteOf(shop, 'Write commit messages in English'));
+  assert.ok(note.startsWith('---\nname: habit-write-commit-messages-in-english\ndescription: "Write commit messages in English"\n'));
+  assert.ok(note.includes('  type: feedback\n'));
+  assert.ok(note.includes('\n---\n\nWrite commit messages in English\n'));
   // The second run was shown the habit, so it could recognise the repeat.
   assert.ok(calls(env)[1].input.includes('H1: Write commit messages in English'));
   assert.strictEqual(read(path.join(env.config, 'rules', 'habits.md')), '');
+});
+
+test('a habit the user called a lasting rule is saved after 1 session', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, { habits: [{ same_as: null, title: 'Push rule', text: 'Never push without running the tests', lasting: true, conflicts_with: null }], skills: [] });
+  run(env, ['review', 'a', session(shop, 'a', three)]);
+  assert.strictEqual(read(shop.memory), `${habitLine('Never push without running the tests', 'Push rule')}\n`);
+  assert.ok(run(env, ['list'], { cwd: shop.dir }).stdout.includes('H1  [project shop]  Never push without running the tests'));
+});
+
+test('a habit that says the opposite of a memory line waits for the user', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const note = '- [Commit language](commits.md) — commit messages in Russian';
+  fs.mkdirSync(path.dirname(shop.memory), { recursive: true });
+  fs.writeFileSync(shop.memory, `${note}\n`);
+  answer(env, { habits: [{ same_as: null, text: 'Write commit messages in English', lasting: true, conflicts_with: note }], skills: [] });
+  run(env, ['review', 'a', session(shop, 'a', three)]);
+  assert.strictEqual(read(shop.memory), `${note}\n`);
+
+  const list = run(env, ['list'], { cwd: shop.dir }).stdout;
+  assert.ok(list.includes('P1  habit, project shop: Write commit messages in English\n      says the opposite of: [Commit language](commits.md) — commit messages in Russian'));
+
+  // The next session in this project tells Claude, so that Claude asks.
+  const begin = proj => ({ session_id: 'new', source: 'startup', cwd: proj.dir, transcript_path: path.join(proj.transcripts, 'new.jsonl') });
+  const told = JSON.parse(run(env, ['start'], { event: begin(shop), cwd: shop.dir }).stdout);
+  assert.ok(told.systemMessage.includes('1 learned item waits'));
+  assert.strictEqual(told.hookSpecificOutput.hookEventName, 'SessionStart');
+  assert.ok(told.hookSpecificOutput.additionalContext.includes('new, not saved: "Write commit messages in English"'));
+  assert.ok(told.hookSpecificOutput.additionalContext.includes('already saved: "[Commit language](commits.md) — commit messages in Russian"'));
+  // A session of another project is not asked about it.
+  const blog = project(env, 'blog');
+  assert.strictEqual(JSON.parse(run(env, ['start'], { event: begin(blog), cwd: blog.dir }).stdout).hookSpecificOutput, undefined);
+
+  const approved = run(env, ['approve', 'P1']).stdout;
+  assert.ok(approved.includes('habit saved (project shop): Write commit messages in English'));
+  assert.ok(approved.includes('it says the opposite of this line, which is still loaded: [Commit language](commits.md)'));
+  // The memory line belongs to Claude or to the user: it is named, not changed.
+  assert.strictEqual(read(shop.memory), `${note}\n${habitLine('Write commit messages in English')}\n`);
+});
+
+test('a habit that says the opposite of another habit waits for the user', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, { habits: [{ same_as: null, text: 'Write commit messages in English', lasting: true }], skills: [] });
+  run(env, ['review', 'a', session(shop, 'a', three)]);
+  answer(env, { habits: [{ same_as: null, text: 'Write commit messages in Russian', lasting: true, conflicts_with: 'H1' }], skills: [] });
+  run(env, ['review', 'b', session(shop, 'b', three)]);
+  assert.strictEqual(read(shop.memory), `${habitLine('Write commit messages in English')}\n`);
+  assert.ok(run(env, ['list'], { cwd: shop.dir }).stdout.includes('says the opposite of: Write commit messages in English'));
 });
 
 test('existing lines of MEMORY.md stay, and the habit is added once', () => {
@@ -135,13 +237,31 @@ test('existing lines of MEMORY.md stay, and the habit is added once', () => {
   const shop = project(env, 'shop');
   fs.mkdirSync(path.dirname(shop.memory), { recursive: true });
   fs.writeFileSync(shop.memory, '- [Old note](old.md) — something Claude saved');
+  fs.writeFileSync(path.join(path.dirname(shop.memory), 'old.md'), '---\nname: old\n---\n\nDeploy only on Fridays.\n\n**Why:** the release train.\n');
   answer(env, habit('Run tests with make test'));
   run(env, ['review', 'a', session(shop, 'a', three)]);
   run(env, ['review', 'b', session(shop, 'b', three)]);
   run(env, ['review', 'c', session(shop, 'c', three)]);
-  assert.strictEqual(read(shop.memory), '- [Old note](old.md) — something Claude saved\n- Run tests with make test\n');
-  // Claude's own note is shown to the model as already known.
-  assert.ok(calls(env)[0].input.includes('ALREADY IN MEMORY:\n- [Old note](old.md)'));
+  assert.strictEqual(read(shop.memory), `- [Old note](old.md) — something Claude saved\n${habitLine('Run tests with make test')}\n`);
+  // Claude's own note is shown to the model as already known, with what the
+  // note says and not only its title. Our own habit is not: the model gets
+  // it as a known habit.
+  assert.ok(calls(env)[0].input.includes('ALREADY IN MEMORY:\n- [Old note](old.md) — something Claude saved\n    full note: Deploy only on Fridays. **Why:** the release train.'));
+  assert.ok(!calls(env)[2].input.split('KNOWN SKILLS')[0].split('ALREADY IN MEMORY')[1].includes('make test'));
+});
+
+test("list shows what Claude's memory holds besides self-learn's own habits", () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  fs.mkdirSync(path.dirname(shop.memory), { recursive: true });
+  fs.writeFileSync(shop.memory, '- [Old note](old.md) — something Claude saved\n');
+  assert.ok(!run(env, ['list'], { cwd: project(env, 'blog').dir }).stdout.includes('ALSO IN CLAUDE MEMORY'));
+  answer(env, habit('Run tests with make test'));
+  run(env, ['review', 'a', session(shop, 'a', three)]);
+  run(env, ['review', 'b', session(shop, 'b', three)]);
+  const list = run(env, ['list'], { cwd: shop.dir }).stdout;
+  assert.ok(list.includes('H1  [project shop]  Run tests with make test'));
+  assert.ok(list.includes('ALSO IN CLAUDE MEMORY (not from self-learn, read-only)\n  [this project (shop)]  Old note — something Claude saved\n\nSKILLS'));
 });
 
 test('a habit seen in 2 projects moves to the file every project loads', () => {
@@ -151,7 +271,8 @@ test('a habit seen in 2 projects moves to the file every project loads', () => {
   answer(env, habit('Write commit messages in English'));
   run(env, ['review', 's1', session(shop, 's1', three)]);
   run(env, ['review', 's2', session(shop, 's2', three)]);
-  assert.ok(read(shop.memory).includes('- Write commit messages in English'));
+  assert.ok(read(shop.memory).includes(habitLine('Write commit messages in English')));
+  assert.ok(fs.existsSync(noteOf(shop, 'Write commit messages in English')));
 
   run(env, ['review', 'b1', session(blog, 'b1', three)]);
   const global = read(path.join(env.config, 'rules', 'habits.md'));
@@ -160,6 +281,7 @@ test('a habit seen in 2 projects moves to the file every project loads', () => {
   assert.ok(global.endsWith('- Write commit messages in English\n'));
   // Not loaded twice in the first project.
   assert.ok(!read(shop.memory).includes('commit messages'));
+  assert.ok(!fs.existsSync(noteOf(shop, 'Write commit messages in English')));
   assert.strictEqual(read(blog.memory), '');
 });
 
@@ -221,6 +343,48 @@ test('a skill is written into the project by the strong model and hidden from gi
   assert.ok(read(path.join(shop.dir, '.git', 'info', 'exclude')).includes('/.claude/skills/run-tests-db/'));
 });
 
+test('a skill about a tool every project uses goes to the global folder at once', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, { habits: [], skills: [{ update: null, name: 'chat-reply-no-threads', about: 'x', everywhere: true }] });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  run(env, ['review', 'monday', session(shop, 'monday', three)]);
+  assert.ok(!fs.existsSync(skillDir(shop, 'chat-reply-no-threads')));
+  assert.ok(read(path.join(env.config, 'skills', 'chat-reply-no-threads', 'SKILL.md')).includes('1. make db-up'));
+  assert.ok(run(env, ['list'], { cwd: shop.dir }).stdout.includes('chat-reply-no-threads  [all projects]'));
+});
+
+test('an update gives a skill a new name when it grew past the old one', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  spawnSync('git', ['init', '-q'], { cwd: shop.dir });
+  answer(env, { habits: [], skills: [{ update: null, name: 'chat-read-big-attachment', about: 'first' }] });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  run(env, ['review', 's1', session(shop, 's1', three)]);
+  run(env, ['skill-used'], { event: { session_id: 'x', cwd: shop.dir, tool_name: 'Skill', tool_input: { skill: 'chat-read-big-attachment' } }, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+
+  answer(env, { habits: [], skills: [{ update: 'chat-read-big-attachment', name: '', about: 'second' }] });
+  fs.writeFileSync(env.write, `NAME: Read Oversized Tool Result\n${SKILL_ANSWER}`);
+  run(env, ['review', 's2', session(shop, 's2', three)]);
+
+  assert.ok(!fs.existsSync(skillDir(shop, 'chat-read-big-attachment')));
+  const dir = skillDir(shop, 'read-oversized-tool-result');
+  assert.ok(read(path.join(dir, 'SKILL.md')).startsWith('---\nname: read-oversized-tool-result\n'));
+  // The count of uses and the old name are kept.
+  const mark = json(path.join(dir, '.learned'));
+  assert.deepStrictEqual([mark.uses, mark.formerNames], [1, ['chat-read-big-attachment']]);
+  assert.ok(read(path.join(shop.dir, '.git', 'info', 'exclude')).includes('/.claude/skills/read-oversized-tool-result/'));
+
+  // A name that another skill has is not taken.
+  answer(env, { habits: [], skills: [{ update: null, name: 'run-tests-db', about: 'x' }] });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  run(env, ['review', 's3', session(shop, 's3', three)]);
+  answer(env, { habits: [], skills: [{ update: 'run-tests-db', name: '', about: 'y' }] });
+  fs.writeFileSync(env.write, `NAME: read-oversized-tool-result\n${SKILL_ANSWER}`);
+  run(env, ['review', 's4', session(shop, 's4', three)]);
+  assert.ok(fs.existsSync(skillDir(shop, 'run-tests-db')));
+});
+
 test('no skill is saved when the strong model answers NONE', () => {
   const env = setup();
   const shop = project(env, 'shop');
@@ -279,7 +443,7 @@ test('a skill shown to be no longer needed waits for the user before it is archi
   answer(env, { habits: [], skills: [], outdated: [{ skill: 'save-logs', replaced: true, why: 'Search keeps the logs of restarted pods.' }] });
   run(env, ['review', 's2', session(shop, 's2', three)]);
 
-  // "Ask before saving" is off, and still nothing is archived yet.
+  // Nothing is archived until the user says so.
   assert.ok(fs.existsSync(path.join(skillDir(shop, 'save-logs'), 'SKILL.md')));
   assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku']);
   const list = run(env, ['list'], { cwd: shop.dir }).stdout;
@@ -375,32 +539,6 @@ test('a new session archives skills nobody used, and never the user\'s own', () 
   assert.ok(archived[0].startsWith('run-tests-db-'));
 });
 
-test('with "ask before saving" nothing is saved until the user approves', () => {
-  const env = setup();
-  const shop = project(env, 'shop');
-  const ask = { env: { CLAUDE_PLUGIN_OPTION_ASK_BEFORE_SAVING: 'true' } };
-  answer(env, { habits: [{ same_as: null, text: 'Write commit messages in English' }], skills: [{ update: null, name: 'run-tests-db', about: 'x' }] });
-  fs.writeFileSync(env.write, SKILL_ANSWER);
-  run(env, ['review', 's1', session(shop, 's1', three)], ask);
-  run(env, ['review', 's2', session(shop, 's2', three)], ask);
-  assert.strictEqual(read(shop.memory), '');
-  assert.ok(!fs.existsSync(skillDir(shop, 'run-tests-db')));
-
-  const start = { session_id: 'new', source: 'startup', cwd: shop.dir, transcript_path: path.join(shop.transcripts, 'new.jsonl') };
-  assert.ok(JSON.parse(run(env, ['start'], { event: start, ...ask }).stdout).systemMessage.includes('2 learned items wait'));
-
-  const list = run(env, ['list'], { cwd: shop.dir }).stdout;
-  assert.ok(list.includes('WAITING FOR AN ANSWER'));
-  assert.ok(list.includes('P2  habit, project shop: Write commit messages in English'));
-  assert.ok(run(env, ['show', 'P3']).stdout.includes('1. make db-up'));
-
-  const approved = run(env, ['approve', 'all']).stdout;
-  assert.ok(approved.includes('habit saved (project shop)'));
-  assert.strictEqual(read(shop.memory), '- Write commit messages in English\n');
-  assert.ok(fs.existsSync(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')));
-  assert.ok(!run(env, ['list'], { cwd: shop.dir }).stdout.includes('WAITING'));
-});
-
 test('a habit is not written into a project whose memory is turned off', () => {
   const env = setup();
   const shop = project(env, 'shop');
@@ -462,6 +600,24 @@ test('a new session finds sessions that closed without a review', () => {
   assert.deepStrictEqual(found.map(item => item.file), [crashed]);
 });
 
+test('the first run copies what the plugin learned under its old name', () => {
+  const env = setup();
+  const old = path.join(env.root, 'plugins-data', 'reflect-market');
+  const data = path.join(env.root, 'plugins-data', 'self-learn-market');
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, 'installed'), '1');
+  fs.writeFileSync(path.join(old, 'habits.json'), JSON.stringify({
+    next: 2,
+    items: [{ id: 'H1', text: 'Run tests with make test', seen: [{ session: 'a', project: 'shop', name: 'shop', at: 1 }], saved: { global: false, projects: {} } }],
+  }));
+  const list = () => run(env, ['list'], { env: { CLAUDE_PLUGIN_DATA: data } }).stdout;
+  assert.ok(list().includes('H1  [counting, seen in 1 session]  Run tests with make test'));
+  // Later changes under the old name are not copied again.
+  fs.writeFileSync(path.join(old, 'habits.json'), JSON.stringify({ next: 1, items: [] }));
+  assert.ok(list().includes('H1  [counting'));
+  assert.ok(fs.existsSync(path.join(old, 'habits.json')));
+});
+
 test('hooks stay quiet on broken input and inside the model helper', () => {
   const env = setup();
   const shop = project(env, 'shop');
@@ -469,6 +625,6 @@ test('hooks stay quiet on broken input and inside the model helper', () => {
   assert.strictEqual(broken.status, 0);
   assert.strictEqual(broken.stdout, '');
   const file = session(shop, 'helper', three);
-  run(env, ['end'], { event: { session_id: 'helper', transcript_path: file, cwd: shop.dir }, env: { REFLECT_CHILD: '1' } });
+  run(env, ['end'], { event: { session_id: 'helper', transcript_path: file, cwd: shop.dir }, env: { SELF_LEARN_CHILD: '1' } });
   assert.ok(!fs.existsSync(path.join(env.data, 'installed')));
 });

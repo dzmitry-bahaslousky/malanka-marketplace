@@ -4,10 +4,11 @@
 // itself lists them and loads the full text when a task fits.
 //
 //   <project>/.claude/skills/<name>/   a skill of one project
-//   ~/.claude/skills/<name>/           a skill that was needed in 2 projects
+//   ~/.claude/skills/<name>/           a skill that was needed in 2 projects,
+//                                      or is about a tool every project uses
 //
 // Each of our folders holds a ".learned" file next to SKILL.md. It is the
-// mark "written by reflect" and keeps the dates and the projects. A skill
+// mark "written by self-learn" and keeps the dates and the projects. A skill
 // folder without it belongs to the user and is never changed, moved or
 // archived. Delete the file to take a skill over.
 
@@ -147,24 +148,46 @@ function moveDir(from, to) {
   }
 }
 
-// Write a new skill into the project. Returns its folder.
-function create(proj, wantedName, description, body, now) {
+// Write a new skill: into the project, or into the global folder when it is
+// about a tool that is the same everywhere. Returns its folder.
+function create(proj, wantedName, description, body, now, everywhere = false) {
   const name = freeName(wantedName, [proj.skillsDir, globalSkillsDir()]);
-  const dir = path.join(proj.skillsDir, name);
-  writeSkill(dir, description, body, { plugin: 'reflect', created: now, updated: now, lastUsed: 0, uses: 0, projects: [proj.key] });
-  rememberRoot(proj);
-  hideFromGit(proj, name);
+  const dir = path.join(everywhere ? globalSkillsDir() : proj.skillsDir, name);
+  writeSkill(dir, description, body, { plugin: 'self-learn', created: now, updated: now, lastUsed: 0, uses: 0, projects: [proj.key] });
+  if (!everywhere) {
+    rememberRoot(proj);
+    hideFromGit(proj, name);
+  }
   return dir;
 }
 
-// Rewrite an existing skill of ours. When the session was in a second
-// project, the skill moves to the global folder so both projects see it.
+// Rewrite an existing skill of ours. It moves to the global folder when the
+// session was in a second project, so both projects see it, or when the
+// rewrite showed it to be about a tool that is the same everywhere. It gets
+// a new name when the rewrite made it cover more than the old name says.
 // Returns the folder it is in afterwards.
-function update(skill, proj, description, body, now) {
+function update(skill, proj, description, body, now, change = {}) {
   const projects = [...new Set([...skill.meta.projects, proj.key])];
   writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, projects });
-  if (skill.global || projects.length < 2) return skill.dir;
-  return makeGlobal(read(skill.dir));
+  let current = read(skill.dir);
+  if (change.name) current = rename(current, change.name, proj);
+  if (current.global || (projects.length < 2 && !change.everywhere)) return current.dir;
+  return makeGlobal(current);
+}
+
+// Give the skill another name, in the folder it is in. Nothing happens when
+// the name is taken: a second skill must not be hidden behind the first.
+function rename(skill, wanted, proj) {
+  const name = cleanName(wanted);
+  const home = path.dirname(skill.dir);
+  if (!name || name === skill.name) return skill;
+  if (freeName(name, [home, globalSkillsDir()]) !== name) return skill;
+  const target = path.join(home, name);
+  moveDir(skill.dir, target);
+  // The name in the file must match the folder.
+  writeSkill(target, skill.description, skill.body, { ...skill.meta, formerNames: [...(skill.meta.formerNames || []), skill.name] });
+  if (home === proj.skillsDir) hideFromGit(proj, name);
+  return read(target);
 }
 
 function makeGlobal(skill) {

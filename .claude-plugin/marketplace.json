@@ -124,8 +124,8 @@
       "category": "productivity"
     },
     {
-      "name": "reflect",
-      "source": "./plugins/reflect",
+      "name": "self-learn",
+      "source": "./plugins/self-learn",
       "description": "Claude gets better with every session — a background review after each session saves the habits you repeated and writes skills for the problems you solved",
       "author": {
         "name": "Dzmitry Bahaslouski",

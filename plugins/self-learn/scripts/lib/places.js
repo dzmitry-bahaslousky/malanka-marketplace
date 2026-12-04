@@ -18,7 +18,7 @@ function configDir() {
 }
 
 function dataDir() {
-  return process.env.CLAUDE_PLUGIN_DATA || path.join(configDir(), 'reflect');
+  return process.env.CLAUDE_PLUGIN_DATA || path.join(configDir(), 'self-learn');
 }
 
 const globalSkillsDir = () => path.join(configDir(), 'skills');

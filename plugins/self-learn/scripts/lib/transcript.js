@@ -86,6 +86,12 @@ function requestCount(records) {
   return records.filter(record => record.type === 'user' && userText(record).trim()).length;
 }
 
+// How many times Claude called a tool. Helper agents are left out.
+function toolCallCount(records) {
+  return records.reduce((count, record) => count + (record.type === 'assistant'
+    ? assistantParts(record).filter(part => part.type === 'tool_use').length : 0), 0);
+}
+
 // The folder the session ran in, as the records themselves say.
 function folderOf(records) {
   const record = records.find(r => typeof r.cwd === 'string' && r.cwd);
@@ -166,4 +172,4 @@ function chunks(lines, maxChars, maxChunks) {
   return out.slice(-maxChunks);
 }
 
-module.exports = { readLines, parse, userText, requestCount, folderOf, typedCommands, turns, chunks, oneLine };
+module.exports = { readLines, parse, userText, requestCount, toolCallCount, folderOf, typedCommands, turns, chunks, oneLine };
