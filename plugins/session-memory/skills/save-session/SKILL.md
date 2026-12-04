@@ -5,7 +5,7 @@ description: Write a detailed handoff note for the current session so a later se
 
 # Save session
 
-Write a handoff for a reader who has not seen this conversation: a later Claude session that starts with an empty context. The session-memory plugin stores it in this session's notes file and shows it at the start of the next session in this folder.
+Write a handoff for a reader who has not seen this conversation: a later Claude session that starts with an empty context. The session-memory plugin stores it in this session's notes file. Later sessions in this folder see a few lines about it (the description, the keys, what is left open) and read the file when their task is related.
 
 ## Steps
 
@@ -25,6 +25,7 @@ Write a handoff for a reader who has not seen this conversation: a later Claude 
 Keep the headings and their order. Write "none" where there is nothing to say.
 
 - `### Description` — one line of at most 30 words: what this session worked on, with the ticket number, the feature or bug, and the main file or module names. Later sessions see only this line in their list of earlier sessions and use it to decide whether to read these notes, so use the words you would use when coming back to this work.
+- `### Keys` — one line: the exact names this session was about, separated by commas, at most 15. Ticket keys, merge or pull request numbers, repository, module, class and file names, setting names, error codes, each exactly as written. No sentences. The plugin compares this line with what the user types in a later session to find these notes again.
 - `### Goal` — what is being built or fixed, and why.
 - `### What works` — each item with its evidence, such as "test X passes" or "returns 200". An item without evidence goes under "Not tried yet".
 - `### What failed, and why` — each approach that did not work, with the exact reason and the exact error text. This is the most important section: it stops the next session from trying the same thing again.
@@ -39,4 +40,4 @@ Keep the headings and their order. Write "none" where there is nothing to say.
 - Keep proven facts apart from guesses, and mark each guess as one.
 - Keep file paths, commands, identifiers and numbers exact.
 - Leave out secrets: passwords, tokens and keys do not belong in notes.
-- Stay under about 500 words. The next session is shown at most 8,000 characters of notes by default.
+- Stay under about 500 words. A later session reads the whole file when it needs it.

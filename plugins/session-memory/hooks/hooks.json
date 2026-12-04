@@ -1,5 +1,5 @@
 {
-  "description": "Writes notes for each session after every answer, before compaction and when the session closes, shows the last notes for this folder when a new session starts, and lets Claude read its own notes files without a permission prompt",
+  "description": "Writes notes for each session after every answer, before compaction and when the session closes, lists the earlier sessions of this folder when a new session starts, points Claude at an earlier session when a request names it, and lets Claude read its own notes files without a permission prompt",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,17 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" start || true",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" prompt || true",
+            "timeout": 5
           }
         ]
       }

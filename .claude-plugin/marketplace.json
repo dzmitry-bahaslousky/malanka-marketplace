@@ -116,7 +116,7 @@
     {
       "name": "session-memory",
       "source": "./plugins/session-memory",
-      "description": "Keeps short notes for every session and shows them to Claude when you start again in the same folder — your requests, the files edited, and a summary of what was decided and what failed",
+      "description": "Keeps short notes for every session — your requests, the files edited, and a summary of what was decided and what failed. A new session in the same folder gets a list of the earlier ones, and Claude reads the notes of the one your task needs",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"

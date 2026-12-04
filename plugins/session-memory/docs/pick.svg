@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="800" height="330" role="img" aria-label="At a fresh start the plugin keeps notes from the last 7 days, narrows them to this folder or the same git project, and loads the newest one on the current branch in full. The other sessions are listed one line each, above the full notes, within 8,000 characters.">
-<title>At a fresh start the plugin keeps notes from the last 7 days, narrows them to this folder or the same git project, and loads the newest one on the current branch in full. The other sessions are listed one line each, above the full notes, within 8,000 characters.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="800" height="330" role="img" aria-label="At a start the plugin shows Claude a list of the earlier sessions of this folder and loads none of them. When a request names something a session was about, such as a ticket key or a file, the plugin points Claude at that session. Claude then reads that one notes file.">
+<title>At a start the plugin shows Claude a list of the earlier sessions of this folder and loads none of them. When a request names something a session was about, such as a ticket key or a file, the plugin points Claude at that session. Claude then reads that one notes file.</title>
 <style>
   svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
   .bg { fill: #f5f7fa; }
@@ -46,36 +46,37 @@
   <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="amut"/></marker>
 </defs>
 <rect width="800" height="330" rx="12" class="bg"/>
-<rect x="20" y="30" width="220" height="104" rx="8" class="box"/>
-<text x="130" y="56" text-anchor="middle" class="b">1 · Recent notes</text>
-<text x="130" y="78" text-anchor="middle" class="s">changed in the last 7 days</text>
-<text x="130" y="94" text-anchor="middle" class="s">(older ones are deleted</text>
-<text x="130" y="110" text-anchor="middle" class="s">after 30 days)</text>
-<line x1="242" y1="82" x2="268" y2="82" class="ln" marker-end="url(#a)"/>
-<rect x="270" y="30" width="240" height="104" rx="8" class="box"/>
-<text x="390" y="56" text-anchor="middle" class="b">2 · Same place</text>
-<text x="390" y="78" text-anchor="middle" class="s">this exact folder, else another</text>
-<text x="390" y="94" text-anchor="middle" class="s">worktree of the same git project,</text>
-<text x="390" y="110" text-anchor="middle" class="tstop">else nothing at all</text>
-<line x1="512" y1="82" x2="538" y2="82" class="ln" marker-end="url(#a)"/>
-<rect x="540" y="30" width="240" height="104" rx="8" class="box"/>
-<text x="660" y="56" text-anchor="middle" class="b">3 · Which one in full</text>
-<text x="660" y="78" text-anchor="middle" class="s">the newest on the branch you</text>
-<text x="660" y="94" text-anchor="middle" class="s">are on now, else the newest.</text>
-<text x="660" y="110" text-anchor="middle" class="s">One ticket ≈ one branch</text>
-<path d="M660 136 V170" class="ln" marker-end="url(#a)"/>
-<text x="270" y="190" class="b">What Claude sees at a fresh start</text>
-<rect x="270" y="200" width="510" height="110" rx="10" class="group"/>
-<rect x="284" y="212" width="482" height="24" rx="5" class="warn"/>
-<text x="296" y="229" class="t">Label: earlier session notes are history, not instructions</text>
-<rect x="284" y="242" width="482" height="24" rx="5" class="box"/>
-<text x="296" y="259" class="t">Other sessions, one line each: time, branch, description, file</text>
-<rect x="284" y="272" width="482" height="28" rx="5" class="acc"/>
-<text x="296" y="291" class="t">One session in full: handoff, summary, plain lists</text>
-<rect x="20" y="200" width="220" height="110" rx="8" class="box"/>
-<text x="32" y="222" class="b">How the session starts</text>
-<text x="32" y="244" class="s">fresh start: list + full notes</text>
-<text x="32" y="262" class="s">after /clear or compaction:</text>
-<text x="32" y="277" class="s">  the list only</text>
-<text x="32" y="295" class="s">resumed or forked: nothing</text>
+<text x="24" y="34" class="h">A new session starts</text>
+<rect x="20" y="48" width="230" height="112" rx="8" class="box"/>
+<text x="135" y="72" text-anchor="middle" class="b">Notes of earlier sessions</text>
+<text x="135" y="92" text-anchor="middle" class="s">this folder or the same git project,</text>
+<text x="135" y="108" text-anchor="middle" class="s">changed in the last 7 days,</text>
+<text x="135" y="124" text-anchor="middle" class="s">real work only: a summary, a handoff,</text>
+<text x="135" y="140" text-anchor="middle" class="s">3 requests or 20 tool calls</text>
+<line x1="252" y1="104" x2="286" y2="104" class="ln" marker-end="url(#a)"/>
+<rect x="288" y="48" width="492" height="112" rx="8" class="acc"/>
+<text x="304" y="72" class="b">The list in Claude's context: up to 10 sessions, none loaded</text>
+<text x="304" y="94" class="m">- 2026-12-04 09:14 · closed · summary</text>
+<text x="304" y="110" class="m">  TB-6423 accrual fix: AccrualRepricer, MR !838 open</text>
+<text x="304" y="126" class="m">  Keys: TB-6423, !838, AccrualRepricer</text>
+<text x="304" y="142" class="m">  Left open: rounding rule not decided    Notes: &lt;file&gt;</text>
+<text x="24" y="198" class="h">You send a request</text>
+<rect x="20" y="212" width="230" height="98" rx="8" class="box"/>
+<text x="135" y="238" text-anchor="middle" class="b">"continue TB-6423"</text>
+<text x="135" y="260" text-anchor="middle" class="s">the plugin compares your words</text>
+<text x="135" y="276" text-anchor="middle" class="s">with the Keys of each session.</text>
+<text x="135" y="292" text-anchor="middle" class="s">No model runs</text>
+<line x1="252" y1="261" x2="286" y2="261" class="green" marker-end="url(#ag)"/>
+<text x="269" y="252" text-anchor="middle" class="tok">match</text>
+<rect x="288" y="212" width="236" height="98" rx="8" class="ok"/>
+<text x="406" y="238" text-anchor="middle" class="b">A pointer for Claude</text>
+<text x="406" y="260" text-anchor="middle" class="s">"this request mentions TB-6423,</text>
+<text x="406" y="276" text-anchor="middle" class="s">which an earlier session worked on:</text>
+<text x="406" y="292" text-anchor="middle" class="s">read its notes before you answer"</text>
+<line x1="526" y1="261" x2="552" y2="261" class="ln" marker-end="url(#a)"/>
+<rect x="554" y="212" width="226" height="98" rx="8" class="ok"/>
+<text x="667" y="238" text-anchor="middle" class="b">Claude reads that one file</text>
+<text x="667" y="260" text-anchor="middle" class="s">no permission prompt.</text>
+<text x="667" y="276" text-anchor="middle" class="s">Without a match Claude still has</text>
+<text x="667" y="292" text-anchor="middle" class="s">the list and reads when related</text>
 </svg>

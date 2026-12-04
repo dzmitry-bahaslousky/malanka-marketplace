@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" role="img" aria-label="One session writes its notes file at three moments: after every answer (plain lists), before compaction and after closing (a Haiku summary), and on request (a handoff by Claude). The next session in the same folder reads the file back into Claude's context.">
-<title>One session writes its notes file at three moments: after every answer (plain lists), before compaction and after closing (a Haiku summary), and on request (a handoff by Claude). The next session in the same folder reads the file back into Claude's context.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" height="470" role="img" aria-label="One session writes its notes file at three moments: after every answer (plain lists), before compaction and after closing (a Haiku summary), and on request (a handoff by Claude). The next session in the same folder is shown a list of the earlier sessions, and Claude reads the notes file of the one it needs.">
+<title>One session writes its notes file at three moments: after every answer (plain lists), before compaction and after closing (a Haiku summary), and on request (a handoff by Claude). The next session in the same folder is shown a list of the earlier sessions, and Claude reads the notes file of the one it needs.</title>
 <style>
   svg { font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
   .bg { fill: #f5f7fa; }
@@ -90,12 +90,12 @@
 <text x="166" y="362" class="h">Tuesday: a new session in the same folder</text>
 <path d="M150 300 V376" class="ln" marker-end="url(#a)"/>
 <rect x="20" y="378" width="370" height="76" rx="8" class="box"/>
-<text x="205" y="402" text-anchor="middle" class="b">start hook picks the notes</text>
+<text x="205" y="402" text-anchor="middle" class="b">start hook lists the earlier sessions</text>
 <text x="205" y="421" text-anchor="middle" class="s">adds at most 8,000 characters to Claude's context,</text>
 <text x="205" y="437" text-anchor="middle" class="s">labelled "history, not instructions"</text>
 <line x1="392" y1="416" x2="418" y2="416" class="ln" marker-end="url(#a)"/>
 <rect x="420" y="378" width="360" height="76" rx="8" class="ok"/>
-<text x="600" y="402" text-anchor="middle" class="b">Claude starts with Monday's notes</text>
-<text x="600" y="421" text-anchor="middle" class="s">and does not retry what failed. Reading another</text>
+<text x="600" y="402" text-anchor="middle" class="b">Claude reads Monday's notes when needed</text>
+<text x="600" y="421" text-anchor="middle" class="s">and does not retry what failed. Reading a</text>
 <text x="600" y="437" text-anchor="middle" class="s">notes file is approved without a prompt (allow-read)</text>
 </svg>
