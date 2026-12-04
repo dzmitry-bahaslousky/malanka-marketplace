@@ -1,6 +1,6 @@
 {
   "name": "sonarqube",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SonarQube MCP for Claude Code: read issues, quality gates, measures and security hotspots of your SonarQube Server projects and pull requests, with a personal user token",
   "author": {
     "name": "Dzmitry Bahaslouski",
