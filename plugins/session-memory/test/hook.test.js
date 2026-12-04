@@ -50,8 +50,8 @@ function run(env, mode, event, extra = {}) {
 const noteFile = (env, session) => path.join(env.data, 'notes', `${session}.md`);
 const event = (env, session, more = {}) => ({ session_id: session, transcript_path: env.transcriptFile, cwd: env.project, ...more });
 
-test('stop writes the notes; a new session in the same folder gets them', () => {
-  const env = setup();
+test('stop writes the notes; a new session in the same folder is told they exist, and loads none', () => {
+  const env = setup(3);
   const stop = run(env, 'stop', event(env, 'monday'));
   assert.strictEqual(stop.status, 0);
   assert.strictEqual(stop.stdout, '');
@@ -62,10 +62,67 @@ test('stop writes the notes; a new session in the same folder gets them', () => 
   const start = run(env, 'start', event(env, 'tuesday', { source: 'startup' }));
   assert.strictEqual(start.status, 0);
   assert.ok(start.stdout.startsWith('NOTES FROM EARLIER SESSIONS'));
-  assert.ok(start.stdout.includes('fix the payment webhook'));
+  assert.ok(start.stdout.includes('EARLIER SESSIONS IN THIS PROJECT. None is loaded'));
+  assert.ok(start.stdout.includes('compare the request with this list'));
+  // One entry: state, what it was about, its keys, and where the notes are.
+  assert.ok(/\n- \d{4}-\d\d-\d\d \d\d:\d\d · still open · lists only\n {2}fix the payment webhook\n {2}Keys: webhook\.ts\n {2}Notes: /.test(start.stdout));
+  assert.ok(start.stdout.endsWith(`Notes: ${noteFile(env, 'monday')}`));
+  assert.ok(!start.stdout.includes('What happened (automatic)'), 'the notes themselves are not loaded');
 });
 
-test('start: resumed and forked sessions get nothing; after /clear or compaction only the list', () => {
+test('a closed session is listed as closed, and one that goes on as still open', () => {
+  const env = setup(3);
+  const listed = () => run(env, 'start', event(env, 'tuesday', { source: 'startup' })).stdout;
+  run(env, 'end', event(env, 'monday'), { env: { CLAUDE_PLUGIN_OPTION_AI_SUMMARY: 'false' } });
+  assert.ok(listed().includes(' · closed · lists only'));
+  // The session is resumed: its next answer opens it again.
+  run(env, 'stop', event(env, 'monday'));
+  assert.ok(listed().includes(' · still open · lists only'));
+  // A killed session never says it closed: an hour of silence counts.
+  const before = new Date(Date.now() - 61 * 60 * 1000);
+  fs.utimesSync(noteFile(env, 'monday'), before, before);
+  assert.ok(listed().includes(' · closed · lists only'));
+});
+
+test('a request that names an earlier session points Claude at its notes, once', () => {
+  const env = setup(3);
+  run(env, 'pre-compact', event(env, 'monday'), { env: { SESSION_MEMORY_CLAUDE_BIN: fakeClaude(env, GOOD) } });
+  const ask = (prompt, session = 'tuesday') => run(env, 'prompt', event(env, session, { prompt })).stdout;
+
+  assert.strictEqual(ask('what is the capital of France'), '');
+  assert.strictEqual(ask('/session-memory:resume-session TICKET-7'), '', 'a typed command is left alone');
+  const hint = JSON.parse(ask('can we look at ticket-7 again?'));
+  assert.strictEqual(hint.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
+  const text = hint.hookSpecificOutput.additionalContext;
+  assert.ok(text.startsWith('session-memory: this request mentions TICKET-7, which an earlier session in this project worked on:'));
+  assert.ok(text.includes('Keys: TICKET-7, src/webhook.ts, order lock'));
+  assert.ok(text.includes(`Notes: ${noteFile(env, 'monday')}`));
+  assert.ok(text.includes('Read the notes before you answer'));
+  assert.strictEqual(ask('and TICKET-7 once more'), '', 'the same session is pointed at once');
+  assert.strictEqual(ask('TICKET-7', 'monday'), '', 'a session is not pointed at itself');
+  assert.strictEqual(ask('open webhook.ts', 'wednesday').includes('webhook.ts'), true, 'a file name is a key too');
+  assert.strictEqual(run(env, 'prompt', event(env, 'thursday', { prompt: 'TICKET-7' }), { env: { CLAUDE_PLUGIN_OPTION_AUTO_LOAD_LAST_SESSION: 'false' } }).stdout, '');
+});
+
+test('stats count the lists shown, the pointers given and the notes read', () => {
+  const env = setup(3);
+  run(env, 'pre-compact', event(env, 'monday'), { env: { SESSION_MEMORY_CLAUDE_BIN: fakeClaude(env, GOOD) } });
+  assert.ok(run(env, 'stats', '').stdout.includes('nothing recorded yet'));
+  const read = session => run(env, 'allow-read', event(env, session, { tool_name: 'Read', tool_input: { file_path: noteFile(env, 'monday') } }));
+  run(env, 'start', event(env, 'tuesday', { source: 'startup' }));
+  run(env, 'prompt', event(env, 'tuesday', { prompt: 'back to TICKET-7' }));
+  read('tuesday');
+  run(env, 'start', event(env, 'wednesday', { source: 'startup' }));
+  run(env, 'prompt', event(env, 'wednesday', { prompt: 'TICKET-7 again' }));
+  read('monday'); // its own file: not a look into the past
+  const out = run(env, 'stats', '').stdout;
+  assert.ok(out.includes('sessions that were shown the list: 2'));
+  assert.ok(out.includes('sessions where Claude read earlier notes: 1 (1 read)'));
+  assert.ok(out.includes('requests that named an earlier session: 2'));
+  assert.ok(out.includes('of those, Claude then read the notes: 1'));
+});
+
+test('start: resumed and forked sessions get nothing; after /clear or compaction the list comes again', () => {
   const env = setup(3);
   run(env, 'stop', event(env, 'monday'));
   for (const source of ['resume', 'fork']) {
@@ -74,16 +131,16 @@ test('start: resumed and forked sessions get nothing; after /clear or compaction
   for (const source of ['clear', 'compact']) {
     const out = run(env, 'start', event(env, 'tuesday', { source })).stdout;
     assert.ok(out.startsWith('NOTES FROM EARLIER SESSIONS'), source);
-    assert.ok(out.includes('RECENT SESSIONS (not loaded)'), source);
-    assert.ok(out.includes(`fix the payment webhook (${noteFile(env, 'monday')})`), source);
-    assert.ok(!out.includes('LOADED SESSION') && !out.includes('What happened (automatic)'), source);
+    assert.ok(out.includes('EARLIER SESSIONS IN THIS PROJECT'), source);
+    assert.ok(out.includes(`  fix the payment webhook\n`) && out.includes(`Notes: ${noteFile(env, 'monday')}`), source);
+    assert.ok(!out.includes('What happened (automatic)'), source);
   }
   const none = run(env, 'start', event(env, 'tuesday', { source: 'clear' }), { env: { CLAUDE_PLUGIN_OPTION_LISTED_SESSIONS: '0' } });
   assert.strictEqual(none.stdout, '');
 });
 
 test('start prints nothing for the same session, another folder, or the option turned off', () => {
-  const env = setup();
+  const env = setup(3);
   run(env, 'stop', event(env, 'monday'));
   assert.strictEqual(run(env, 'start', event(env, 'monday', { source: 'startup' })).stdout, '');
   const elsewhere = path.join(env.root, 'blog');
@@ -147,7 +204,7 @@ setTimeout(() => process.stdout.write(${JSON.stringify(reply)}), ${delayMs});
   return bin;
 }
 
-const GOOD = '### Description\nTICKET-7 payment webhook marks paid orders failed, src/webhook.ts\n### Goal\nfix webhook\n### Decisions\nnone\n### What failed, and why\nretry: webhook arrives first\n### Open problems\nnone\n### Next step\nuse the order lock';
+const GOOD = '### Description\nTICKET-7 payment webhook marks paid orders failed, src/webhook.ts\n### Keys\nTICKET-7, src/webhook.ts, order lock\n### Goal\nfix webhook\n### Decisions\nnone\n### What failed, and why\nretry: webhook arrives first\n### Open problems\nnone\n### Next step\nuse the order lock';
 
 test('pre-compact saves the model summary, prints nothing, and the next stop keeps it', () => {
   const env = setup();
@@ -300,17 +357,15 @@ test('settings: days, length and the shortest session to summarize can be change
   const option = (name, value) => ({ [`CLAUDE_PLUGIN_OPTION_${name}`]: String(value) });
   const startup = (env, more) => run(env, 'start', event(env, 'new', { source: 'startup' }), { env: more });
 
-  const env = setup();
+  const env = setup(3);
   run(env, 'stop', event(env, 'monday'));
   fs.utimesSync(noteFile(env, 'monday'), days(10), days(10));
   assert.strictEqual(startup(env, {}).stdout, '', '10 days old, default limit 7');
   assert.ok(startup(env, option('MAX_AGE_DAYS', 14)).stdout.includes('fix the payment webhook'));
   assert.strictEqual(startup(env, option('MAX_AGE_DAYS', 'many')).stdout, '', 'a broken value means the default');
 
-  const short = startup(env, { ...option('MAX_AGE_DAYS', 14), ...option('MAX_CHARS', 600) }).stdout;
-  assert.ok(short.length <= 600 && short.endsWith('[cut: the full notes are in the file]'));
   const tiny = startup(env, { ...option('MAX_AGE_DAYS', 14), ...option('MAX_CHARS', 1) }).stdout;
-  assert.ok(tiny.length > 400 && tiny.length <= 500, 'below the lowest limit, the lowest limit is used');
+  assert.ok(tiny.includes('fix the payment webhook') && tiny.length <= 1500, 'below the lowest limit, the lowest limit is used');
 
   startup(env, option('KEEP_DAYS', 9));
   assert.ok(!fs.existsSync(noteFile(env, 'monday')), '10 days old, kept for 9');
@@ -366,8 +421,8 @@ test('the list leaves out a short session, and the resume list still shows it', 
   stop('latest', ['add the export button', 'make it stream', 'add a test'], 10);
 
   const fresh = run(env, 'start', event(env, 'new', { source: 'startup' })).stdout;
-  assert.ok(fresh.includes(`LOADED SESSION (full notes: ${noteFile(env, 'latest')})`));
-  assert.ok(fresh.includes('fix the webhook race'));
+  assert.ok(fresh.indexOf('add the export button') < fresh.indexOf('fix the webhook race'), 'newest first');
+  assert.ok(!fresh.includes('LOADED SESSION') && !fresh.includes('make it stream'), 'no session is loaded in full');
   assert.ok(!fresh.includes('what does error E42 mean'));
 
   const cleared = run(env, 'start', event(env, 'new', { source: 'clear' })).stdout;

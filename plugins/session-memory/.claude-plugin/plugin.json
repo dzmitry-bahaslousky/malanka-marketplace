@@ -1,7 +1,7 @@
 {
   "name": "session-memory",
-  "version": "0.1.1",
-  "description": "Keeps short notes for every Claude Code session and shows them to Claude when you start again in the same folder — your requests, the files edited, and a summary of what was decided and what failed",
+  "version": "0.2.0",
+  "description": "Keeps short notes for every Claude Code session and tells Claude which earlier sessions exist when you start again in the same folder — your requests, the files edited, and a summary of what was decided and what failed. Claude reads the notes of the session your task needs",
   "author": {
     "name": "Dzmitry Bahaslouski",
     "email": "dzmitry.bahaslouski.jcs@gmail.com"
@@ -16,8 +16,8 @@
   "userConfig": {
     "auto_load_last_session": {
       "type": "boolean",
-      "title": "Load the last session automatically",
-      "description": "When a new session starts, add the notes of the last session in this folder to Claude's context, and list the other recent sessions one line each. Turn off to keep writing notes without loading them by themselves; /session-memory:resume-session still reads them.",
+      "title": "Show earlier sessions to Claude",
+      "description": "When a new session starts, add a list of the earlier sessions of this folder to Claude's context: a few lines each, with the path of the notes file. No session is loaded in full; Claude reads the notes of the one your task needs, and is pointed at a session when your request names its ticket, file or error code. Turn off to keep writing notes without showing them; /session-memory:resume-session still reads them.",
       "default": true
     },
     "ai_summary": {
@@ -29,7 +29,7 @@
     "summary_min_requests": {
       "type": "number",
       "title": "Shortest session to summarize and to list (default 3)",
-      "description": "When a session closes, run the Haiku summary only if you sent at least this many requests. A higher number means fewer Haiku runs. Does not affect the summary before compaction. A session with fewer requests and without a summary or handoff is also left out of the one-line list of other sessions. Default: 3.",
+      "description": "When a session closes, run the Haiku summary only if you sent at least this many requests, or Claude called tools 20 times or more. A higher number means fewer Haiku runs. Does not affect the summary before compaction. A session below both limits and without a summary or handoff is also left out of the list of earlier sessions. Default: 3.",
       "default": 3,
       "min": 1,
       "max": 100
@@ -37,15 +37,15 @@
     "max_age_days": {
       "type": "number",
       "title": "Show notes up to this many days old (default 7)",
-      "description": "At session start, skip notes that were last changed more than this many days ago. They are neither loaded nor listed. Default: 7.",
+      "description": "At session start, skip notes that were last changed more than this many days ago. They are not listed. Default: 7.",
       "default": 7,
       "min": 1,
       "max": 365
     },
     "listed_sessions": {
       "type": "number",
-      "title": "How many other sessions to list (default 10)",
-      "description": "Besides the one session loaded in full, list up to this many other recent sessions of the project, one line each, so Claude can read their notes when your task is related. 0 lists none. Default: 10.",
+      "title": "How many earlier sessions to list (default 10)",
+      "description": "List up to this many recent sessions of the project, a few lines each, so Claude can read the notes of the one your task is related to. 0 lists none. Default: 10.",
       "default": 10,
       "min": 0,
       "max": 30
@@ -60,10 +60,10 @@
     },
     "max_chars": {
       "type": "number",
-      "title": "Longest notes to show, in characters (default 8000)",
-      "description": "At session start, cut the shown notes to this length. The text stays in Claude's context for the whole session, so a smaller number leaves more room. Claude Code itself allows at most 10,000. Default: 8000.",
+      "title": "Longest list to show, in characters (default 8000)",
+      "description": "At session start, the list of earlier sessions may take at most this many characters; a session that does not fit whole is left out. The text stays in Claude's context for the whole session, so a smaller number leaves more room. Claude Code itself cuts a hook's text at 10,000. Default: 8000.",
       "default": 8000,
-      "min": 500,
+      "min": 1500,
       "max": 9500
     }
   }

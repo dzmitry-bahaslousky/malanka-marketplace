@@ -1,11 +1,11 @@
 ---
 name: resume-session
-description: Read the notes of an earlier session in this folder and brief the user on where the work stopped, then wait. Use when the user types /resume-session, or asks to continue yesterday's work, pick up where we left off, or see what the last session did. Takes an optional date or notes file path.
+description: Read the notes of an earlier session in this folder and brief the user on where the work stopped, then wait. Use when the user types /resume-session, or asks to continue yesterday's work, pick up where we left off, or see what the last session did. Also use when the user asks whether the session notes are used or read. Takes an optional date or notes file path.
 ---
 
 # Resume session
 
-The session-memory plugin keeps one notes file per session. A new session already receives the newest notes for its folder. Use this skill when that did not happen (after `/clear`, or with the "Load the last session automatically" setting turned off), or when the user wants an older session.
+The session-memory plugin keeps one notes file per session. A new session is shown a list of the recent sessions of its folder and loads none of them. Use this skill when the user wants to continue one of them, wants to see what earlier sessions did, or when the list is not there (the "Show earlier sessions to Claude" setting is off, or the session is older than the list shows).
 
 ## Steps
 
@@ -24,6 +24,16 @@ The session-memory plugin keeps one notes file per session. A new session alread
    - open questions
    - the next step the notes name
 5. **Wait.** Ask what the user wants to do now.
+
+## When the user asks whether the notes are used
+
+Run this and report the numbers in plain words:
+
+```bash
+CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" node "${CLAUDE_PLUGIN_ROOT}/scripts/hook.js" stats
+```
+
+It counts, for the last 7 days (`stats 30` for 30): the sessions that were shown the list of earlier sessions, the sessions where Claude read earlier notes, the requests that named an earlier session, and how many of those were followed by a read.
 
 ## Rules
 

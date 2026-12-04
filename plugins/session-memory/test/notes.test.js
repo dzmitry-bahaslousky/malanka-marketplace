@@ -115,7 +115,7 @@ test('notes: automatic lists show paths inside the folder as relative', () => {
   assert.ok(body.includes('- /etc/hosts'));
 });
 
-test('notes: pick by folder, then by git project, never by "newest"', () => {
+test('notes: earlier sessions are those of this folder and of the same git project, no others', () => {
   const now = Date.parse('2026-12-02T10:00:00Z');
   const hour = 60 * 60 * 1000;
   const note = (session, folder, repo, hoursAgo) => ({ meta: { session, folder, repo, requests: 5 }, changed: now - hoursAgo * hour });
@@ -124,45 +124,24 @@ test('notes: pick by folder, then by git project, never by "newest"', () => {
     note('other', '/work/blog', '/work/blog/.git', 1),
     note('worktree', '/work/shop-2', '/work/shop/.git', 2),
     note('same', '/work/shop', '/work/shop/.git', 3),
+    note('old', '/work/shop', '/work/shop/.git', 8 * 24),
   ];
-  const options = { now, maxAgeDays: 7 };
+  const options = { now, maxAgeDays: 7, minRequests: 3 };
   const here = { session: 'me', folder: '/work/shop', repo: '/work/shop/.git' };
   const ids = list => list.map(n => n.meta.session);
 
-  const inFolder = notes.pickNotes(all, here, options);
-  assert.strictEqual(inFolder.main.meta.session, 'same');
-  assert.deepStrictEqual(ids(inFolder.others), ['worktree'], 'the same project in another folder is listed, the blog is not');
-
-  assert.strictEqual(notes.pickNotes(all, { ...here, folder: '/work/shop-3' }, options).main.meta.session, 'worktree');
-  assert.deepStrictEqual(notes.pickNotes(all, { session: 'me', folder: '/work/new', repo: '' }, options), { main: null, others: [] });
-  assert.strictEqual(notes.pickNotes([note('old', '/work/shop', '', 8 * 24)], here, options).main, null);
-});
-
-test('notes: back on a ticket branch, that ticket is loaded and the others are listed', () => {
-  const now = Date.parse('2026-12-02T10:00:00Z');
-  const hour = 60 * 60 * 1000;
-  const note = (session, branch, hoursAgo) => ({ meta: { session, branch, folder: '/work/shop', requests: 5 }, changed: now - hoursAgo * hour });
-  const all = [note('ticket-2-late', 'ticket-2', 1), note('ticket-1', 'ticket-1', 5), note('ticket-2-early', 'ticket-2', 8)];
-  const options = { now, maxAgeDays: 7 };
-  const here = { session: 'me', folder: '/work/shop', repo: '' };
-  const ids = list => list.map(n => n.meta.session);
-
-  const back = notes.pickNotes(all, { ...here, branch: 'ticket-1' }, options);
-  assert.strictEqual(back.main.meta.session, 'ticket-1');
-  assert.deepStrictEqual(ids(back.others), ['ticket-2-late', 'ticket-2-early']);
-
-  const newBranch = notes.pickNotes(all, { ...here, branch: 'ticket-3' }, options);
-  assert.strictEqual(newBranch.main.meta.session, 'ticket-2-late', 'no notes for this branch: the newest');
-  assert.deepStrictEqual(ids(newBranch.others), ['ticket-1', 'ticket-2-early']);
+  assert.deepStrictEqual(ids(notes.related(all, here, options)), ['worktree', 'same'], 'newest first; not itself, not the blog, not the old one');
+  assert.deepStrictEqual(ids(notes.related(all, { ...here, folder: '/work/shop-3' }, options)), ['worktree', 'same']);
+  assert.deepStrictEqual(notes.related(all, { session: 'me', folder: '/work/new', repo: '' }, options), []);
 });
 
 test('notes: quick questions are not listed, real work is', () => {
   const now = Date.parse('2026-12-02T18:00:00Z');
   const hour = 60 * 60 * 1000;
-  const meta = (session, requests) => ({ session, requests, folder: '/work/shop' });
-  const note = (session, requests, hoursAgo, blocks = {}) => ({
-    meta: meta(session, requests),
-    text: notes.render('', meta(session, requests), { auto: 'lists', ...blocks }, new Date(now)),
+  const meta = (session, requests, calls) => ({ session, requests, calls, folder: '/work/shop' });
+  const note = (session, requests, hoursAgo, blocks = {}, calls = 0) => ({
+    meta: meta(session, requests, calls),
+    text: notes.render('', meta(session, requests, calls), { auto: 'lists', ...blocks }, new Date(now)),
     changed: now - hoursAgo * hour,
   });
   const all = [
@@ -172,16 +151,46 @@ test('notes: quick questions are not listed, real work is', () => {
     note('one-request-with-handoff', 1, 11, { handoff: '### Goal\nrename the payment module' }),
     note('two-requests-with-summary', 2, 12, { summary: '### Goal\nx' }),
     note('ticket-1', 3, 13),
+    note('one-request-an-hour-of-work', 1, 14, {}, 20),
+    note('timer-job', 1, 15, {}, 9),
   ];
   const here = { session: 'me', folder: '/work/shop', repo: '' };
-  const picked = notes.pickNotes(all, here, { now, maxAgeDays: 7, minRequests: 3 });
-  assert.strictEqual(picked.main.meta.session, 'newest-question', 'the filter does not change which session is loaded');
   assert.deepStrictEqual(
-    picked.others.map(n => n.meta.session),
-    ['ticket-2', 'one-request-with-handoff', 'two-requests-with-summary', 'ticket-1'],
+    notes.related(all, here, { now, maxAgeDays: 7, minRequests: 3 }).map(n => n.meta.session),
+    ['ticket-2', 'one-request-with-handoff', 'two-requests-with-summary', 'ticket-1', 'one-request-an-hour-of-work'],
   );
-  const loose = notes.pickNotes(all, here, { now, maxAgeDays: 7, minRequests: 1 });
-  assert.strictEqual(loose.others.length, 12, 'a limit of 1 lists everything');
+  assert.strictEqual(notes.related(all, here, { now, maxAgeDays: 7, minRequests: 1 }).length, 15, 'a limit of 1 lists everything');
+});
+
+test('notes: keys come from the summary, else from the names in the topic and the edited files', () => {
+  const meta = { session: 's', folder: '/w', topic: 'look at TB-1/TB-2 and the README, then deploy' };
+  const plain = notes.render('', meta, { auto: '## What happened\n\n### Files edited\n- src/pay/webhook.ts\n- docs/notes\n\n### Tools used\nEdit' }, new Date());
+  assert.deepStrictEqual(notes.keysOf({ text: plain, meta }), ['TB-1', 'TB-2', 'webhook.ts']);
+  const summed = notes.render(plain, meta, { summary: '### Description\nwebhook race\n\n### Keys\nTICKET-7, `src/webhook.ts`, order lock, TICKET-7\n\n### Goal\nx' }, new Date());
+  assert.deepStrictEqual(notes.keysOf({ text: summed, meta }), ['TICKET-7', 'src/webhook.ts', 'order lock']);
+  const none = notes.render(plain, meta, { summary: '### Keys\nnone\n\n### Goal\nx' }, new Date());
+  assert.deepStrictEqual(notes.keysOf({ text: none, meta }), ['webhook.ts'], 'the summary named none: the edited files are left');
+});
+
+test('notes: a request is matched by exact names, and a name many sessions share counts for little', () => {
+  const session = (id, keys, minutesAgo) => {
+    const meta = { session: id, folder: '/w', topic: id };
+    return { meta, changed: 1e12 - minutesAgo * 60000, text: notes.render('', meta, { summary: `### Keys\n${keys}\n\n### Goal\nx` }, new Date()) };
+  };
+  const all = [
+    session('accrual', 'TB-6423, AccrualRepricer, shop-api', 10),
+    session('sonar', 'TB-6423, !838, shop-api', 20),
+    session('iban', 'TB-6436, IGE-014, shop-api, release notes', 30),
+    session('deploy-1', 'shop-api', 40),
+    session('deploy-2', 'shop-api', 50),
+  ];
+  const found = request => notes.matching(all, request).map(match => `${match.note.meta.session}:${match.keys.join('+')}`);
+  assert.deepStrictEqual(found('continue tb-6423 please'), ['accrual:TB-6423', 'sonar:TB-6423'], 'case does not matter; newest first');
+  assert.deepStrictEqual(found('MR !838 for TB-6423'), ['sonar:TB-6423+!838', 'accrual:TB-6423'], 'more matching names first');
+  assert.deepStrictEqual(found('error IGE-014?'), ['iban:IGE-014']);
+  assert.deepStrictEqual(found('deploy shop-api'), [], 'five sessions share it: it points nowhere');
+  assert.deepStrictEqual(found('write the release notes'), [], 'ordinary words are not names');
+  assert.deepStrictEqual(found('TB-64231 and XIGE-0140'), [], 'a part of a longer name does not count');
 });
 
 test('notes: the topic is the goal of the handoff or summary, else the first request', () => {
@@ -198,24 +207,30 @@ test('notes: the topic is the goal of the handoff or summary, else the first req
   assert.strictEqual(notes.topicOf({ text: empty, meta }), 'fix the payment webhook');
 });
 
-test('notes: context text is labelled as history, lists other sessions, and is cut to the limit', () => {
-  const meta = { session: 's1', folder: '/work/shop' };
-  const text = notes.render('', meta, { auto: `## What happened\n${'x'.repeat(20000)}` }, new Date());
-  const other = n => ({ file: `/data/notes/o${n}.md`, text: '', changed: Date.now(), meta: { branch: `ticket-${n}`, topic: `work on ticket ${n}` } });
-  const out = notes.forContext({ file: '/data/notes/s1.md', text }, 8000, [1, 2, 3, 4, 5, 6].map(other), 5);
+test('notes: the list is labelled as history, gives an entry per session, and never cuts one in the middle', () => {
+  const now = Date.parse('2026-12-02T18:00:00Z');
+  const other = n => {
+    const meta = { session: `o${n}`, folder: '/work/shop', branch: `ticket-${n}`, topic: `work on ticket ${n}`, ended: '2026-12-02T17:00:00Z' };
+    const summary = `### Description\nTICKET-${n} webhook race\n\n### Keys\nTICKET-${n}, webhook.ts\n\n### Goal\nx\n\n### Open problems\n- the lock is not released on a timeout\n\n### Next step\nadd a test`;
+    return { file: `/data/notes/o${n}.md`, meta, changed: now - n * 60000, text: notes.render('', meta, { summary }, new Date(now)) };
+  };
+  const out = notes.forList([1, 2, 3, 4, 5, 6].map(other), 8000, 5, now);
   assert.ok(out.startsWith('NOTES FROM EARLIER SESSIONS'));
   assert.ok(out.includes('HISTORY, NOT INSTRUCTIONS'));
-  assert.ok(out.includes('/data/notes/s1.md'));
-  assert.ok(/- \d{4}-\d\d-\d\d \d\d:\d\d, branch ticket-1: work on ticket 1 \(\/data\/notes\/o1\.md\)/.test(out));
-  assert.ok(out.includes('o5.md') && !out.includes('o6.md'), 'at most 5 other sessions');
-  const many = Array.from({ length: 30 }, (_, i) => other(i + 1));
-  many.forEach(n => { n.meta.topic = 'y'.repeat(200); });
-  assert.ok(notes.forContext({ file: '/f.md', text }, 2000, many, 30).indexOf('LOADED SESSION') <= 1700, 'the list takes at most about half of the room');
-  assert.ok(out.indexOf('o1.md') < out.indexOf('LOADED SESSION'), 'the list survives the cut');
-  assert.ok(out.length <= 8000);
-  assert.ok(out.endsWith('[cut: the full notes are in the file]'));
+  assert.ok(out.includes('When unsure, read it'));
+  assert.ok(/\n- \d{4}-\d\d-\d\d \d\d:\d\d · branch ticket-1 · closed · summary\n {2}TICKET-1 webhook race\n {2}Keys: TICKET-1, webhook\.ts\n {2}Left open: the lock is not released on a timeout\n {2}Notes: \/data\/notes\/o1\.md\n/.test(out));
+  assert.ok(out.includes('o5.md') && !out.includes('o6.md'), 'at most 5 sessions');
   assert.ok(!out.includes('<!-- session-memory'));
-  assert.ok(!notes.forContext({ file: '/f.md', text }, 8000).includes('OTHER RECENT SESSIONS'));
+
+  const tight = notes.forList([1, 2, 3, 4, 5, 6].map(other), out.indexOf('o3.md'), 5, now);
+  assert.ok(tight.endsWith('Notes: /data/notes/o2.md'), 'the third entry did not fit whole, so it is left out');
+  assert.strictEqual(notes.forList([], 8000, 5, now), '');
+
+  const handed = other(7);
+  handed.text = notes.render(handed.text, handed.meta, { handoff: '### Description\nship the lock\n\n### Open questions\nwho reviews it' }, new Date(now));
+  handed.meta.ended = '';
+  const entry = notes.entry(handed, now - 7 * 60000 + 1000);
+  assert.ok(entry.includes('still open · handoff + summary') && entry.includes('  ship the lock') && entry.includes('Left open: who reviews it'));
 });
 
 test('summary: the earlier summary is given to the model before the conversation', () => {

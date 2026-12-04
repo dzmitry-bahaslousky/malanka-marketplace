@@ -56,11 +56,12 @@ function parseLines(text) {
   return records;
 }
 
-// -> { requests: last 10 user requests, requestCount, files, tools, started }
+// -> { requests: last 10 user requests, requestCount, files, tools, toolCalls, started }
 function summarize(text) {
   const requests = [];
   const files = new Set();
   const tools = new Set();
+  let toolCalls = 0;
   let started = null;
 
   for (const record of parseLines(text)) {
@@ -73,6 +74,7 @@ function summarize(text) {
     for (const part of assistantParts(record)) {
       if (part.type !== 'tool_use' || typeof part.name !== 'string') continue;
       tools.add(part.name);
+      toolCalls++;
       const input = part.input || {};
       const file = input.file_path || input.notebook_path;
       if (EDIT_TOOLS.has(part.name) && typeof file === 'string') files.add(file);
@@ -83,6 +85,7 @@ function summarize(text) {
     topic: requests.length ? oneLine(requests[0], 100) : '',
     requests: requests.slice(-MAX_REQUESTS),
     requestCount: requests.length,
+    toolCalls,
     files: [...files].slice(-MAX_FILES),
     tools: [...tools].slice(0, MAX_TOOLS),
     started,
