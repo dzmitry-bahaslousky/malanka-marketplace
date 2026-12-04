@@ -1,0 +1,31 @@
+{
+  "name": "sonarqube",
+  "version": "0.1.0",
+  "description": "SonarQube MCP for Claude Code: read issues, quality gates, measures and security hotspots of your SonarQube Server projects and pull requests, with a personal user token",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["sonarqube", "sonar", "code-quality", "quality-gate", "mcp"],
+  "userConfig": {
+    "url": {
+      "type": "string",
+      "title": "SonarQube Server URL",
+      "description": "Address of your SonarQube Server, for example http://sonar.example.com:9000. Server 2025.1 (Community Build 25.1) or later.",
+      "required": true
+    },
+    "token": {
+      "type": "string",
+      "title": "SonarQube user token",
+      "description": "A User token from My Account > Security > Generate Tokens. Project and global tokens do not work.",
+      "sensitive": true,
+      "required": true
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only",
+      "description": "Offer only tools that read. Turn off to let Claude change issues (for example mark one as false positive or accepted).",
+      "default": true
+    }
+  }
+}

@@ -132,6 +132,16 @@
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
       },
       "category": "productivity"
+    },
+    {
+      "name": "sonarqube",
+      "source": "./plugins/sonarqube",
+      "description": "SonarQube MCP: read issues, quality gates and measures of your SonarQube Server projects and pull requests",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development"
     }
   ]
 }
