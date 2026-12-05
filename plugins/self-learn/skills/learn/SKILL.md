@@ -1,0 +1,60 @@
+---
+name: learn
+description: Save how a task was done in this session as a skill, now, so later sessions know it. Use when the user types /self-learn:learn, or says "save this as a skill", "learn this", "remember how to do this", "make a skill of this" about a procedure that worked. Not for preferences such as "always do X": those belong in memory.
+---
+
+# Learn a skill now
+
+The self-learn plugin writes skills by itself after a session closes, when it notices a working way that was found after a failure. This skill is for the moment the user already knows: this is worth keeping. You write the skill, with the whole session in view, and the plugin stores it like every other learned skill: marked as its own, counted when used, archived when unused for long.
+
+## Steps
+
+1. **Say what the procedure is**, in one sentence: the kind of task, and the way that worked. Take it from `$ARGUMENTS` when the user named it there. When the session holds several candidates and the user named none, ask which one. Do nothing else until that is clear.
+2. **Look at what exists:**
+
+   ```bash
+   CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" node "${CLAUDE_PLUGIN_ROOT}/scripts/hook.js" list
+   ```
+
+   If a skill under `SKILLS` covers the same kind of task, improve that one: read its `SKILL.md`, keep what is still right, and use its name in step 5. Do not write a second skill for one kind of task.
+3. **Choose the name and where it applies.**
+   - Name: lowercase words joined by dashes, at most five, naming the kind of task and not this one case. `upload-plugin-to-stand`, not `upload-limits-plugin-and-restart-limits-service`.
+   - Project (the default): the procedure needs something of this project, such as its services, environments, repositories or ticket keys.
+   - Global: it is about a tool that is the same in every project (Claude Code and its plugins, a chat or ticket tool, git, the shell) and needs nothing of this project.
+4. **Write the skill** to a file in the session's scratchpad or temporary folder, in exactly this form:
+
+   ```
+   DESCRIPTION: one line, at most 150 characters, saying when to use the skill
+   BODY:
+   ## When to use
+   ## Steps
+   ## Pitfalls
+   ## How to verify
+   ```
+
+   Follow the rules below.
+5. **Save it:**
+
+   ```bash
+   CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" node "${CLAUDE_PLUGIN_ROOT}/scripts/hook.js" learn "${CLAUDE_SESSION_ID}" <name> < /path/to/skill.txt
+   ```
+
+   Add the word `global` after the name for a global skill. The command prints the path of the saved `SKILL.md`. If it says the name belongs to a skill the plugin did not write, choose another name: the user's own skills are never overwritten.
+6. **Check it.** Read the saved file. Until then the skill is not saved; do not say it is.
+7. **Show the user** the name, where it applies and the text, and ask whether anything is wrong or missing. Fix the file and save again under the same name if so.
+
+## Rules for the text
+
+- Write for the whole kind of task, not for the one case of this session. A name that belongs only to this case (which plugin, which service, which ticket or test) becomes a placeholder such as `<PLUGIN>`, with a short note on how to find the right value next time. Give this session's values once, as an example. The description names no case-only values.
+- State only what this session showed to work: a command or test passed, or the user said it works. What was tried and failed goes under Pitfalls, with the reason.
+- The description uses the words someone would use on meeting the task or the error, including the exact error text when there is one. It is the only part Claude always sees, so it decides whether the skill is ever used.
+- Number the steps. Keep commands, file names, settings and error texts exactly as they were.
+- Never copy a password, token or key. Write a placeholder such as `<API_KEY>` and say where the real value comes from.
+- Write for a reader who has not seen this conversation. No "as discussed", no names of people.
+- At most 400 words, in English.
+
+## When not to save
+
+- **A preference** ("always write commit messages in English") is not a procedure. Save it in memory instead.
+- **A fix that now lives in the code** needs no skill: the code is the record.
+- **Nothing was confirmed.** If the session did not show the way working, say so and ask the user whether to save it anyway, marked as unverified in the text.

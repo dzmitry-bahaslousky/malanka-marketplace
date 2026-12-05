@@ -110,7 +110,7 @@ Two reviews can run at once (two sessions closing together), so every change to 
 
 **Code map**
 
-- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`)
+- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`), and `learn` for `/self-learn:learn`
 - `scripts/lib/review.js`: one review: reads the new lines, asks the models, saves what they found
 - `scripts/lib/model.js`: the two `claude -p` runs: Haiku finds, Opus writes
 - `scripts/lib/habits.js`: counts habits and saves the ones seen often enough
@@ -119,13 +119,16 @@ Two reviews can run at once (two sessions closing together), so every change to 
 - `scripts/lib/places.js`: where a project's memory and skills folders are
 - `scripts/lib/transcript.js`: reads the session's saved conversation
 
-## Command
+## Commands
 
 | Command | What it does |
 |---|---|
+| `/self-learn:learn` | Saves how a task was done in this session as a skill, now. Claude writes it with the whole session in view, checks the existing skills first so that one kind of task keeps one skill, shows you the result and asks what is wrong. Say what to save after the command, or just "save this as a skill" |
 | `/self-learn:manage` | Lists the habits (saved ones and those still being counted) and the skills written by the plugin. It also shows, read-only, what else Claude's memory holds for the project: the notes Claude saved by itself and lines you added by hand. On request it removes one, makes one apply to every project, or approves and drops the items that wait for an answer. After a skill is removed, Claude reads the skills that are left and points out lines that still rely on it |
 
-Nothing is announced when something is learned. This command is how you look.
+Nothing is announced when the background review learns something. `/self-learn:manage` is how you look.
+
+**When to use `/self-learn:learn`.** The background review writes a skill only when it notices a working way found after a failure, and only after the session closes. Use the command when you already know that something is worth keeping, with or without a failure, and want it available at once. A skill saved this way is stored like every other learned skill: marked as the plugin's own, counted when used, archived when unused. The review of that same session leaves it alone, because it would rewrite it from a cut copy of the conversation that Claude saw whole. The command is for procedures only: a preference such as "always do X" belongs in Claude's memory.
 
 ## Settings
 

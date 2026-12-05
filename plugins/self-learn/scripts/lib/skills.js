@@ -200,6 +200,26 @@ function makeGlobal(skill) {
   return target;
 }
 
+// Save a skill the user asked for in a session, written by Claude there.
+// The same rules as for a skill of the background review: an existing skill
+// of ours with this name is rewritten, a new one is created. "savedIn" notes
+// the session, so that session's own review leaves the skill alone: it would
+// rewrite it from a cut copy of the conversation Claude saw whole.
+// Returns the folder, or '' when the name belongs to a skill of the user.
+function saveByHand(proj, wantedName, description, body, now, session, everywhere = false) {
+  const name = cleanName(wantedName);
+  if (!name) return '';
+  const existing = visibleIn(proj).find(skill => skill.name === name);
+  const taken = [proj.skillsDir, globalSkillsDir()].some(dir => fs.existsSync(path.join(dir, name)));
+  if (!existing && taken) return '';
+  const dir = existing
+    ? update(existing, proj, description, body, now, { everywhere })
+    : create(proj, name, description, body, now, everywhere);
+  const saved = read(dir);
+  store.writeJson(path.join(dir, MARK), { ...saved.meta, savedIn: session, byHand: true });
+  return dir;
+}
+
 // Take the skill out of Claude's sight but keep the files.
 function archive(skill, now) {
   const day = new Date(now).toISOString().slice(0, 10);
@@ -235,5 +255,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, read, listAll, visibleIn, create, update, makeGlobal, archive, archiveUnused, markUsed, MARK,
+  cleanName, cleanDescription, read, listAll, visibleIn, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, MARK,
 };
