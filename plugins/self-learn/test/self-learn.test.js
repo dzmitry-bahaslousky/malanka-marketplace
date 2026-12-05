@@ -385,6 +385,52 @@ test('an update gives a skill a new name when it grew past the old one', () => {
   assert.ok(fs.existsSync(skillDir(shop, 'run-tests-db')));
 });
 
+test('learn saves a skill the user asked for, and the review of that session leaves it alone', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  spawnSync('git', ['init', '-q'], { cwd: shop.dir });
+  const learn = (args, text) => spawnSync('node', [HOOK, 'learn', ...args], {
+    input: text, encoding: 'utf8', cwd: shop.dir,
+    env: { PATH: process.env.PATH, HOME: env.home, CLAUDE_PLUGIN_DATA: env.data, CLAUDE_PROJECT_DIR: shop.dir },
+  });
+
+  const saved = learn(['monday', 'Run Tests DB'], SKILL_ANSWER);
+  const dir = skillDir(shop, 'run-tests-db');
+  assert.strictEqual(saved.stdout.trim(), path.join(dir, 'SKILL.md'));
+  assert.ok(read(path.join(dir, 'SKILL.md')).startsWith('---\nname: run-tests-db\ndescription: "Tests fail with'));
+  const mark = json(path.join(dir, '.learned'));
+  assert.deepStrictEqual([mark.savedIn, mark.byHand, mark.projects], ['monday', true, [shop.key]]);
+  assert.ok(read(path.join(shop.dir, '.git', 'info', 'exclude')).includes('/.claude/skills/run-tests-db/'));
+  assert.ok(run(env, ['list'], { cwd: shop.dir }).stdout.includes('run-tests-db  [this project]'));
+
+  // The review of the same session wants to rewrite it: nothing happens.
+  answer(env, { habits: [], skills: [{ update: 'run-tests-db', name: '', about: 'x' }], outdated: [] });
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('2. make test', '2. make test-all'));
+  run(env, ['review', 'monday', session(shop, 'monday', three)]);
+  assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku'], 'the strong model was not asked');
+  assert.ok(read(path.join(dir, 'SKILL.md')).includes('2. make test\n'));
+  // A later session may improve it, as with any learned skill.
+  run(env, ['review', 'tuesday', session(shop, 'tuesday', three)]);
+  assert.ok(read(path.join(dir, 'SKILL.md')).includes('2. make test-all'));
+
+  // Saving again under the same name replaces the text; "global" puts a skill in the global folder.
+  learn(['wednesday', 'run-tests-db'], SKILL_ANSWER.replace('1. make db-up', '1. make db-start'));
+  assert.ok(read(path.join(dir, 'SKILL.md')).includes('1. make db-start'));
+  learn(['wednesday', 'chat-reply', 'global'], SKILL_ANSWER);
+  assert.ok(fs.existsSync(path.join(env.config, 'skills', 'chat-reply', 'SKILL.md')));
+
+  // A skill of the user is never overwritten, and text that is no skill is refused.
+  const own = skillDir(shop, 'deploy');
+  fs.mkdirSync(own, { recursive: true });
+  fs.writeFileSync(path.join(own, 'SKILL.md'), 'mine');
+  const refused = learn(['wednesday', 'deploy'], SKILL_ANSWER);
+  assert.strictEqual(refused.status, 1);
+  assert.ok(refused.stderr.includes('was not written by self-learn'));
+  assert.strictEqual(read(path.join(own, 'SKILL.md')), 'mine');
+  assert.strictEqual(learn(['wednesday', 'notes'], 'just some text').status, 1);
+  assert.ok(!fs.existsSync(skillDir(shop, 'notes')));
+});
+
 test('no skill is saved when the strong model answers NONE', () => {
   const env = setup();
   const shop = project(env, 'shop');

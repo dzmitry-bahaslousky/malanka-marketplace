@@ -1,6 +1,6 @@
 {
   "name": "self-learn",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Claude gets better with every session: after a session closes, a background review saves the habits you repeated and writes skills for the problems you solved, so the next session already knows them",
   "author": {
     "name": "Dzmitry Bahaslouski",

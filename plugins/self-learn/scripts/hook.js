@@ -25,6 +25,9 @@
 //   global <id|name>      make a habit or a skill apply to every project
 //   runs [days]           what the model runs of the last days cost
 //
+// Run by Claude (the /self-learn:learn skill), with the skill on standard input:
+//   learn <session-id> <name> [global]   save a skill the user asked for
+//
 // Failure rule: learning is a convenience. Any failure of our own in a hook
 // exits 0 and says nothing to Claude, so it never blocks the user's work.
 
@@ -264,6 +267,19 @@ function onGlobal(id) {
   say(`now for all projects: ${skills.makeGlobal(skill)}`);
 }
 
+// ---- /self-learn:learn: a skill the user asked for, written by Claude ----
+
+function onLearn(session, name, scope, text) {
+  const skill = model.parseSkill(text);
+  if (!session || !skills.cleanName(name) || !skill) {
+    return fail('usage: hook.js learn <session-id> <name> [global] < skill.txt\nthe text needs a "DESCRIPTION: ..." line, a "BODY:" line, and a body with a "## Steps" part');
+  }
+  const proj = places.project(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const dir = skills.saveByHand(proj, name, skill.description, skill.body, Date.now(), session, scope === 'global');
+  if (!dir) return fail(`a skill named "${skills.cleanName(name)}" exists and was not written by self-learn: choose another name`);
+  say(path.join(dir, 'SKILL.md'));
+}
+
 // ---- what the plugin's own model runs cost ----
 
 const money = value => `$${value.toFixed(value < 1 ? 3 : 2)}`;
@@ -320,6 +336,7 @@ async function main() {
   if (mode === 'remove') return onRemove(rest[0]);
   if (mode === 'global') return onGlobal(rest[0]);
   if (mode === 'runs') return onRuns(rest[0]);
+  if (mode === 'learn') return onLearn(String(rest[0] || ''), rest[1], rest[2], await readStdin());
   if (mode === 'review') return void review(String(rest[0] || ''), rest[1], settings());
   if (mode === 'catch-up') {
     // One after another: three model runs at once would only compete.

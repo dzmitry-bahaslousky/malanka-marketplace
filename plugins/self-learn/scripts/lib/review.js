@@ -149,6 +149,9 @@ function recordSkill(request, conversation, proj, settings, now, log) {
     || (request.update ? all.find(skill => skill.name === wanted) : null);
   const name = existing ? existing.name : wanted;
   if (!name) return '';
+  // Claude wrote this skill in this very session, on the user's request and
+  // with the whole conversation in view. A rewrite from here would be worse.
+  if (existing && existing.meta.savedIn === log.session) return '';
   const written = model.writeSkill({ name, about: request.about, existing, conversation }, { model: settings.skillModel, log: { ...log, skill: name } });
   if (!written) return '';
   // Only an existing skill is renamed: a new one has the name just chosen.
@@ -164,7 +167,7 @@ function recordSkill(request, conversation, proj, settings, now, log) {
 function recordOutdated(item, conversation, proj, settings, now, log) {
   const name = skills.cleanName(item.skill);
   const skill = skills.visibleIn(proj).find(entry => entry.name === name);
-  if (!skill) return '';
+  if (!skill || skill.meta.savedIn === log.session) return '';
   if (item.replaced) {
     addPending([{ type: 'archive', name: skill.name, dir: skill.dir, why: item.why, project: proj }]);
     return '';

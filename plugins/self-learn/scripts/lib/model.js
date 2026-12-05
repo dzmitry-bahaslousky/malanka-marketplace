@@ -217,14 +217,22 @@ function writeInput(request) {
 // name is '' when the model gave none.
 function writeSkill(request, options = {}) {
   const answer = run('write', options.model || 'opus', WRITE_INSTRUCTIONS, writeInput(request), WRITE_TIMEOUT_MS, options);
-  const match = answer.match(/DESCRIPTION:[ \t]*(.+)\n+BODY:[ \t]*\n([\s\S]+)/);
+  const skill = parseSkill(answer);
+  if (!skill) return null;
+  const named = skill.before.match(/NAME:[ \t]*(.+)/);
+  return { name: named ? named[1].trim() : '', description: skill.description, body: skill.body };
+}
+
+// A skill as text: "DESCRIPTION: ..." on one line, "BODY:", then the body.
+// The form the strong model answers in, and the form /self-learn:learn uses.
+function parseSkill(text) {
+  const match = String(text).match(/DESCRIPTION:[ \t]*(.+)\n+BODY:[ \t]*\n([\s\S]+)/);
   if (!match) return null;
   const description = match[1].trim();
   const body = match[2].trim();
   // A real skill has steps. Anything else is an error message or a refusal.
   if (!description || !body.includes('## Steps')) return null;
-  const named = answer.slice(0, match.index).match(/NAME:[ \t]*(.+)/);
-  return { name: named ? named[1].trim() : '', description, body };
+  return { description, body, before: String(text).slice(0, match.index) };
 }
 
-module.exports = { find, writeSkill, findInput, writeInput, CHILD_FLAG };
+module.exports = { parseSkill, find, writeSkill, findInput, writeInput, CHILD_FLAG };
