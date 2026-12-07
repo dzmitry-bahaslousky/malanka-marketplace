@@ -22,20 +22,21 @@ Install it for your user, not for one project: a habit is recognised across proj
 
 The plugin uses hooks, small programs that Claude Code runs by itself when something happens.
 
-![When a session closes, a background review reads only its new part. Haiku finds habits and skill ideas. A habit is saved once seen in two sessions of a project or in two projects. A skill is written by Opus into the project, moves to the global folder when a second project needs it, and is archived after 30 days unused.](docs/review.svg)
+![When a session closes, a background review reads only its new part. Haiku finds habits and skill ideas. A habit is saved once seen in two sessions of a project or in two projects. A skill is written by Opus into the project, moves to the global folder when a second project needs it, and is archived after 30 days unused. After a later session uses a skill, Opus checks whether it helped: the skill is kept, rewritten, or archived once it did not help twice.](docs/review.svg)
 
 1. **A session closes.** A review starts in the background, so closing is not delayed.
 2. **The review reads only what is new.** It remembers how far it read each session. A session that is continued and closed again is read from that point.
 3. **A small model (Haiku) looks for habits and decides whether a skill is worth writing.** One run per 60,000 characters of conversation, about 10 seconds.
 4. **A strong model (Opus) writes the skill**, only when Haiku found one.
 5. **Haiku also says which existing skills the session made outdated.** Opus rewrites a skill whose steps are now partly wrong. A skill that is no longer needed at all waits for your approval before it is archived.
-6. **Everything else is saved without a question.** Only two things wait for your answer: archiving a skill that is no longer needed, and a habit that says the opposite of a line already saved.
+6. **Opus checks every skill of this plugin that the session used.** Did it help, and what was unclear? The skill stays, is rewritten, or is archived. See [Checking skills](#checking-skills).
+7. **Everything else is saved without a question.** Only two things wait for your answer: archiving a skill that is no longer needed, and a habit that says the opposite of a line already saved.
 
-A session with fewer than 3 new requests is not reviewed: a quick question rarely teaches anything. The exception is a session where Claude called tools 20 times or more. One request that took an hour of work is where a working way is found, so it is reviewed. Short scheduled jobs stay below that number.
+A session with fewer than 3 new requests is not reviewed: a quick question rarely teaches anything. There are two exceptions. One is a session that used a skill of this plugin: that use is what tells whether the skill works. The other is a session where Claude called tools 20 times or more. One request that took an hour of work is where a working way is found, so it is reviewed. Short scheduled jobs stay below that number.
 
 | When | What the plugin does | Cost |
 |---|---|---|
-| A session closes | Starts the review in the background | One Haiku run per reviewed session; one Opus run for each skill written or rewritten |
+| A session closes | Starts the review in the background | One Haiku run per reviewed session; one Opus run for each skill written, rewritten or checked |
 | A new session starts | Archives skills nobody used for 30 days. Reviews up to 3 sessions of this project that closed without a review (the terminal was killed) | Nothing when there is nothing to catch up on: only file sizes are compared |
 | Claude uses a skill | Notes the date, if the skill was written by this plugin | A few hundredths of a second |
 
@@ -97,6 +98,24 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 - **Archive.** A skill that was not used or updated for 30 days moves to the plugin's `archive` folder. Claude no longer sees it; move the folder back to restore it.
 - **Your own skills are safe.** Only a folder that holds a `.learned` file is ever changed, moved or archived. Delete that file to take a skill over.
 
+### Checking skills
+
+A new skill is a guess: one session found a way, and the plugin bets it will help again. Each later use of the skill tests that guess, so every skill goes through three stages:
+
+1. **Guess.** Haiku decides a skill is worth having and Opus writes it (above).
+2. **Use.** Claude uses the skill in a later session. The plugin notes the date and the count of uses.
+3. **Check.** After that session closes, Opus reads the skill, the part of the conversation around its use, and the earlier checks of the skill. It judges like a reviewer, not by fixed rules: did the skill help, did Claude have to leave its steps, did you correct what was done? And even when it helped: what was unclear, which step had to be guessed?
+
+The check ends in one of three ways:
+
+- **Kept.** It helped and nothing shows how to make it clearer.
+- **Rewritten.** A step was wrong or unclear and the session shows what is right. Opus rewrites the skill at once: the right way is known, there is nothing to wait for.
+- **Archived, without a question.** The skill did not help, and nothing shows how to fix it. One failure is often bad luck (the task was another one, a server was down), so this happens only when the skill did not help in at least 2 checks. After the first failure it is kept or rewritten.
+
+Example: `run-e2e-tests` says "run `make e2e`". On Monday it works: checked, helped, kept. On Tuesday Claude has to guess the port: helped in part, Opus adds the port. On Wednesday and Friday `make e2e` no longer exists and nothing better is found: did not help twice, so the skill is archived.
+
+Each check is kept in the skill's `.learned` file (the last 10), so the next check sees the history. `/self-learn:manage` shows how often each skill helped and what its last check said. An archived skill is in the plugin's `archive` folder; move it back to restore it. A skill saved with `/self-learn:learn` is not checked in the session that saved it.
+
 ### Where things live
 
 ![Three hooks start the work. The plugin keeps its bookkeeping in its own data folder and saves what it learned into files that Claude Code loads by itself.](docs/parts.svg)
@@ -112,7 +131,7 @@ Two reviews can run at once (two sessions closing together), so every change to 
 
 - `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`), and `learn` for `/self-learn:learn`
 - `scripts/lib/review.js`: one review: reads the new lines, asks the models, saves what they found
-- `scripts/lib/model.js`: the two `claude -p` runs: Haiku finds, Opus writes
+- `scripts/lib/model.js`: the `claude -p` runs: Haiku finds, Opus writes and checks skills
 - `scripts/lib/habits.js`: counts habits and saves the ones seen often enough
 - `scripts/lib/skills.js`: writes, moves, archives and marks skills
 - `scripts/lib/store.js`: the bookkeeping files, with the lock, and the log of model runs

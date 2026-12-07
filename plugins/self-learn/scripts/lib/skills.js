@@ -220,6 +220,15 @@ function saveByHand(proj, wantedName, description, body, now, session, everywher
   return dir;
 }
 
+// Keep the outcome of one check of the skill in its mark, so the next check
+// sees what happened before. The newest ones are kept.
+const CHECKS_KEPT = 10;
+function addCheck(skill, check) {
+  const checks = [...(skill.meta.checks || []), check].slice(-CHECKS_KEPT);
+  store.writeJson(path.join(skill.dir, MARK), { ...skill.meta, checks });
+  return read(skill.dir);
+}
+
 // Take the skill out of Claude's sight but keep the files.
 function archive(skill, now) {
   const day = new Date(now).toISOString().slice(0, 10);
@@ -255,5 +264,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, read, listAll, visibleIn, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, MARK,
+  cleanName, cleanDescription, read, listAll, visibleIn, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, MARK,
 };

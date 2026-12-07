@@ -110,6 +110,38 @@ function typedCommands(records) {
   return [...names];
 }
 
+// Names of the skills used in these records: started by Claude through the
+// Skill tool, or typed by the user as a command.
+function usedSkills(records) {
+  const names = new Set(typedCommands(records));
+  for (const record of records) {
+    if (record.type !== 'assistant') continue;
+    for (const part of assistantParts(record)) {
+      const input = part.input || {};
+      if (part.type === 'tool_use' && part.name === 'Skill' && typeof input.skill === 'string') names.add(input.skill.replace(/^\//, ''));
+    }
+  }
+  return [...names];
+}
+
+// The part of the conversation where a skill was used: a few lines before
+// its first use (what the task was), then what followed (whether it worked),
+// at most maxChars. '' when the skill does not appear in the lines.
+const LINES_BEFORE_USE = 20;
+function aroundUse(lines, name, maxChars) {
+  const marks = [`TOOL Skill: ${name}`, `COMMAND: /${name}`];
+  const first = lines.findIndex(line => marks.some(mark => line === mark || line.startsWith(`${mark} `)));
+  if (first === -1) return '';
+  const out = [];
+  let size = 0;
+  for (const line of lines.slice(Math.max(0, first - LINES_BEFORE_USE))) {
+    if (size + line.length + 1 > maxChars && out.length) break;
+    out.push(line);
+    size += line.length + 1;
+  }
+  return out.join('\n');
+}
+
 // The start of each tool result in a record: enough to see whether a command
 // passed, and more of it when the tool reported an error.
 function resultLines(record) {
@@ -136,6 +168,9 @@ function turns(records) {
     if (record.type === 'user') {
       const words = userText(record);
       if (words.trim()) out.push(`USER: ${oneLine(words, 2000)}`);
+      // A command the user typed, such as /deploy: its text is left out
+      // above, but which one it was matters (it may start a skill).
+      if (!record.isSidechain) for (const match of rawText(record).matchAll(COMMAND_NAME)) out.push(`COMMAND: /${match[1]}`);
       out.push(...resultLines(record));
       continue;
     }
@@ -172,4 +207,4 @@ function chunks(lines, maxChars, maxChunks) {
   return out.slice(-maxChunks);
 }
 
-module.exports = { readLines, parse, userText, requestCount, toolCallCount, folderOf, typedCommands, turns, chunks, oneLine };
+module.exports = { readLines, parse, userText, requestCount, toolCallCount, folderOf, typedCommands, usedSkills, aroundUse, turns, chunks, oneLine };
