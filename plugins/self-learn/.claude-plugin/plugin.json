@@ -1,6 +1,6 @@
 {
   "name": "self-learn",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Claude gets better with every session: after a session closes, a background review saves the habits you repeated and writes skills for the problems you solved, so the next session already knows them",
   "author": {
     "name": "Dzmitry Bahaslouski",
@@ -23,7 +23,7 @@
     "learn_skills": {
       "type": "boolean",
       "title": "Write skills",
-      "description": "When a session found the working way to do a recurring task after a failure, or you explained how to do it, write a skill for it in the project's .claude/skills folder. A strong model writes each skill, so this uses more of your Claude usage than habits do.",
+      "description": "When a session found the working way to do a recurring task after a failure, or you explained how to do it, write a skill for it in the project's .claude/skills folder. A strong model writes each skill and, after a session that used one, checks whether it helped: it rewrites a skill that was unclear and archives one that did not help twice. This uses more of your Claude usage than habits do.",
       "default": true
     },
     "min_requests": {

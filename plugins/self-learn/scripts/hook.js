@@ -175,6 +175,8 @@ function sayMemoryOfOthers(here, state) {
   }
 }
 
+const VERDICT_WORDS = [['helped', 'helped'], ['partly', 'helped in part'], ['did_not_help', 'did not help'], ['not_a_test', 'not a fair test']];
+
 function onList() {
   const here = places.project(process.env.CLAUDE_PROJECT_DIR || process.cwd());
   const state = store.read('habits.json', habits.emptyState());
@@ -192,6 +194,13 @@ function onList() {
     const scope = skill.global ? 'all projects' : skill.dir.startsWith(here.skillsDir + path.sep) ? 'this project' : 'another project';
     say(`  ${skill.name}  [${scope}]  created ${day(skill.meta.created)}, last used ${day(skill.meta.lastUsed)}, used ${skill.meta.uses || 0} times`);
     say(`      ${skill.description}`);
+    const checks = skill.meta.checks || [];
+    if (checks.length) {
+      const counts = VERDICT_WORDS.map(([key, word]) => [word, checks.filter(item => item.verdict === key).length]).filter(([, n]) => n);
+      const last = checks[checks.length - 1];
+      say(`      checked ${checks.length} time${checks.length === 1 ? '' : 's'}: ${counts.map(([word, n]) => `${word} ${n}`).join(', ')}`);
+      say(`      last check ${day(last.at)}: ${VERDICT_WORDS.find(([key]) => key === last.verdict)[1]}, ${last.action === 'rewrite' ? 'rewritten' : 'kept'}. ${last.reason}`);
+    }
     say(`      ${path.join(skill.dir, 'SKILL.md')}`);
   }
   const waiting = store.read('pending.json', emptyPending()).items;
@@ -316,7 +325,8 @@ function onRuns(daysArg) {
   }
   say('\nLAST REVIEWS');
   for (const run of reviews.slice(-10).reverse()) {
-    const what = [run.habits ? `${run.habits} habit sighting${run.habits === 1 ? '' : 's'}` : '', ...(run.skills || []).map(name => `skill ${name}`)].filter(Boolean).join(', ') || 'nothing learned';
+    const checks = (run.checked || []).map(item => `checked ${item.skill}: ${(VERDICT_WORDS.find(([key]) => key === item.verdict) || [, item.verdict])[1]}${item.action === 'keep' ? '' : item.action === 'remove' ? ', archived' : ', rewritten'}`);
+    const what = [run.habits ? `${run.habits} habit sighting${run.habits === 1 ? '' : 's'}` : '', ...(run.skills || []).map(name => `skill ${name}`), ...checks].filter(Boolean).join(', ') || 'nothing learned';
     say(`  ${new Date(run.at).toISOString().slice(0, 16).replace('T', ' ')}  ${run.project || '?'}  ${String(run.session || '').slice(0, 8)}  ${run.ok ? what : `a model run failed; ${what}`}`);
   }
 }

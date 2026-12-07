@@ -15,7 +15,11 @@
 //      the whole skill is no longer needed, archiving it waits for the user's
 //      yes: a wrong guess would quietly take a
 //      working skill away.
-//   6. progress.json now says: all lines reviewed.
+//   6. Each skill of ours that the session used is checked by the strong
+//      model: did it help, and what was unclear? The outcome is kept in the
+//      skill's mark. The skill stays, is rewritten, or is archived without a
+//      question when it failed again (one failure is often bad luck).
+//   7. progress.json now says: all lines reviewed.
 // When the session is continued and closes again, only the lines after that
 // point are read, so nothing is counted twice.
 
@@ -41,6 +45,8 @@ const IDLE_MS = 60 * MINUTE_MS; // a session quiet for an hour is taken as close
 const CATCH_UP_DAYS = 7;
 const CATCH_UP_MAX = 3;
 const PROGRESS_KEEP_DAYS = 60;
+// A skill is archived by a check only when it did not help this many times.
+const FAILS_TO_REMOVE = 2;
 
 const emptyPending = () => ({ next: 1, items: [] });
 
@@ -176,6 +182,42 @@ function recordOutdated(item, conversation, proj, settings, now, log) {
   return recordSkill({ update: skill.name, name: '', about }, conversation, proj, settings, now, log);
 }
 
+// Skills of ours that this session used and that a check may judge. A skill
+// saved in this very session on the user's request is left alone: its
+// use there tells nothing new.
+function usedSkills(records, proj, session) {
+  const names = new Set(transcript.usedSkills(records));
+  return skills.visibleIn(proj).filter(skill => names.has(skill.name) && skill.meta.savedIn !== session).map(skill => skill.name);
+}
+
+// The check of one used skill: the strong model judges how it did and says
+// what to do. Its verdict is kept in the skill's mark either way.
+// rewritten: the skill was already rewritten by this review from the same
+// conversation, so a second rewrite would only repeat it.
+// Returns { skill, verdict, action }, or null when nothing was checked.
+function recordCheck(name, lines, proj, settings, now, log, rewritten) {
+  const skill = skills.visibleIn(proj).find(entry => entry.name === name);
+  const conversation = skill ? transcript.aroundUse(lines, name, CHUNK_CHARS) : '';
+  if (!conversation) return null;
+  const result = model.check({ skill, checks: skill.meta.checks, conversation }, { model: settings.skillModel, log: { ...log, skill: name } });
+  if (!result) return null;
+  // The model is told the same, but a wrong removal takes a working skill
+  // away unseen, so the rule is kept here too.
+  const fails = (skill.meta.checks || []).filter(item => item.verdict === 'did_not_help').length + (result.verdict === 'did_not_help' ? 1 : 0);
+  let action = result.action;
+  if (action === 'remove' && fails < FAILS_TO_REMOVE) action = result.change ? 'rewrite' : 'keep';
+  if (action === 'rewrite' && (rewritten || !result.change)) action = 'keep';
+  const checked = skills.addCheck(skill, {
+    at: now, session: log.session, verdict: result.verdict, action, reason: result.reason, unclear: result.unclear,
+  });
+  if (action === 'remove') skills.archive(checked, now);
+  if (action === 'rewrite') {
+    const about = `A check after the skill was used found: ${result.reason} ${result.unclear} Fix: ${result.change}`.replace(/\s+/g, ' ');
+    recordSkill({ update: name, name: '', about }, conversation, proj, settings, now, log);
+  }
+  return { skill: name, verdict: result.verdict, action };
+}
+
 function setProgress(session, change) {
   store.update('progress.json', {}, progress => {
     progress[session] = { ...(progress[session] || { lines: 0 }), ...change };
@@ -201,12 +243,14 @@ function review(session, transcriptPath, settings, now = Date.now()) {
   }
   const proj = places.project(folder);
   skills.markUsed(proj, transcript.typedCommands(fresh), now);
+  const used = settings.skills ? usedSkills(fresh, proj, session) : [];
 
-  if (transcript.requestCount(fresh) < settings.minRequests && transcript.toolCallCount(fresh) < settings.minToolCalls) {
+  if (transcript.requestCount(fresh) < settings.minRequests && transcript.toolCallCount(fresh) < settings.minToolCalls && !used.length) {
     // Too little to be worth a model run: few requests and little work. One
     // request that made Claude work for an hour is reviewed, because that is
-    // where a working way is found. The lines stay unread, so they are
-    // reviewed together with what the session adds later.
+    // where a working way is found. So is a session that used a skill of
+    // ours: that use is what tells whether the skill helps. The lines stay
+    // unread, so they are reviewed together with what the session adds later.
     setProgress(session, { size, at: now, retry: false });
     return 'short';
   }
@@ -214,12 +258,13 @@ function review(session, transcriptPath, settings, now = Date.now()) {
   setProgress(session, { running: now });
   let failed = false;
   const log = { session, project: proj.name };
-  const learned = { habits: 0, skills: [] };
+  const learned = { habits: 0, skills: [], checked: [] };
   try {
     const memoryDir = places.memoryDir(proj, transcriptPath);
     const requests = new Map();
     const outdated = new Map();
-    for (const chunk of transcript.chunks(transcript.turns(fresh), CHUNK_CHARS, MAX_CHUNKS)) {
+    const conversation = transcript.turns(fresh);
+    for (const chunk of transcript.chunks(conversation, CHUNK_CHARS, MAX_CHUNKS)) {
       const state = store.read('habits.json', habits.emptyState());
       const found = model.find(chunk, {
         habits: settings.habits ? habits.known(state) : [],
@@ -246,8 +291,13 @@ function review(session, transcriptPath, settings, now = Date.now()) {
       // Rewritten above already, with this conversation in view.
       if (!requests.has(key)) learned.skills.push(recordOutdated(item, chunk, proj, settings, now, log));
     }
+    for (const name of used) {
+      const rewritten = requests.has(name) || (outdated.has(name) && !outdated.get(name).item.replaced);
+      const checked = recordCheck(name, conversation, proj, settings, now, log, rewritten);
+      if (checked) learned.checked.push(checked);
+    }
   } finally {
-    store.logRun({ at: now, kind: 'review', ok: !failed, ...log, habits: learned.habits, skills: learned.skills.filter(Boolean) });
+    store.logRun({ at: now, kind: 'review', ok: !failed, ...log, habits: learned.habits, skills: learned.skills.filter(Boolean), checked: learned.checked });
     const fails = failed ? (entry.fails || 0) + 1 : 0;
     // After a failed model run the lines stay unread and the next session
     // start tries again, three times at most.

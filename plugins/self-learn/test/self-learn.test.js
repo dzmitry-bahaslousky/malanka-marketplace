@@ -21,7 +21,8 @@ const args = process.argv.slice(2);
 const model = args[args.indexOf('--model') + 1];
 const input = fs.readFileSync(0, 'utf8');
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ model, input, args }) + '\\n');
-const file = model === 'haiku' ? process.env.FAKE_FIND : process.env.FAKE_WRITE;
+const prompt = args[args.indexOf('--system-prompt') + 1];
+const file = model === 'haiku' ? process.env.FAKE_FIND : prompt.startsWith('You judge') ? process.env.FAKE_CHECK : process.env.FAKE_WRITE;
 if (!fs.existsSync(file)) process.exit(1);
 const text = fs.readFileSync(file, 'utf8');
 // With FAKE_COST the answer comes the way Claude Code gives it on request:
@@ -57,6 +58,7 @@ function setup() {
     log: path.join(root, 'model-calls.jsonl'),
     find: path.join(root, 'find-answer.json'),
     write: path.join(root, 'write-answer.txt'),
+    check: path.join(root, 'check-answer.json'),
   };
   fs.writeFileSync(env.bin, FAKE_MODEL, { mode: 0o755 });
   return env;
@@ -97,6 +99,7 @@ function run(env, args, options = {}) {
       FAKE_LOG: env.log,
       FAKE_FIND: env.find,
       FAKE_WRITE: env.write,
+      FAKE_CHECK: env.check,
       ...options.env,
     },
   });
@@ -555,6 +558,88 @@ test('using a skill is noted, by the tool and by a typed command', () => {
   run(env, ['review', 's3', session(shop, 's3', ['one'], [typed])]);
   assert.strictEqual(json(mark).uses, 2);
   assert.ok(json(mark).lastUsed > 0);
+});
+
+// A session that used the skill: Claude started it through the Skill tool.
+function sessionUsing(proj, id, name, requests = ['run the e2e tests']) {
+  const use = { type: 'assistant', cwd: proj.dir, message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Skill', input: { skill: name } }] } };
+  const after = { type: 'assistant', cwd: proj.dir, message: { role: 'assistant', content: [{ type: 'text', text: 'the tests passed' }] } };
+  return session(proj, id, requests, [use, after]);
+}
+const verdict = (env, value) => fs.writeFileSync(env.check, JSON.stringify({ reason: 'r', unclear: '', change: '', ...value }));
+const marks = (proj, name) => json(path.join(skillDir(proj, name), '.learned'));
+
+test('a skill used in a session is checked, even in a short session', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  answer(env, { habits: [], skills: [] });
+  verdict(env, { verdict: 'helped', action: 'keep', reason: 'The tests passed after the steps.' });
+  run(env, ['review', 's2', sessionUsing(shop, 's2', 'run-e2e')]);
+
+  const [find, check] = calls(env);
+  assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku', 'opus']);
+  assert.ok(find.input.includes('TOOL Skill: run-e2e'));
+  assert.ok(check.input.startsWith('SKILL: run-e2e\nDESCRIPTION: Tests fail'));
+  assert.ok(check.input.includes('EARLIER CHECKS:\n(none)'));
+  assert.ok(check.input.includes('USER: run the e2e tests') && check.input.includes('CLAUDE: the tests passed'));
+  const [kept] = marks(shop, 'run-e2e').checks;
+  assert.strictEqual(kept.verdict, 'helped');
+  assert.strictEqual(kept.action, 'keep');
+  assert.strictEqual(kept.session, 's2');
+  assert.strictEqual(marks(shop, 'save-logs').checks, undefined);
+
+  const list = run(env, ['list'], { cwd: shop.dir }).stdout;
+  assert.ok(list.includes('checked 1 time: helped 1'));
+  assert.ok(list.includes('helped, kept. The tests passed after the steps.'));
+  assert.ok(run(env, ['runs']).stdout.includes('checked run-e2e: helped'));
+});
+
+test('a check that finds an unclear step has the skill rewritten', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  answer(env, { habits: [], skills: [] });
+  verdict(env, { verdict: 'partly', action: 'rewrite', reason: 'Claude had to guess the port.', change: 'Name the port 5432.' });
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('2. make test', '2. make test PORT=5432'));
+  run(env, ['review', 's2', sessionUsing(shop, 's2', 'run-e2e')]);
+
+  const write = calls(env)[2];
+  assert.ok(write.input.startsWith('NAME: run-e2e\n\nABOUT: A check after the skill was used found: Claude had to guess the port. Fix: Name the port 5432.'));
+  assert.ok(read(path.join(skillDir(shop, 'run-e2e'), 'SKILL.md')).includes('PORT=5432'));
+  assert.strictEqual(marks(shop, 'run-e2e').checks[0].action, 'rewrite');
+});
+
+test('a skill is archived only when it failed again, not after one failure', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  answer(env, { habits: [], skills: [] });
+  verdict(env, { verdict: 'did_not_help', action: 'remove', reason: 'The command does not exist.' });
+  run(env, ['review', 's2', sessionUsing(shop, 's2', 'run-e2e')]);
+  assert.ok(fs.existsSync(skillDir(shop, 'run-e2e')));
+  assert.strictEqual(marks(shop, 'run-e2e').checks[0].action, 'keep');
+
+  run(env, ['review', 's3', sessionUsing(shop, 's3', 'run-e2e')]);
+  assert.ok(calls(env).pop().input.includes(': The command does not exist.'));
+  assert.ok(!fs.existsSync(skillDir(shop, 'run-e2e')));
+  const [archived] = fs.readdirSync(path.join(env.data, 'archive'));
+  assert.ok(archived.startsWith('run-e2e-'));
+  assert.strictEqual(json(path.join(env.data, 'archive', archived, '.learned')).checks.length, 2);
+  assert.ok(run(env, ['runs']).stdout.includes('checked run-e2e: did not help, archived'));
+});
+
+test('a skill saved by hand in the session is not checked there', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  const mark = path.join(skillDir(shop, 'run-e2e'), '.learned');
+  fs.writeFileSync(mark, JSON.stringify({ ...json(mark), savedIn: 's2' }));
+  answer(env, { habits: [], skills: [] });
+  verdict(env, { verdict: 'helped', action: 'keep' });
+  run(env, ['review', 's2', sessionUsing(shop, 's2', 'run-e2e')]);
+  // A one-request session with no other skill used is too short for a review.
+  assert.strictEqual(read(env.log).trim(), '');
 });
 
 test('a new session archives skills nobody used, and never the user\'s own', () => {

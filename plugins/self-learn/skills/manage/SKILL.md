@@ -18,7 +18,7 @@ The self-learn plugin reviews each session after it closes. It saves habits (pre
    The output has up to four parts:
    - `HABITS`: an id such as `H3`, where the habit is active (`all projects`, `project <name>`, or `counting` when it was seen too few times to be saved yet), and its text.
    - `ALSO IN CLAUDE MEMORY`: preferences Claude loads that self-learn did not write: the lines of this project's `MEMORY.md` (Claude's own memory notes) and lines the user added to `~/.claude/rules/habits.md`. They have no id. The commands below do not work on them.
-   - `SKILLS`: the name, where it is active, the dates, the description and the file.
+   - `SKILLS`: the name, where it is active, the dates, the description and the file. A skill that was used and checked has two more lines: how often it helped, and what its last check said and did (kept or rewritten). A skill that a check archived is no longer listed: `runs` shows it under `LAST REVIEWS` as `archived`, and its folder is in the plugin's `archive` folder.
    - `WAITING FOR AN ANSWER`: items the user has to approve. Habits and skills are normally saved without a question; only two kinds wait. An `archive skill` item: a later session showed that skill to be no longer needed, and the line says why. A habit with a `says the opposite of:` line under it: saving it would leave Claude with two instructions that disagree.
 2. **Tell the user** what is there, grouped the same way, in a few lines. Put the waiting items first when there are any. Do not print file paths unless asked.
 3. **Do what the user asks**, with the same program:
