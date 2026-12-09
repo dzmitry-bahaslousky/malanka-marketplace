@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "mermaid-ai": {
-      "type": "sse",
-      "url": "https://mcp.mermaid.ai/sse"
-    }
-  }
-}
