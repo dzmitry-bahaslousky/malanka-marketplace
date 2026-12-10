@@ -1,0 +1,10 @@
+{
+  "name": "database-postgres",
+  "version": "0.1.0",
+  "description": "PostgreSQL playbook for Claude Code — column types, indexing, row-level security, lock-safe migrations, query plans, diagnostics and pooling, with safety rules for live databases",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["database", "postgresql", "sql", "migrations"]
+}
