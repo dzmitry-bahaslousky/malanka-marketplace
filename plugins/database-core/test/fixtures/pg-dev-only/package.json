@@ -1,0 +1,10 @@
+{
+  "name": "shop",
+  "private": true,
+  "dependencies": {
+    "express": "^4.19.0"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}
