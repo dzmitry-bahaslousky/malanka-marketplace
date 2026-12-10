@@ -1,11 +1,11 @@
 ---
-name: postgres-playbook
+name: postgres
 description: Practical PostgreSQL guidance — column types, indexing, query patterns, row-level security, lock-safe migrations, diagnostics, connection pooling, and server settings — with safety rules for live databases. Use when designing tables or indexes, writing a migration, investigating a slow query, setting up RLS or pooling, or running SQL against a real database.
 ---
 
 # PostgreSQL Playbook
 
-How to design, query, and change PostgreSQL databases without surprises in production. For a full review of schemas, migrations, or queries, use the `sql-reviewer` agent from this plugin.
+How to design, query, and change PostgreSQL databases without surprises in production. For a full review of schemas, migrations, or queries, use the `sql-reviewer` agent from the `database-core` plugin, if it is installed. This plugin does not depend on it.
 
 ## Before Touching a Live Database
 

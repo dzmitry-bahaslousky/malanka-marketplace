@@ -1,0 +1,6 @@
+services:
+  postgres:
+    image: redis:7-alpine
+  #  image: postgres:16
+  web:
+    image: nginx:1.27

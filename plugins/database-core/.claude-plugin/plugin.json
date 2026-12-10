@@ -1,0 +1,10 @@
+{
+  "name": "database-core",
+  "version": "0.1.0",
+  "description": "Database basics for Claude Code — a read-only SQL reviewer agent, general relational principles, and a db-setup skill that finds the database a project uses and offers the matching database plugin",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["database", "sql", "migrations", "postgresql"]
+}
