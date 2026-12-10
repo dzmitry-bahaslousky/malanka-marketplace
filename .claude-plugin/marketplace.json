@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Dzmitry Bahaslouski plugin marketplace for Claude Code",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "license": "MIT"
   },
   "plugins": [
@@ -73,9 +73,19 @@
       "category": "productivity"
     },
     {
-      "name": "database-bundle",
-      "source": "./plugins/database-bundle",
-      "description": "Database tools — a read-only database reviewer agent for PostgreSQL, MySQL, SQLite and other SQL databases, plus production-safe PostgreSQL patterns",
+      "name": "database-core",
+      "source": "./plugins/database-core",
+      "description": "Database basics — a read-only SQL reviewer agent, general relational principles, and a db-setup skill that finds which database a project uses and offers the matching database plugin",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development"
+    },
+    {
+      "name": "database-postgres",
+      "source": "./plugins/database-postgres",
+      "description": "PostgreSQL playbook — column types, indexing, row-level security, lock-safe migrations, query plans, diagnostics and pooling, with safety rules for live databases",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
