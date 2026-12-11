@@ -34,10 +34,22 @@ Restart Claude Code afterwards. Until `api_url` is set the plugin does nothing.
 | `api_token` | This machine's key. Kept in Claude Code's secure credential store | empty |
 | `bank_id` | Bank to read and write. Same bank everywhere = one shared memory | empty: one bank per git project |
 | `agent_name` | Tags what this machine saves as `agent:<name>` | empty |
+| `project_tags` | Tags what is saved as `project:<name>`: the git repository's name, or the folder's name outside a repository | on |
 | `session_context` | Comma-separated `mental_model:<id>` or `page:<id>` loaded at session start | empty |
+| `folder_context` | Extra items loaded at session start in a folder and everything inside it: `folder=item,item; folder=item`. The longest matching folder wins | empty |
 | `auto_inject` | `recall` (matching memories, fast, free), `reflect` (written answer from the server's model, slower), `pages`, `none` | `recall` |
 | `retain_context` | One sentence the server reads when saving a session | empty |
 | `retain_sessions` | Save sessions when they end. Off: read-only memory | on |
+
+## Per-project memory
+
+Recall always searches the whole bank, so what one project learned can help another. Two options add project awareness on top:
+
+1. `project_tags` tags every save with its project, for example `project:app`.
+2. On the server, create a mental model limited to that tag (for example `app-conventions` with tags `["project:app"]`). It keeps a summary of that project's rules and refreshes itself.
+3. `folder_context` loads it whenever a session starts in that project: `~/projects/app=mental_model:app-conventions`.
+
+Filtering recall by tag is not offered: a tag filter would hide everything else in the bank, including your general rules.
 
 ## Safe defaults
 
