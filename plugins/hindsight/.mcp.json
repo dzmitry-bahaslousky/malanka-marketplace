@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "hindsight": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/run.js", "mcp"],
+      "env": {
+        "CLAUDE_PLUGIN_OPTION_API_URL": "${user_config.api_url}",
+        "CLAUDE_PLUGIN_OPTION_API_TOKEN": "${user_config.api_token}",
+        "CLAUDE_PLUGIN_OPTION_BANK_ID": "${user_config.bank_id}",
+        "CLAUDE_PLUGIN_OPTION_AGENT_NAME": "${user_config.agent_name}",
+        "CLAUDE_PLUGIN_OPTION_SESSION_CONTEXT": "${user_config.session_context}",
+        "CLAUDE_PLUGIN_OPTION_AUTO_INJECT": "${user_config.auto_inject}",
+        "CLAUDE_PLUGIN_OPTION_RETAIN_CONTEXT": "${user_config.retain_context}",
+        "CLAUDE_PLUGIN_OPTION_RETAIN_SESSIONS": "${user_config.retain_sessions}"
+      }
+    }
+  }
+}
