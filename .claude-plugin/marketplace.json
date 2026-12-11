@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Dzmitry Bahaslouski plugin marketplace for Claude Code",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "license": "MIT"
   },
   "plugins": [
@@ -152,6 +152,16 @@
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
       },
       "category": "development"
+    },
+    {
+      "name": "hindsight",
+      "source": "./plugins/hindsight",
+      "description": "Shared long-term memory on your own Hindsight server: recalls what you and your other agents told it, loads your standing rules at session start, saves what is worth keeping",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "productivity"
     }
   ]
 }

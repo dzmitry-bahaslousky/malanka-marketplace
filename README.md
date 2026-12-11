@@ -32,6 +32,7 @@ Then install the plugins you want:
 | [session-memory](plugins/session-memory) | Keeps short notes for every session (your requests, edited files, a summary of what was decided and what failed). A new session in the same folder gets a list of the earlier ones, and Claude reads the notes of the one your task needs; `/session-memory:save-session` writes a detailed handoff | `/plugin install session-memory@malanka-marketplace` |
 | [self-learn](plugins/self-learn) | Claude gets better with every session: after a session closes, a background review saves the habits you repeated (to Claude's memory) and writes skills for the problems you solved; `/self-learn:learn` saves a skill on request, `/self-learn:manage` lists and removes them | `/plugin install self-learn@malanka-marketplace` |
 | [sonarqube](plugins/sonarqube) | SonarQube MCP: Claude reads issues, quality gates and measures of your SonarQube Server projects and pull requests; read-only by default | `/plugin install sonarqube@malanka-marketplace` |
+| [hindsight](plugins/hindsight) | Shared long-term memory on your own Hindsight server: Claude recalls what you and your other agents told it, loads your standing rules at session start, and saves what is worth keeping when a session ends | `/plugin install hindsight@malanka-marketplace` |
 
 ## Adding Plugins to This Marketplace
 
