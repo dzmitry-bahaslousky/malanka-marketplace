@@ -34,7 +34,7 @@ test('maps the plugin options to the runtime config', async () => {
   }));
   assert.strictEqual(cfg.apiUrl, 'http://127.0.0.1:8888');
   assert.strictEqual(cfg.bankId, 'shared');
-  assert.deepStrictEqual(cfg.retainTags, ['agent:claude-home']);
+  assert.deepStrictEqual(cfg.retainTags, ['agent:claude-home', 'project:{gitProject}']);
   assert.deepStrictEqual(cfg.sessionContext, ['mental_model:owner-rules', 'page:notes']);
   assert.strictEqual(cfg.autoInject, 'reflect');
   assert.strictEqual(cfg.retainContext, 'Worker on the home server');
@@ -53,7 +53,8 @@ test('keeps the safe defaults whatever the options say', async () => {
   assert.strictEqual(cfg.autoUpdate, false);
   assert.strictEqual(cfg.autoInject, 'recall');
   assert.strictEqual(cfg.retainSessions, true);
-  assert.ok(!('bankId' in cfg) && !('retainTags' in cfg) && !('sessionContext' in cfg));
+  assert.deepStrictEqual(cfg.retainTags, ['project:{gitProject}']);
+  assert.ok(!('bankId' in cfg) && !('sessionContext' in cfg) && !('paths' in cfg));
 });
 
 test('treats an unexpanded ${user_config.*} placeholder and an unknown mode as unset', async () => {
@@ -65,6 +66,34 @@ test('treats an unexpanded ${user_config.*} placeholder and an unknown mode as u
   }));
   assert.ok(!('bankId' in cfg));
   assert.strictEqual(cfg.autoInject, 'recall');
+});
+
+test('project_tags off leaves only the agent tag', async () => {
+  const { buildConfig } = await load();
+  assert.deepStrictEqual(buildConfig(options({ api_url: 'http://x', agent_name: 'a', project_tags: 'false' })).retainTags, ['agent:a']);
+  assert.ok(!('retainTags' in buildConfig(options({ api_url: 'http://x', project_tags: 'false' }))));
+});
+
+test('parses folder_context entries', async () => {
+  const { parseFolderContext } = await load();
+  assert.deepStrictEqual(
+    parseFolderContext(' ~/projects/cbs/ = mental_model:cbs, page:notes ; ~/mgmt=mental_model:mgmt;broken; ~/empty= '),
+    { '~/projects/cbs': ['mental_model:cbs', 'page:notes'], '~/mgmt': ['mental_model:mgmt'] }
+  );
+  assert.deepStrictEqual(parseFolderContext(''), {});
+});
+
+test('a folder loads its own items on top of the session_context list', async () => {
+  const { buildConfig } = await load();
+  const cfg = buildConfig(options({
+    api_url: 'http://x',
+    session_context: 'mental_model:owner-rules',
+    folder_context: '~/projects/cbs=mental_model:cbs-conventions',
+  }));
+  assert.deepStrictEqual(cfg.sessionContext, ['mental_model:owner-rules']);
+  assert.deepStrictEqual(cfg.paths, {
+    '~/projects/cbs': { sessionContext: ['mental_model:owner-rules', 'mental_model:cbs-conventions'] },
+  });
 });
 
 function run(part, values, input = '{}') {

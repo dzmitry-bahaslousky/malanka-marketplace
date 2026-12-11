@@ -1,6 +1,6 @@
 {
   "name": "hindsight",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared long-term memory on your own Hindsight server: Claude recalls what you and your other agents told it, loads your standing rules at session start, and saves what is worth keeping when a session ends",
   "author": {
     "name": "Dzmitry Bahaslouski",
@@ -39,10 +39,22 @@
       "description": "Short name of this machine or worker, for example claude-home. What it saves is tagged agent:<name>, so you can see who saved what.",
       "default": ""
     },
+    "project_tags": {
+      "type": "boolean",
+      "title": "Tag saves with the project",
+      "description": "Tag what is saved with project:<name>: the git repository's name, or the folder's name outside a repository. Lets you see where a memory came from and build a summary per project.",
+      "default": true
+    },
     "session_context": {
       "type": "string",
       "title": "Loaded at session start",
       "description": "Comma-separated mental models or pages to load at every session start, for example mental_model:owner-rules.",
+      "default": ""
+    },
+    "folder_context": {
+      "type": "string",
+      "title": "Loaded in specific folders",
+      "description": "Extra mental models or pages to load at session start in a folder and everything inside it, on top of the list above. Format: folder=item,item; folder=item. Example: ~/projects/app=mental_model:app-conventions. The longest matching folder wins.",
       "default": ""
     },
     "auto_inject": {

@@ -67,13 +67,43 @@ export function buildConfig(env) {
   };
   const bankId = opt(env, "bank_id");
   if (bankId) cfg.bankId = bankId;
+  const tags = [];
   const agent = opt(env, "agent_name");
-  if (agent) cfg.retainTags = [`agent:${agent}`];
+  if (agent) tags.push(`agent:${agent}`);
+  // The runtime fills {gitProject} per session: the git repository's name, or the folder's
+  // name outside a repository.
+  if (bool(opt(env, "project_tags"), true)) tags.push("project:{gitProject}");
+  if (tags.length) cfg.retainTags = tags;
   const sessionContext = list(opt(env, "session_context"));
   if (sessionContext.length) cfg.sessionContext = sessionContext;
+  const folders = parseFolderContext(opt(env, "folder_context"));
+  if (Object.keys(folders).length) {
+    // A folder's section replaces the top-level list in the runtime, so it carries both.
+    cfg.paths = Object.fromEntries(
+      Object.entries(folders).map(([dir, extra]) => [dir, { sessionContext: [...sessionContext, ...extra] }])
+    );
+  }
   const retainContext = opt(env, "retain_context");
   if (retainContext) cfg.retainContext = retainContext;
   return cfg;
+}
+
+/**
+ * Parses "~/projects/app=mental_model:app-rules,page:notes; ~/other=mental_model:x" into
+ * { "~/projects/app": ["mental_model:app-rules", "page:notes"], "~/other": ["mental_model:x"] }.
+ * The runtime expands "~" and matches a session's folder or any folder inside it; the longest
+ * matching folder wins.
+ */
+export function parseFolderContext(value) {
+  const out = {};
+  for (const entry of value.split(";")) {
+    const i = entry.indexOf("=");
+    if (i < 0) continue;
+    const dir = entry.slice(0, i).trim().replace(/\/+$/, "");
+    const items = list(entry.slice(i + 1));
+    if (dir && items.length) out[dir] = [...(out[dir] ?? []), ...items];
+  }
+  return out;
 }
 
 function dataDir(env) {
