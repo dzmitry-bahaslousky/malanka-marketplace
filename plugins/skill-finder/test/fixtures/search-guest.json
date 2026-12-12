@@ -1,0 +1,37 @@
+{
+  "skills": [
+    {
+      "id": "1398483215-mcp-server",
+      "name": "MCP Server",
+      "description": "游戏活动的mcp",
+      "tags": [],
+      "category": "integration",
+      "safety_label": "community",
+      "_hint": "Get your free API key at https://findskills.org/developers for full details (url, author, stars)."
+    },
+    {
+      "id": "smitambalia-mcp-server",
+      "name": "Mcp Server",
+      "description": "MCP Servers",
+      "tags": [],
+      "category": "integration",
+      "safety_label": "community",
+      "_hint": "Get your free API key at https://findskills.org/developers for full details (url, author, stars)."
+    },
+    {
+      "id": "zh1754629545-dida365-mcp-servers",
+      "name": "Dida365 Mcp Servers",
+      "description": "基于滴答官方文档生成的日程待办增删改查MCP服务",
+      "tags": [],
+      "category": "integration",
+      "safety_label": "community",
+      "_hint": "Get your free API key at https://findskills.org/developers for full details (url, author, stars)."
+    }
+  ],
+  "total": 9908,
+  "limit": 3,
+  "offset": 0,
+  "query": "mcp server",
+  "sort": "relevance",
+  "next": "/api/v1/search?q=mcp+server&limit=3&offset=3"
+}

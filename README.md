@@ -33,6 +33,7 @@ Then install the plugins you want:
 | [self-learn](plugins/self-learn) | Claude gets better with every session: after a session closes, a background review saves the habits you repeated (to Claude's memory) and writes skills for the problems you solved; `/self-learn:learn` saves a skill on request, `/self-learn:manage` lists and removes them | `/plugin install self-learn@malanka-marketplace` |
 | [sonarqube](plugins/sonarqube) | SonarQube MCP: Claude reads issues, quality gates and measures of your SonarQube Server projects and pull requests; read-only by default | `/plugin install sonarqube@malanka-marketplace` |
 | [hindsight](plugins/hindsight) | Shared long-term memory on your own Hindsight server: Claude recalls what you and your other agents told it, loads your standing rules at session start, and saves what is worth keeping when a session ends | `/plugin install hindsight@malanka-marketplace` |
+| [skill-finder](plugins/skill-finder) | Finds a ready-made skill (SKILL.md) or MCP server for your task in the findskills.org catalog; one search per request, shows each result with its findskills.org link and author | `/plugin install skill-finder@malanka-marketplace` |
 
 ## Adding Plugins to This Marketplace
 

@@ -1,0 +1,25 @@
+{
+  "skills": [
+    {
+      "id": "clawhub-web-search",
+      "name": "Web Search",
+      "description": "Enable AI Agent to perform real-time web search",
+      "author": "openclaw",
+      "tags": [
+        "search",
+        "web"
+      ],
+      "category": "search",
+      "source": "clawhub",
+      "url": "https://github.com/openclaw/openclaw",
+      "stars": 128,
+      "safety_label": "verified"
+    }
+  ],
+  "total": 1,
+  "limit": 5,
+  "offset": 0,
+  "query": "web search",
+  "sort": "relevance",
+  "next": null
+}
