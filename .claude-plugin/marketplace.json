@@ -162,6 +162,16 @@
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
       },
       "category": "productivity"
+    },
+    {
+      "name": "skill-finder",
+      "source": "./plugins/skill-finder",
+      "description": "Finds a ready-made agent skill (SKILL.md) or MCP server for your task in the findskills.org catalog and shows the matches with links and authors",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "productivity"
     }
   ]
 }

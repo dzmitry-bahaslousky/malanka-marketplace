@@ -1,0 +1,4 @@
+{
+  "error": "Service temporarily unavailable for anonymous requests. Please register for a free API key at https://findskills.org/developers to continue.",
+  "retry_after_seconds": 3600
+}
