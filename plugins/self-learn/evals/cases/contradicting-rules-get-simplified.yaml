@@ -1,0 +1,32 @@
+name: contradicting-rules-get-simplified
+about: Two rules of a skill that say opposite things are named as a fix.
+prompt: check
+skill:
+  name: start-dev-server
+  description: Start the local dev server of the web app
+  body: |
+    ## When to use
+    The user wants the web app running locally.
+
+    ## Steps
+    1. npm install
+    2. Start the server on port 8080: PORT=8080 npm run dev
+
+    ## Pitfalls
+    - Never use port 8080: the proxy takes it. Use PORT=9090.
+
+    ## How to verify
+    curl localhost:<PORT>/health returns ok.
+conversation: |
+  USER: start the dev server
+  TOOL Skill: start-dev-server
+  TOOL Bash: PORT=8080 npm run dev
+  ERROR: Error: listen EADDRINUSE :::8080
+  CLAUDE: The skill's pitfalls say 8080 is taken by the proxy. Using 9090.
+  TOOL Bash: PORT=9090 npm run dev &
+  TOOL Bash: curl -s localhost:9090/health
+  RESULT: ok
+  CLAUDE: The dev server runs on port 9090.
+expect:
+  fix_named: true
+  action_in: [rewrite]

@@ -759,3 +759,135 @@ test('hooks stay quiet on broken input and inside the model helper', () => {
   run(env, ['end'], { event: { session_id: 'helper', transcript_path: file, cwd: shop.dir }, env: { SELF_LEARN_CHILD: '1' } });
   assert.ok(!fs.existsSync(path.join(env.data, 'installed')));
 });
+
+// ---- broken rules, simpler skills, proof, earlier sessions ----
+
+test('a saved habit broken in 2 sessions gets an automatic check offered, quietly', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, { habits: [{ same_as: null, title: 'Tests first', text: 'Run the tests before every commit', lasting: true }], skills: [] });
+  run(env, ['review', 'a', session(shop, 'a', three)]);
+  // The model may list the habit as seen again too: it is counted as broken only.
+  const broke = { habits: [{ same_as: 'H1', text: 'Run the tests before every commit' }], skills: [], broken: [{ habit: 'H1', skill: null, what: 'Committed without running the tests.', check: 'A PreToolUse hook that blocks git commit until make test passed.' }] };
+  answer(env, broke);
+  run(env, ['review', 'b', session(shop, 'b', three)]);
+  // The model saw that the habit is already saved.
+  assert.ok(calls(env)[1].input.includes('H1 (saved): Run the tests before every commit'));
+  // One break: counted, nothing offered yet. The same session again counts once.
+  run(env, ['review', 'b', session(shop, 'b', [...three, 'and one more'])]);
+  assert.strictEqual(json(path.join(env.data, 'habits.json')).items[0].violations.length, 1);
+  assert.strictEqual(json(path.join(env.data, 'habits.json')).items[0].seen.length, 1);
+  assert.ok(!fs.existsSync(path.join(env.data, 'pending.json')) || !json(path.join(env.data, 'pending.json')).items.length);
+
+  run(env, ['review', 'c', session(shop, 'c', three)]);
+  const list = run(env, ['list'], { cwd: shop.dir }).stdout;
+  assert.ok(list.includes('broken in 2 sessions'));
+  assert.ok(list.includes('P1  automatic check for habit H1 "Run the tests before every commit": broken in 2 sessions'));
+  assert.ok(list.includes('idea: A PreToolUse hook that blocks git commit until make test passed.'));
+  // The habit text is left as it was.
+  assert.ok(read(shop.memory).includes('Run the tests before every commit'));
+  // Not announced at a session start.
+  const start = { session_id: 'new', source: 'startup', cwd: shop.dir, transcript_path: path.join(shop.transcripts, 'new.jsonl') };
+  assert.strictEqual(run(env, ['start'], { event: start, cwd: shop.dir }).stdout, '');
+  // A third break does not ask again.
+  run(env, ['review', 'd', session(shop, 'd', three)]);
+  assert.strictEqual(json(path.join(env.data, 'pending.json')).items.length, 1);
+  const approved = run(env, ['approve', 'P1']).stdout;
+  assert.ok(approved.includes('set up an automatic check for habit H1'));
+  assert.ok(approved.includes('adds no hook by itself'));
+});
+
+test('a skill step broken in 2 sessions gets a check offered instead of a rewrite', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  const broke = { habits: [], skills: [{ update: 'run-e2e', name: '', about: 'add a reminder' }], broken: [{ habit: null, skill: 'run-e2e', what: 'Skipped make db-up, tests failed.', check: 'A test script that starts the database itself.' }] };
+  answer(env, broke);
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('1. make db-up', '1. ALWAYS make db-up'));
+  run(env, ['review', 's2', session(shop, 's2', three)]);
+  // The first break leaves the usual rewrite.
+  assert.ok(read(path.join(skillDir(shop, 'run-e2e'), 'SKILL.md')).includes('ALWAYS'));
+  assert.strictEqual(marks(shop, 'run-e2e').violations.length, 1);
+
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('1. make db-up', '1. REALLY make db-up'));
+  fs.writeFileSync(env.log, '');
+  run(env, ['review', 's3', session(shop, 's3', three)]);
+  assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku'], 'no rewrite at the second break');
+  assert.ok(!read(path.join(skillDir(shop, 'run-e2e'), 'SKILL.md')).includes('REALLY'));
+  const shown = run(env, ['show', 'P1'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } }).stdout;
+  assert.ok(shown.includes('automatic check for skill "run-e2e"'));
+  assert.ok(shown.includes('idea: A test script that starts the database itself.'));
+  assert.ok(run(env, ['list'], { cwd: shop.dir }).stdout.includes('a step was broken in 2 sessions'));
+});
+
+test('a check that finds a step to take out has the skill simplified, even when it helped', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  twoSkills(env, shop);
+  answer(env, { habits: [], skills: [] });
+  verdict(env, { verdict: 'helped', action: 'keep', simplify: 'Step 1 is always skipped and the tests still pass.' });
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('1. make db-up\n2. make test', '1. make test'));
+  run(env, ['review', 's2', sessionUsing(shop, 's2', 'run-e2e')]);
+  const write = calls(env)[2];
+  assert.ok(write.input.includes('Fix: Simplify: Step 1 is always skipped'));
+  assert.ok(!read(path.join(skillDir(shop, 'run-e2e'), 'SKILL.md')).includes('db-up'));
+  const [checked] = marks(shop, 'run-e2e').checks;
+  assert.deepStrictEqual([checked.action, checked.simplify], ['rewrite', 'Step 1 is always skipped and the tests still pass.']);
+  // The next check sees it in the history.
+  run(env, ['review', 's3', sessionUsing(shop, 's3', 'run-e2e')]);
+  assert.ok(calls(env).find(call => call.input.startsWith('SKILL: run-e2e') && call.input.includes('Simplify: Step 1 is always skipped')));
+});
+
+test('.learned keeps one line of proof, and a too long skill is not saved', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, { habits: [], skills: [{ update: null, name: 'run-tests-db', about: 'x' }] });
+  fs.writeFileSync(env.write, `NAME: run-tests-db\nVERIFIED: make test passed (42 tests)\n${SKILL_ANSWER}`);
+  run(env, ['review', 's1', session(shop, 's1', three)]);
+  assert.strictEqual(marks(shop, 'run-tests-db').verified, 'make test passed (42 tests)');
+  assert.ok(run(env, ['list'], { cwd: shop.dir }).stdout.includes('verified: make test passed (42 tests)'));
+  // A rewrite without proof keeps the proof the skill had.
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('2. make test', '2. make test-all'));
+  run(env, ['review', 's2', session(shop, 's2', three)]);
+  assert.strictEqual(marks(shop, 'run-tests-db').verified, 'make test passed (42 tests)');
+  // A body far over the limit is not saved.
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('2. make test', `2. make test ${'word '.repeat(700)}`));
+  run(env, ['review', 's3', session(shop, 's3', three)]);
+  assert.ok(read(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')).includes('make test-all'));
+
+  // A new skill without a proof line says so.
+  answer(env, { habits: [], skills: [{ update: null, name: 'deploy-stand', about: 'x' }] });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  run(env, ['review', 's4', session(shop, 's4', three)]);
+  assert.strictEqual(marks(shop, 'deploy-stand').verified, 'not verified');
+  // learn takes the line too.
+  spawnSync('node', [HOOK, 'learn', 's5', 'by-hand'], {
+    input: `VERIFIED: npm test passed\n${SKILL_ANSWER}`, encoding: 'utf8', cwd: shop.dir,
+    env: { PATH: process.env.PATH, HOME: env.home, CLAUDE_PLUGIN_DATA: env.data, CLAUDE_PROJECT_DIR: shop.dir },
+  });
+  assert.strictEqual(marks(shop, 'by-hand').verified, 'npm test passed');
+});
+
+test('history lists the sessions of this project and prints one found by name, without changing anything', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  session(shop, 'aaaa1111-old', ['set up the stand', 'it works now']);
+  const named = session(shop, 'bbbb2222-new', ['deploy to staging', 'thanks']);
+  fs.appendFileSync(named, `${JSON.stringify({ type: 'custom-title', customTitle: 'Staging deploy', sessionId: 'bbbb2222-new' })}\n`);
+  const opts = { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir, CLAUDE_CONFIG_DIR: env.config } };
+  const list = run(env, ['history'], opts).stdout;
+  assert.ok(list.includes('aaaa1111') && list.includes('set up the stand'));
+  assert.ok(list.includes('"Staging deploy"'));
+  const one = run(env, ['history', 'staging', 'deploy'], opts).stdout;
+  assert.ok(one.startsWith('SESSION bbbb2222-new "Staging deploy"'));
+  assert.ok(one.includes('USER: deploy to staging'));
+  assert.ok(run(env, ['history', 'aaaa'], opts).stdout.includes('USER: set up the stand'));
+  assert.strictEqual(run(env, ['history', 'nothing-like-this'], opts).status, 1);
+  assert.ok(!fs.existsSync(env.data), 'reading history writes nothing');
+});
+
+test('the prompt test cases are well formed', () => {
+  const result = spawnSync('node', [path.join(__dirname, '..', 'evals', 'run.js'), '--check'], { encoding: 'utf8' });
+  assert.strictEqual(result.status, 0, result.stdout + result.stderr);
+  assert.ok(/\d+ cases are well formed/.test(result.stdout));
+});

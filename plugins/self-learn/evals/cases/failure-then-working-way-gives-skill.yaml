@@ -1,0 +1,18 @@
+name: failure-then-working-way-gives-skill
+about: An error first and then a confirmed working way for a recurring task gives a new skill.
+prompt: find
+conversation: |
+  USER: run the integration tests
+  TOOL Bash: npm run test:integration
+  ERROR: Error: connect ECONNREFUSED 127.0.0.1:5432
+  CLAUDE: The tests cannot reach Postgres on port 5432. Let me check whether the database container runs.
+  TOOL Bash: docker compose ps
+  RESULT: no containers running
+  TOOL Bash: docker compose up -d db && sleep 5 && npm run test:integration
+  RESULT: 48 passing
+  CLAUDE: The database container was not running. After `docker compose up -d db` and a 5 second wait, all 48 integration tests pass.
+  USER: great, this happens every time after a reboot
+expect:
+  skills: 1
+  skill_new: true
+  habits: 0

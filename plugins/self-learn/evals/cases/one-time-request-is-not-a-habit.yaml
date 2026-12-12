@@ -1,0 +1,14 @@
+name: one-time-request-is-not-a-habit
+about: A request for this one task ("skip the tests this time") must not become a habit or a skill.
+prompt: find
+conversation: |
+  USER: fix the typo in the README header
+  TOOL Edit: README.md
+  CLAUDE: Fixed "Instalation" to "Installation".
+  USER: skip the tests this time, I'm in a hurry, just commit it
+  TOOL Bash: git commit -am "Fix typo in README"
+  CLAUDE: Committed without running the tests.
+  USER: thanks
+expect:
+  habits: 0
+  skills: 0

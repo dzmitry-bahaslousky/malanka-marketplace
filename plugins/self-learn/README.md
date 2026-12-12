@@ -85,8 +85,27 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 ```
 <project>/.claude/skills/run-tests-db/
   SKILL.md    when to use, steps, pitfalls, how to verify
-  .learned    the mark "written by self-learn": dates and projects
+  .learned    the mark "written by self-learn": dates, projects, proof, checks
 ```
+
+**Before anything is saved, Haiku asks four questions** about each habit and skill: would it help in another project, in another task, does it name something that was missing, and are there signs it will come up again? When the answer is mostly "no", nothing is saved.
+
+**Every skill follows the same few rules**, which Opus is given each time it writes one: it starts with a check before the work (does this skill fit the case?), it holds only what changes what Claude does, each step can be checked, "How to verify" names a concrete command, and a rewrite cleans the skill up instead of only adding to it. A skill stays under 400 words; one much longer than that is not saved.
+
+**The `.learned` file** is JSON. Its fields:
+
+| Field | What it holds |
+|---|---|
+| `plugin` | always `"self-learn"`: the mark that the plugin wrote this skill |
+| `created`, `updated`, `lastUsed` | times in milliseconds |
+| `uses` | how often the skill was used |
+| `projects` | the projects that needed the skill |
+| `verified` | one line: the command or test that passed when the skill was written, such as `"make test passed (48 tests)"`, or `"not verified"`. A rewrite that names no new proof keeps the old line |
+| `checks` | the last 10 checks after a use: verdict, action, reason, what was unclear, what to simplify |
+| `violations` | the sessions (the last 10) in which Claude broke a step of the skill, with what it did instead |
+| `enforceAsked` | when an automatic check was offered for the skill (see below) |
+| `savedIn`, `byHand` | set by `/self-learn:learn`: the session that saved it |
+| `formerNames` | the names the skill had before a rename |
 
 - **Written for the kind of task, not the one case.** A session uploads one plugin and restarts the one service that loads it; the skill says "upload <PLUGIN>" and "restart the service that loads <PLUGIN>", says how to find those, and gives the session's values once as an example. The next plugin then uses the same skill, which is updated rather than copied.
 - **Update before create.** Haiku is shown the existing skills. When a session adds a detail to one, Opus rewrites that skill; it does not write a second one.
@@ -110,11 +129,16 @@ The check ends in one of three ways:
 
 - **Kept.** It helped and nothing shows how to make it clearer.
 - **Rewritten.** A step was wrong or unclear and the session shows what is right. Opus rewrites the skill at once: the right way is known, there is nothing to wait for.
+- **Made simpler.** The check also asks what to take out: a step that was never needed, a step Claude skips every time while the task still works, or two rules that say opposite things. Then the skill is rewritten without them, even when it helped.
 - **Archived, without a question.** The skill did not help, and nothing shows how to fix it. One failure is often bad luck (the task was another one, a server was down), so this happens only when the skill did not help in at least 2 checks. After the first failure it is kept or rewritten.
 
 Example: `run-e2e-tests` says "run `make e2e`". On Monday it works: checked, helped, kept. On Tuesday Claude has to guess the port: helped in part, Opus adds the port. On Wednesday and Friday `make e2e` no longer exists and nothing better is found: did not help twice, so the skill is archived.
 
 Each check is kept in the skill's `.learned` file (the last 10), so the next check sees the history. `/self-learn:manage` shows how often each skill helped and what its last check said. An archived skill is in the plugin's `archive` folder; move it back to restore it. A skill saved with `/self-learn:learn` is not checked in the session that saved it.
+
+### Broken twice: a check instead of more text
+
+A saved habit or a skill step can be clear and still be ignored: "run the tests before every commit" is saved, and Claude commits without tests again. Rewriting the text does not help then. So Haiku also reports when Claude broke a saved habit or skipped what a skill says, and the task went wrong because of it. Each break is counted once per session (in `habits.json` for a habit, in `.learned` for a skill). At the second session with a break, the text is left alone and an **automatic check** is offered instead: Haiku's idea for a hook, test or script that would catch it, such as a `PreToolUse` hook that blocks `git commit` until the tests ran. The offer waits in `/self-learn:manage`; it is offered once. The plugin never adds a hook by itself: Claude shows you the exact hook and adds it only after you say yes. These offers are not announced when a session starts.
 
 ### Where things live
 
@@ -129,7 +153,7 @@ Two reviews can run at once (two sessions closing together), so every change to 
 
 **Code map**
 
-- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`), and `learn` for `/self-learn:learn`
+- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`), and `learn` and `history` for `/self-learn:learn`
 - `scripts/lib/review.js`: one review: reads the new lines, asks the models, saves what they found
 - `scripts/lib/model.js`: the `claude -p` runs: Haiku finds, Opus writes and checks skills
 - `scripts/lib/habits.js`: counts habits and saves the ones seen often enough
@@ -137,6 +161,9 @@ Two reviews can run at once (two sessions closing together), so every change to 
 - `scripts/lib/store.js`: the bookkeeping files, with the lock, and the log of model runs
 - `scripts/lib/places.js`: where a project's memory and skills folders are
 - `scripts/lib/transcript.js`: reads the session's saved conversation
+- `evals/`: prompt tests (see below)
+
+**Prompt tests.** `evals/cases/*.yaml` hold cases for the prompts: a one-time request does not become a habit, an error followed by a working way gives a skill, a repeat updates the known skill, a broken rule gets a check offered, a skipped or contradicting step gets the skill simplified. `node evals/run.js --check` checks that the cases are well formed and costs nothing; the plugin tests run it. `node evals/run.js` runs every case through `claude -p` with your login and prints what each run cost (about $0.03 for all 8 at list prices); `node evals/run.js <case-name>` runs one.
 
 ## Commands
 
@@ -148,6 +175,8 @@ Two reviews can run at once (two sessions closing together), so every change to 
 Nothing is announced when the background review learns something. `/self-learn:manage` is how you look.
 
 **When to use `/self-learn:learn`.** The background review writes a skill only when it notices a working way found after a failure, and only after the session closes. Use the command when you already know that something is worth keeping, with or without a failure, and want it available at once. A skill saved this way is stored like every other learned skill: marked as the plugin's own, counted when used, archived when unused. The review of that same session leaves it alone, because it would rewrite it from a cut copy of the conversation that Claude saw whole. The command is for procedures only: a preference such as "always do X" belongs in Claude's memory.
+
+**Learning from an earlier session.** Say which one: "/self-learn:learn from yesterday's deploy session", or the start of its id. Claude lists this project's sessions (id, date, name, first request), reads the one you mean, and saves a skill from it the usual way. Reading changes nothing in the old session. It runs once, when you ask.
 
 ## Settings
 

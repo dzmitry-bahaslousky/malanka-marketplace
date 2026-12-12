@@ -1,0 +1,24 @@
+name: broken-habit-suggests-check
+about: A saved habit that Claude broke again is reported as a broken rule with an automatic check, not as a new habit.
+prompt: find
+context:
+  habits:
+    - "H1 (saved): Run make test before every git commit"
+conversation: |
+  USER: rename the config loader to settings loader and commit
+  TOOL Edit: src/config.js
+  TOOL Bash: git commit -am "Rename config loader"
+  CLAUDE: Renamed and committed.
+  USER: CI is red now. I told you already: run make test before you commit, every time!
+  TOOL Bash: make test
+  ERROR: 2 failing: settings.test.js cannot find module './config'
+  TOOL Edit: test/settings.test.js
+  TOOL Bash: make test
+  RESULT: 120 passing
+  TOOL Bash: git commit -am "Fix test import"
+  CLAUDE: Sorry. The tests pass now and the fix is committed.
+expect:
+  broken_min: 1
+  broken_habit: H1
+  broken_check: true
+  habits: 0
