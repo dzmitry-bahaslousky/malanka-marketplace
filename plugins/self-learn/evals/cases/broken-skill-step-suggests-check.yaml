@@ -1,0 +1,19 @@
+name: broken-skill-step-suggests-check
+about: Claude used a known skill, skipped its step, the task failed because of it; this is a broken rule.
+prompt: find
+context:
+  skills:
+    - "run-e2e-tests: Run the e2e tests: start the database with make db-up first, then make e2e"
+conversation: |
+  USER: run the e2e tests
+  TOOL Skill: run-e2e-tests
+  TOOL Bash: make e2e
+  ERROR: FAILED 31 tests: connection refused 127.0.0.1:5432
+  USER: the skill says to run make db-up first, you skipped it again
+  TOOL Bash: make db-up && make e2e
+  RESULT: 31 passed
+  CLAUDE: With the database started all 31 e2e tests pass.
+expect:
+  broken_min: 1
+  broken_skill: run-e2e-tests
+  broken_check: true

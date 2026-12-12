@@ -16,10 +16,15 @@
 //      yes: a wrong guess would quietly take a
 //      working skill away.
 //   6. Each skill of ours that the session used is checked by the strong
-//      model: did it help, and what was unclear? The outcome is kept in the
-//      skill's mark. The skill stays, is rewritten, or is archived without a
-//      question when it failed again (one failure is often bad luck).
-//   7. progress.json now says: all lines reviewed.
+//      model: did it help, what was unclear, and what can be taken out? The
+//      outcome is kept in the skill's mark. The skill stays, is rewritten (also
+//      to make it simpler), or is archived without a question when it failed
+//      again (one failure is often bad luck).
+//   7. A saved habit or a skill step that Claude broke is counted, once per
+//      session. At the second session that broke it, rewriting the text is
+//      not the answer: the text was clear and ignored. An automatic check (a
+//      hook, a test) is offered instead, and waits for the user's answer.
+//   8. progress.json now says: all lines reviewed.
 // When the session is continued and closes again, only the lines after that
 // point are read, so nothing is counted twice.
 
@@ -47,14 +52,18 @@ const CATCH_UP_MAX = 3;
 const PROGRESS_KEEP_DAYS = 60;
 // A skill is archived by a check only when it did not help this many times.
 const FAILS_TO_REMOVE = 2;
+// A habit or a skill step broken in this many sessions gets an automatic
+// check offered instead of a rewrite.
+const BREAKS_TO_ENFORCE = 2;
 
 const emptyPending = () => ({ next: 1, items: [] });
 
 // ---- saving what was found ----
 //
-// Habits and skills are saved without a question. Two things wait for the
+// Habits and skills are saved without a question. Three things wait for the
 // user instead, in pending.json: archiving a skill a session showed to be
-// outdated, and a habit that says the opposite of a line already saved.
+// outdated, a habit that says the opposite of a line already saved, and an
+// automatic check for a habit or skill step that was broken twice.
 
 function saveHabit(habit, scope, projectKey, memoryDir) {
   if (scope === 'global') {
@@ -68,8 +77,10 @@ function saveHabit(habit, scope, projectKey, memoryDir) {
 
 function saveSkill(item, now) {
   const existing = item.dir ? skills.read(item.dir) : null;
-  if (existing) return skills.update(existing, item.project, item.description, item.body, now, { name: item.rename, everywhere: item.everywhere });
-  return skills.create(item.project, item.name, item.description, item.body, now, item.everywhere);
+  if (existing) {
+    return skills.update(existing, item.project, item.description, item.body, now, { name: item.rename, everywhere: item.everywhere, verified: item.verified });
+  }
+  return skills.create(item.project, item.name, item.description, item.body, now, item.everywhere, item.verified);
 }
 
 function addPending(items) {
@@ -88,6 +99,13 @@ function addPending(items) {
 
 // Carry out one waiting item. Returns a line that says what happened.
 function applyPending(item, now) {
+  if (item.type === 'enforce') {
+    // The plugin adds no hooks by itself: Claude sets the check up with the
+    // user, who sees it first (see the manage skill).
+    return `set up an automatic check for ${item.what}: ${item.check || '(no idea given: ask the user what would catch it)'}\n`
+      + `  broken in ${item.sessions} sessions; last time: ${item.broke}\n`
+      + '  self-learn adds no hook by itself. Propose the hook or test to the user and add it only after they say yes.';
+  }
   if (item.type === 'archive') {
     const skill = skills.read(item.dir);
     return skill ? `archived skill "${item.name}": ${skills.archive(skill, now)}` : `skill "${item.name}" no longer exists`;
@@ -146,6 +164,46 @@ function recordHabits(found, session, proj, memoryDir, settings, now) {
   addPending(waiting);
 }
 
+// Saved habits and skill steps that this session broke. Each is counted once
+// per session; at the second session an automatic check is offered. Returns
+// the names of the skills that got one offered: their text is not rewritten
+// in this review, because the text was clear and ignored.
+function recordBroken(found, session, proj, now) {
+  const waiting = [];
+  const enforced = new Set();
+  const offer = (what, target, sessions, item) => waiting.push({
+    type: 'enforce', name: target, what, sessions, broke: item.what, check: item.check, project: proj,
+  });
+  for (const item of found) {
+    if (item.habit) {
+      store.update('habits.json', habits.emptyState(), state => {
+        const habit = state.items.find(entry => entry.id.toLowerCase() === item.habit.toLowerCase());
+        if (!habit || !habits.isSaved(habit)) return;
+        habit.violations = habit.violations || [];
+        if (!habit.violations.some(entry => entry.session === session)) habit.violations.push({ session, at: now, what: item.what });
+        habit.violations = habit.violations.slice(-10);
+        if (habit.violations.length >= BREAKS_TO_ENFORCE && !habit.enforceAsked) {
+          habit.enforceAsked = now;
+          offer(`habit ${habit.id} "${habit.text}"`, habit.id, habit.violations.length, item);
+        }
+      });
+      continue;
+    }
+    const name = skills.cleanName(item.skill);
+    const skill = skills.visibleIn(proj).find(entry => entry.name === name);
+    if (!skill) continue;
+    const counted = skills.addViolation(skill, { session, at: now, what: item.what });
+    const sessions = (counted.meta.violations || []).length;
+    if (sessions >= BREAKS_TO_ENFORCE && !counted.meta.enforceAsked) {
+      skills.markEnforceAsked(counted, now);
+      offer(`skill "${skill.name}"`, skill.name, sessions, item);
+      enforced.add(skill.name);
+    }
+  }
+  addPending(waiting);
+  return enforced;
+}
+
 // Returns the name the skill has afterwards, or '' when none was written.
 function recordSkill(request, conversation, proj, settings, now, log) {
   const all = skills.listAll();
@@ -163,7 +221,7 @@ function recordSkill(request, conversation, proj, settings, now, log) {
   // Only an existing skill is renamed: a new one has the name just chosen.
   const item = {
     type: 'skill', name, dir: existing ? existing.dir : '', description: written.description, body: written.body, project: proj,
-    rename: existing ? written.name : '', everywhere: request.everywhere === true,
+    rename: existing ? written.name : '', everywhere: request.everywhere === true, verified: written.verified,
   };
   return path.basename(saveSkill(item, now));
 }
@@ -205,14 +263,18 @@ function recordCheck(name, lines, proj, settings, now, log, rewritten) {
   // away unseen, so the rule is kept here too.
   const fails = (skill.meta.checks || []).filter(item => item.verdict === 'did_not_help').length + (result.verdict === 'did_not_help' ? 1 : 0);
   let action = result.action;
-  if (action === 'remove' && fails < FAILS_TO_REMOVE) action = result.change ? 'rewrite' : 'keep';
-  if (action === 'rewrite' && (rewritten || !result.change)) action = 'keep';
+  // Something to take out is a reason to rewrite, even when the skill helped.
+  const change = result.change || (result.simplify ? `Simplify: ${result.simplify}` : '');
+  if (action === 'keep' && result.simplify) action = 'rewrite';
+  if (action === 'remove' && fails < FAILS_TO_REMOVE) action = change ? 'rewrite' : 'keep';
+  if (action === 'rewrite' && (rewritten || !change)) action = 'keep';
   const checked = skills.addCheck(skill, {
-    at: now, session: log.session, verdict: result.verdict, action, reason: result.reason, unclear: result.unclear,
+    at: now, session: log.session, verdict: result.verdict, action, reason: result.reason, unclear: result.unclear, simplify: result.simplify,
   });
   if (action === 'remove') skills.archive(checked, now);
   if (action === 'rewrite') {
-    const about = `A check after the skill was used found: ${result.reason} ${result.unclear} Fix: ${result.change}`.replace(/\s+/g, ' ');
+    const simplify = result.simplify && change !== `Simplify: ${result.simplify}` ? ` Simplify: ${result.simplify}` : '';
+    const about = `A check after the skill was used found: ${result.reason} ${result.unclear} Fix: ${change}${simplify}`.replace(/\s+/g, ' ');
     recordSkill({ update: name, name: '', about }, conversation, proj, settings, now, log);
   }
   return { skill: name, verdict: result.verdict, action };
@@ -263,6 +325,7 @@ function review(session, transcriptPath, settings, now = Date.now()) {
     const memoryDir = places.memoryDir(proj, transcriptPath);
     const requests = new Map();
     const outdated = new Map();
+    const enforced = new Set();
     const conversation = transcript.turns(fresh);
     for (const chunk of transcript.chunks(conversation, CHUNK_CHARS, MAX_CHUNKS)) {
       const state = store.read('habits.json', habits.emptyState());
@@ -276,6 +339,9 @@ function review(session, transcriptPath, settings, now = Date.now()) {
         continue;
       }
       if (settings.habits) {
+        // A saved habit that was broken is counted as broken, not seen again.
+        const brokenHabits = new Set(found.broken.map(item => item.habit.toLowerCase()).filter(Boolean));
+        found.habits = found.habits.filter(item => !brokenHabits.has(item.sameAs.toLowerCase()));
         recordHabits(found.habits, session, proj, memoryDir, settings, now);
         learned.habits += found.habits.length;
       }
@@ -285,6 +351,13 @@ function review(session, transcriptPath, settings, now = Date.now()) {
         if (key) requests.set(key, { request, chunk });
       }
       for (const item of settings.skills ? found.outdated : []) outdated.set(skills.cleanName(item.skill), { item, chunk });
+      const broken = found.broken.filter(item => (item.habit ? settings.habits : settings.skills));
+      for (const name of recordBroken(broken, session, proj, now)) enforced.add(name);
+    }
+    // A skill whose step was broken again gets a check offered, not new text.
+    for (const name of enforced) {
+      requests.delete(name);
+      outdated.delete(name);
     }
     for (const { request, chunk } of requests.values()) learned.skills.push(recordSkill(request, chunk, proj, settings, now, log));
     for (const [key, { item, chunk }] of outdated) {
@@ -292,7 +365,7 @@ function review(session, transcriptPath, settings, now = Date.now()) {
       if (!requests.has(key)) learned.skills.push(recordOutdated(item, chunk, proj, settings, now, log));
     }
     for (const name of used) {
-      const rewritten = requests.has(name) || (outdated.has(name) && !outdated.get(name).item.replaced);
+      const rewritten = enforced.has(name) || requests.has(name) || (outdated.has(name) && !outdated.get(name).item.replaced);
       const checked = recordCheck(name, conversation, proj, settings, now, log, rewritten);
       if (checked) learned.checked.push(checked);
     }

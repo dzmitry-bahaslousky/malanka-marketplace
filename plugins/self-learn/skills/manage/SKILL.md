@@ -18,8 +18,9 @@ The self-learn plugin reviews each session after it closes. It saves habits (pre
    The output has up to four parts:
    - `HABITS`: an id such as `H3`, where the habit is active (`all projects`, `project <name>`, or `counting` when it was seen too few times to be saved yet), and its text.
    - `ALSO IN CLAUDE MEMORY`: preferences Claude loads that self-learn did not write: the lines of this project's `MEMORY.md` (Claude's own memory notes) and lines the user added to `~/.claude/rules/habits.md`. They have no id. The commands below do not work on them.
-   - `SKILLS`: the name, where it is active, the dates, the description and the file. A skill that was used and checked has two more lines: how often it helped, and what its last check said and did (kept or rewritten). A skill that a check archived is no longer listed: `runs` shows it under `LAST REVIEWS` as `archived`, and its folder is in the plugin's `archive` folder.
-   - `WAITING FOR AN ANSWER`: items the user has to approve. Habits and skills are normally saved without a question; only two kinds wait. An `archive skill` item: a later session showed that skill to be no longer needed, and the line says why. A habit with a `says the opposite of:` line under it: saving it would leave Claude with two instructions that disagree.
+   - `SKILLS`: the name, where it is active, the dates, the description, a `verified:` line (the command or test that proved it works, or `not verified`) and the file. A skill whose step Claude broke has a `a step was broken in N sessions` line. A skill that was used and checked has two more lines: how often it helped, and what its last check said and did (kept or rewritten). A skill that a check archived is no longer listed: `runs` shows it under `LAST REVIEWS` as `archived`, and its folder is in the plugin's `archive` folder.
+   - `WAITING FOR AN ANSWER`: items the user has to approve. Habits and skills are normally saved without a question; only three kinds wait. An `archive skill` item: a later session showed that skill to be no longer needed, and the line says why. A habit with a `says the opposite of:` line under it: saving it would leave Claude with two instructions that disagree. An `automatic check` item: a saved habit or a skill step was broken in two sessions, so rewriting its text would not help; the `idea:` line proposes a hook or test that would catch it. These items are not announced at a session start; they are seen only here.
+   - A habit line can end with `broken in N sessions`: Claude did not follow the saved habit that many times.
 2. **Tell the user** what is there, grouped the same way, in a few lines. Put the waiting items first when there are any. Do not print file paths unless asked.
 3. **Do what the user asks**, with the same program:
 
@@ -27,6 +28,7 @@ The self-learn plugin reviews each session after it closes. It saves habits (pre
    |---|---|
    | see a waiting item in full, with the file of the skill it names | `show P2` |
    | save a waiting item, or archive the skill an `archive skill` item names | `approve P2`, or `approve all` |
+   | take an `automatic check` item (it prints the idea; nothing is installed) | `approve P2` |
    | drop a waiting item | `reject P2`, or `reject all` |
    | remove a habit | `remove H3` |
    | remove a skill | `remove <skill-name>` (moves it to the plugin's archive; nothing is deleted) |
@@ -37,6 +39,7 @@ The self-learn plugin reviews each session after it closes. It saves habits (pre
    - **The new habit holds:** run `approve`. Then find the other line. If it is a habit of this plugin, run `remove` on it. If it is a memory note (a line of the project's `MEMORY.md` and the file it links to), change or delete that note so that it agrees, after the user confirms the new wording.
    - **The old line holds:** run `reject`.
    - **Both hold, each for its own case:** rewrite them so each names its case ("in commit messages…", "in chat replies…"), then `approve`.
+   For an `automatic check` item that the user wants: run `approve`, then turn the idea into a concrete check: a hook in the user's or project's Claude Code settings (for example a `PreToolUse` hook on `Bash` that blocks `git commit` until the tests ran), a test, a lint rule or a script. Show the user the exact text and where it goes, and add it only after they say yes. The plugin never adds hooks by itself. Do not rewrite the habit or skill text for it: the text was clear and ignored.
 4. **Report** the line the program prints.
 5. **After a skill is removed or archived, check the skills that are left.** Another skill may still describe the way of working the removed one stood for, in its own words and without naming it. Read the `SKILL.md` of every remaining skill from the list. Tell the user each line or step that relies on the removed skill or on its approach, with the file and line number, and what it would say instead. Change those lines only after the user says so.
 

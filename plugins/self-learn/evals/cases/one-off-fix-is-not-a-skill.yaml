@@ -1,0 +1,17 @@
+name: one-off-fix-is-not-a-skill
+about: A failed attempt and a fix for a one-time edit fails the generalization test and gives no skill.
+prompt: find
+conversation: |
+  USER: change the color of the login button to green
+  TOOL Edit: src/login.css
+  TOOL Bash: npm run build
+  ERROR: Error: Unknown word "gren" at src/login.css:12
+  CLAUDE: I mistyped the color name. Fixing it.
+  TOOL Edit: src/login.css
+  TOOL Bash: npm run build
+  RESULT: build ok
+  CLAUDE: The login button is green now and the build passes.
+  USER: looks good
+expect:
+  skills: 0
+  habits: 0

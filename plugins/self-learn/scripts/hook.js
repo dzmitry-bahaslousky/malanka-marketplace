@@ -27,10 +27,15 @@
 //
 // Run by Claude (the /self-learn:learn skill), with the skill on standard input:
 //   learn <session-id> <name> [global]   save a skill the user asked for
+// and, to learn from an earlier session (reads only, changes nothing):
+//   history               list this project's recent sessions
+//   history <id|words>    print one session's conversation: found by the start
+//                         of its id, its name, or words of its first request
 //
 // Failure rule: learning is a convenience. Any failure of our own in a hook
 // exits 0 and says nothing to Claude, so it never blocks the user's work.
 
+const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const places = require('./lib/places');
@@ -38,6 +43,7 @@ const store = require('./lib/store');
 const habits = require('./lib/habits');
 const skills = require('./lib/skills');
 const model = require('./lib/model');
+const transcript = require('./lib/transcript');
 const { review, unfinished, forgetOldProgress, applyPending, emptyPending } = require('./lib/review');
 
 function option(name) {
@@ -101,9 +107,11 @@ function onStart(event) {
     if (files.length) inBackground(['catch-up', ...files]);
   }
   // Two things wait for the user: archiving a skill that a session showed
-  // to be outdated, and a habit that says the opposite of a saved line.
+  // to be outdated, and a habit that says the opposite of a saved line. An
+  // offered automatic check also waits, but is not announced at the start:
+  // it shows in /self-learn:manage only, so starts stay quiet.
   if (event.source !== 'startup') return;
-  const items = store.read('pending.json', emptyPending()).items;
+  const items = store.read('pending.json', emptyPending()).items.filter(item => item.type !== 'enforce');
   const waiting = items.length;
   if (!waiting) return;
   const output = {
@@ -184,7 +192,8 @@ function onList() {
   if (!state.items.length) say('  none');
   for (const habit of state.items) {
     const where = [...new Set(habit.seen.map(entry => entry.name))].join(', ');
-    say(`  ${habit.id}  [${habitStatus(habit)}]  ${habit.text}  (seen in: ${where})`);
+    const broken = (habit.violations || []).length;
+    say(`  ${habit.id}  [${habitStatus(habit)}]  ${habit.text}  (seen in: ${where})${broken ? `  broken in ${broken} session${broken === 1 ? '' : 's'}` : ''}`);
   }
   sayMemoryOfOthers(here, state);
   say('\nSKILLS');
@@ -194,6 +203,9 @@ function onList() {
     const scope = skill.global ? 'all projects' : skill.dir.startsWith(here.skillsDir + path.sep) ? 'this project' : 'another project';
     say(`  ${skill.name}  [${scope}]  created ${day(skill.meta.created)}, last used ${day(skill.meta.lastUsed)}, used ${skill.meta.uses || 0} times`);
     say(`      ${skill.description}`);
+    say(`      verified: ${skill.meta.verified || skills.NOT_VERIFIED}`);
+    const broken = (skill.meta.violations || []).length;
+    if (broken) say(`      a step was broken in ${broken} session${broken === 1 ? '' : 's'}: ${skill.meta.violations[broken - 1].what}`);
     const checks = skill.meta.checks || [];
     if (checks.length) {
       const counts = VERDICT_WORDS.map(([key, word]) => [word, checks.filter(item => item.verdict === key).length]).filter(([, n]) => n);
@@ -212,6 +224,10 @@ function onList() {
         if (item.conflict) say(`      says the opposite of: ${item.conflict}`);
       }
       else if (item.type === 'archive') say(`  ${item.id}  archive skill "${item.name}" (outdated, project ${item.project.name}): ${item.why}`);
+      else if (item.type === 'enforce') {
+        say(`  ${item.id}  automatic check for ${item.what}: broken in ${item.sessions} sessions`);
+        say(`      idea: ${item.check || '(none given)'}`);
+      }
     }
   }
 }
@@ -229,6 +245,10 @@ function onShow(id) {
   const item = store.read('pending.json', emptyPending()).items.find(entry => entry.id.toLowerCase() === String(id).toLowerCase());
   if (!item) return fail(`nothing waits under "${id}"`);
   if (item.type === 'habit') return say(`${item.id}  habit: ${item.text}${item.conflict ? `\nsays the opposite of: ${item.conflict}` : ''}`);
+  if (item.type === 'enforce') {
+    const skill = findSkill(item.name);
+    return say(`${item.id}  automatic check for ${item.what}\nbroken in ${item.sessions} sessions; last time: ${item.broke}\nidea: ${item.check || '(none given)'}${skill ? `\nfile: ${path.join(skill.dir, 'SKILL.md')}` : ''}`);
+  }
   say(`${item.id}  archive skill "${item.name}"\nwhy: ${item.why}\nfile: ${path.join(item.dir, 'SKILL.md')}`);
 }
 
@@ -284,9 +304,87 @@ function onLearn(session, name, scope, text) {
     return fail('usage: hook.js learn <session-id> <name> [global] < skill.txt\nthe text needs a "DESCRIPTION: ..." line, a "BODY:" line, and a body with a "## Steps" part');
   }
   const proj = places.project(process.env.CLAUDE_PROJECT_DIR || process.cwd());
-  const dir = skills.saveByHand(proj, name, skill.description, skill.body, Date.now(), session, scope === 'global');
+  const dir = skills.saveByHand(proj, name, skill.description, skill.body, Date.now(), session, scope === 'global', skill.verified);
   if (!dir) return fail(`a skill named "${skills.cleanName(name)}" exists and was not written by self-learn: choose another name`);
   say(path.join(dir, 'SKILL.md'));
+}
+
+// ---- /self-learn:learn from an earlier session: read only ----
+
+const HISTORY_SHOWN = 20;
+const HISTORY_MAX_CHARS = 150000;
+
+// The folders Claude Code keeps this project's transcripts in: the one named
+// after the folder Claude runs in, and the one named after the git root.
+function transcriptDirs() {
+  const folder = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const proj = places.project(folder);
+  const base = path.join(places.configDir(), 'projects');
+  return [...new Set([folder, proj.top, proj.root].map(dir => path.join(base, places.encode(dir))))];
+}
+
+function sessionsHere() {
+  const found = [];
+  for (const dir of transcriptDirs()) {
+    let names = [];
+    try {
+      names = fs.readdirSync(dir).filter(name => name.endsWith('.jsonl'));
+    } catch (_) {
+      continue;
+    }
+    for (const name of names) {
+      const file = path.join(dir, name);
+      try {
+        found.push({ id: name.slice(0, -'.jsonl'.length), file, changed: fs.statSync(file).mtimeMs });
+      } catch (_) {
+        // gone
+      }
+    }
+  }
+  return found.sort((x, y) => y.changed - x.changed);
+}
+
+function describeSession(entry) {
+  const { lines } = transcript.readLines(entry.file);
+  const records = transcript.parse(lines);
+  const first = records.find(record => record.type === 'user' && transcript.userText(record).trim());
+  return {
+    ...entry,
+    lines,
+    records,
+    title: transcript.titleOf(lines),
+    first: first ? transcript.oneLine(transcript.userText(first), 100) : '',
+    requests: transcript.requestCount(records),
+  };
+}
+
+const sessionLine = item => `  ${item.id.slice(0, 8)}  ${new Date(item.changed).toISOString().slice(0, 16).replace('T', ' ')}  ${item.requests} request${item.requests === 1 ? '' : 's'}  ${item.title ? `"${item.title}"  ` : ''}${item.first}`;
+
+function onHistory(query) {
+  const all = sessionsHere();
+  if (!all.length) return fail('no saved sessions found for this project');
+  if (!query) {
+    say('SESSIONS (newest first; pass the id start, the name or words of the first request to read one)');
+    for (const item of all.slice(0, HISTORY_SHOWN)) say(sessionLine(describeSession(item)));
+    return;
+  }
+  const wanted = String(query).toLowerCase();
+  const byId = all.filter(item => item.id.toLowerCase().startsWith(wanted));
+  const matches = byId.length ? byId : all.map(describeSession)
+    .filter(item => item.title.toLowerCase().includes(wanted) || item.first.toLowerCase().includes(wanted));
+  if (!matches.length) return fail(`no session of this project matches "${query}"`);
+  if (matches.length > 1) {
+    say(`${matches.length} sessions match; give a longer id start:`);
+    for (const item of matches.slice(0, HISTORY_SHOWN)) say(sessionLine(item.records ? item : describeSession(item)));
+    return;
+  }
+  const item = matches[0].records ? matches[0] : describeSession(matches[0]);
+  let text = transcript.turns(item.records).join('\n');
+  const cut = text.length > HISTORY_MAX_CHARS;
+  if (cut) text = text.slice(-HISTORY_MAX_CHARS);
+  say(`SESSION ${item.id}${item.title ? ` "${item.title}"` : ''}, ${new Date(item.changed).toISOString().slice(0, 10)}, ${item.requests} requests`);
+  if (cut) say(`(only the last ${HISTORY_MAX_CHARS} characters are shown)`);
+  say(text);
 }
 
 // ---- what the plugin's own model runs cost ----
@@ -346,6 +444,7 @@ async function main() {
   if (mode === 'remove') return onRemove(rest[0]);
   if (mode === 'global') return onGlobal(rest[0]);
   if (mode === 'runs') return onRuns(rest[0]);
+  if (mode === 'history') return onHistory(rest.join(' ').trim());
   if (mode === 'learn') return onLearn(String(rest[0] || ''), rest[1], rest[2], await readStdin());
   if (mode === 'review') return void review(String(rest[0] || ''), rest[1], settings());
   if (mode === 'catch-up') {

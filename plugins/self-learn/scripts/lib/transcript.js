@@ -187,6 +187,23 @@ function turns(records) {
   return out;
 }
 
+// The name the session was given: one set by the user (/rename), else the
+// summary Claude Code wrote for it. '' when it has none. The last one wins.
+function titleOf(lines) {
+  let title = '';
+  for (const line of lines) {
+    if (!line.includes('"customTitle"') && !line.includes('"type":"summary"') && !line.includes('"aiTitle"')) continue;
+    try {
+      const record = JSON.parse(line);
+      const value = record.customTitle || record.aiTitle || (record.type === 'summary' ? record.summary : '');
+      if (typeof value === 'string' && value.trim()) title = record.customTitle ? `!${value}` : title.startsWith('!') ? title : value;
+    } catch (_) {
+      // skip
+    }
+  }
+  return oneLine(title.replace(/^!/, ''), 120);
+}
+
 // Cut the conversation into pieces a small model can read in one go. A piece
 // ends between two lines, never inside one. When there are more pieces than
 // maxChunks the oldest are dropped.
@@ -207,4 +224,4 @@ function chunks(lines, maxChars, maxChunks) {
   return out.slice(-maxChunks);
 }
 
-module.exports = { readLines, parse, userText, requestCount, toolCallCount, folderOf, typedCommands, usedSkills, aroundUse, turns, chunks, oneLine };
+module.exports = { readLines, parse, userText, requestCount, toolCallCount, folderOf, typedCommands, usedSkills, aroundUse, turns, chunks, oneLine, titleOf };

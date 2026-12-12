@@ -1,0 +1,19 @@
+name: repeat-updates-existing-skill
+about: The same kind of task for another case updates the known skill instead of creating a second one.
+prompt: find
+context:
+  skills:
+    - "upload-plugin-to-stand: Upload a plugin jar to the test stand with scp and restart the service that loads it"
+conversation: |
+  USER: upload the billing plugin to the stand
+  TOOL Bash: scp target/billing-plugin.jar stand:/opt/app/plugins/
+  ERROR: scp: /opt/app/plugins/billing-plugin.jar: Permission denied
+  CLAUDE: The plugins folder belongs to the app user. I will copy to /tmp first and move it with sudo.
+  TOOL Bash: scp target/billing-plugin.jar stand:/tmp/ && ssh stand 'sudo mv /tmp/billing-plugin.jar /opt/app/plugins/ && sudo systemctl restart billing'
+  TOOL Bash: ssh stand 'curl -s localhost:8080/plugins | grep billing'
+  RESULT: billing-plugin 2.3.1 ACTIVE
+  CLAUDE: The billing plugin is uploaded and active after the restart.
+  USER: works, thanks
+expect:
+  skills: 1
+  skill_update: upload-plugin-to-stand

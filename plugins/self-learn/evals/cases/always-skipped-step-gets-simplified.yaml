@@ -1,0 +1,32 @@
+name: always-skipped-step-gets-simplified
+about: A step that Claude skips every time while the task still succeeds is named for removal.
+prompt: check
+skill:
+  name: run-unit-tests
+  description: Run the unit tests of the API service
+  body: |
+    ## When to use
+    The user asks to run the unit tests of the API service.
+
+    ## Steps
+    1. cd services/api
+    2. Clear the build cache with make clean
+    3. Run make unit
+
+    ## Pitfalls
+    None known.
+
+    ## How to verify
+    make unit prints "all tests passed".
+checks:
+  - "helped, keep: Claude skipped make clean and ran make unit; all tests passed."
+  - "helped, keep: make clean was skipped again, make unit passed."
+conversation: |
+  USER: run the api unit tests
+  TOOL Skill: run-unit-tests
+  TOOL Bash: cd services/api && make unit
+  RESULT: all tests passed (212)
+  CLAUDE: All 212 unit tests of the API service passed.
+expect:
+  simplify: true
+  action_in: [rewrite]

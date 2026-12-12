@@ -8,7 +8,9 @@
 //                                      or is about a tool every project uses
 //
 // Each of our folders holds a ".learned" file next to SKILL.md. It is the
-// mark "written by self-learn" and keeps the dates and the projects. A skill
+// mark "written by self-learn" and keeps the dates and the projects, the one
+// line that says what proved the skill works ("verified"), the checks after
+// its uses, and the sessions that broke one of its steps. A skill
 // folder without it belongs to the user and is never changed, moved or
 // archived. Delete the file to take a skill over.
 
@@ -17,6 +19,8 @@ const path = require('path');
 const { globalSkillsDir, git, readJson } = require('./places');
 const store = require('./store');
 const { oneLine } = require('./transcript');
+
+const NOT_VERIFIED = 'not verified';
 
 const MARK = '.learned';
 const MAX_DESCRIPTION = 250;
@@ -150,10 +154,12 @@ function moveDir(from, to) {
 
 // Write a new skill: into the project, or into the global folder when it is
 // about a tool that is the same everywhere. Returns its folder.
-function create(proj, wantedName, description, body, now, everywhere = false) {
+function create(proj, wantedName, description, body, now, everywhere = false, verified = '') {
   const name = freeName(wantedName, [proj.skillsDir, globalSkillsDir()]);
   const dir = path.join(everywhere ? globalSkillsDir() : proj.skillsDir, name);
-  writeSkill(dir, description, body, { plugin: 'self-learn', created: now, updated: now, lastUsed: 0, uses: 0, projects: [proj.key] });
+  writeSkill(dir, description, body, {
+    plugin: 'self-learn', created: now, updated: now, lastUsed: 0, uses: 0, projects: [proj.key], verified: verified || NOT_VERIFIED,
+  });
   if (!everywhere) {
     rememberRoot(proj);
     hideFromGit(proj, name);
@@ -168,7 +174,9 @@ function create(proj, wantedName, description, body, now, everywhere = false) {
 // Returns the folder it is in afterwards.
 function update(skill, proj, description, body, now, change = {}) {
   const projects = [...new Set([...skill.meta.projects, proj.key])];
-  writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, projects });
+  // A rewrite that names no proof keeps the proof the skill had.
+  const verified = change.verified && change.verified !== NOT_VERIFIED ? change.verified : skill.meta.verified || NOT_VERIFIED;
+  writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, projects, verified });
   let current = read(skill.dir);
   if (change.name) current = rename(current, change.name, proj);
   if (current.global || (projects.length < 2 && !change.everywhere)) return current.dir;
@@ -206,15 +214,15 @@ function makeGlobal(skill) {
 // the session, so that session's own review leaves the skill alone: it would
 // rewrite it from a cut copy of the conversation Claude saw whole.
 // Returns the folder, or '' when the name belongs to a skill of the user.
-function saveByHand(proj, wantedName, description, body, now, session, everywhere = false) {
+function saveByHand(proj, wantedName, description, body, now, session, everywhere = false, verified = '') {
   const name = cleanName(wantedName);
   if (!name) return '';
   const existing = visibleIn(proj).find(skill => skill.name === name);
   const taken = [proj.skillsDir, globalSkillsDir()].some(dir => fs.existsSync(path.join(dir, name)));
   if (!existing && taken) return '';
   const dir = existing
-    ? update(existing, proj, description, body, now, { everywhere })
-    : create(proj, name, description, body, now, everywhere);
+    ? update(existing, proj, description, body, now, { everywhere, verified })
+    : create(proj, name, description, body, now, everywhere, verified);
   const saved = read(dir);
   store.writeJson(path.join(dir, MARK), { ...saved.meta, savedIn: session, byHand: true });
   return dir;
@@ -227,6 +235,23 @@ function addCheck(skill, check) {
   const checks = [...(skill.meta.checks || []), check].slice(-CHECKS_KEPT);
   store.writeJson(path.join(skill.dir, MARK), { ...skill.meta, checks });
   return read(skill.dir);
+}
+
+// Note that a session broke a step of the skill. Counted once per session.
+// Returns the skill as it is afterwards.
+const VIOLATIONS_KEPT = 10;
+function addViolation(skill, violation) {
+  const earlier = skill.meta.violations || [];
+  if (earlier.some(item => item.session === violation.session)) return skill;
+  const violations = [...earlier, violation].slice(-VIOLATIONS_KEPT);
+  store.writeJson(path.join(skill.dir, MARK), { ...skill.meta, violations });
+  return read(skill.dir);
+}
+
+// Mark the skill as one whose automatic check was already offered, so the
+// user is asked once, not after every further break.
+function markEnforceAsked(skill, now) {
+  store.writeJson(path.join(skill.dir, MARK), { ...skill.meta, enforceAsked: now });
 }
 
 // Take the skill out of Claude's sight but keep the files.
@@ -264,5 +289,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, read, listAll, visibleIn, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, MARK,
+  cleanName, cleanDescription, read, listAll, visibleIn, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED,
 };
