@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ru" data-register="paper">
+<head>
+<title>Как устроен DNS: имена в интернете и кто за них отвечает</title>
+<meta name="description" content="Зачем нужна система доменных имён, что она даёт, из каких частей состоит и как проходит один запрос.">
+<meta name="explainer-fonts" content="family=Manrope:wght@600;700&family=Onest:wght@400..700&family=JetBrains+Mono:wght@400;600">
+<link rel="stylesheet" href="kit.css" data-ve-kit>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eef2f6; --surface: #fbfcfe; --border: #c9d3de; --border-bright: #6e7f91;
+  --text: #121c27; --text-dim: #44515f; --accent: #155e75; --accent-dim: rgba(21,94,117,.12);
+  --ok: #17643a; --warn: #7a5200; --risk: #a3301c; --info: #2f3f9a;
+  /* уровни зон: один цвет — один уровень иерархии имени, везде на странице */
+  --z-root: #5b6470; --z-tld: #2f3f9a; --z-dom: #155e75; --z-host: #7a3f8c;
+  --z-root-dim: rgba(91,100,112,.12); --z-tld-dim: rgba(47,63,154,.11); --z-dom-dim: rgba(21,94,117,.12); --z-host-dim: rgba(122,63,140,.11);
+  --node-top: var(--surface); --lift: rgba(18,28,39,.1); --halo: 20%;
+  --stage: linear-gradient(rgba(18,28,39,.06) 1px, transparent 1px) 0 0 / 100% 24px;
+  --font-body: 'Onest', 'Segoe UI', sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Manrope', 'Segoe UI', sans-serif; --display-weight: 700;
+}
+h1 { max-width: 22ch; font-size: clamp(2rem, 4.6vw, 3.1rem); letter-spacing: -.02em; }
+h2 { max-width: 30ch; }
+h3 { font: 600 var(--t-body)/1.3 var(--font-body); }
+.lead { max-width: 56ch; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+main section > p, main section > ul, main section > ol { max-width: 65ch; }
+main section > * + * { margin-top: var(--s-4); }
+code { font: 500 .88em var(--font-mono); background: var(--accent-dim); padding: 1px 5px; border-radius: var(--r-1); overflow-wrap: anywhere; }
+.plain { padding-left: 1.2em; display: grid; gap: var(--s-2); }
+.note { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: var(--r-1); padding: var(--s-4); max-width: 65ch; display: grid; gap: var(--s-2); }
+.note b:first-child { font: 600 var(--t-label) var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--warn); }
+details.predict { background: var(--surface); border: 1.5px dashed var(--border-bright); border-radius: var(--r-2); padding: var(--s-3) var(--s-4); max-width: 65ch; }
+details.predict summary { cursor: pointer; font: 600 var(--t-body)/1.45 var(--font-body); display: list-item; padding: var(--s-2) 0; line-height: 1.45; }
+details.predict summary::before { content: "Сначала подумайте · "; font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: .4em; }
+details.predict p { margin-top: var(--s-2); }
+
+/* Имя по частям — сквозной мотив страницы */
+.name { display: flex; flex-wrap: wrap; font: 600 clamp(1.15rem, 4.8vw, 2rem)/1.2 var(--font-mono); border: 1.5px solid var(--text); border-radius: var(--r-2); overflow: hidden; background: var(--surface); width: fit-content; max-width: 100%; }
+.name span { padding: var(--s-3) var(--s-2); }
+.name .h { background: var(--z-host-dim); color: var(--z-host); }
+.name .d { background: var(--z-dom-dim); color: var(--z-dom); }
+.name .t { background: var(--z-tld-dim); color: var(--z-tld); }
+.name .r { background: var(--z-root-dim); color: var(--z-root); }
+.name .dot { padding: var(--s-3) 0; color: var(--text-dim); }
+.legend { list-style: none; padding: 0; display: grid; gap: var(--s-2); font-size: var(--t-small); line-height: 1.45; max-width: 65ch; }
+.legend b { font-family: var(--font-mono); }
+.legend .h b { color: var(--z-host); } .legend .d b { color: var(--z-dom); } .legend .t b { color: var(--z-tld); } .legend .r b { color: var(--z-root); }
+
+.two { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s-4); }
+.side { background: var(--surface); border: 1.5px solid var(--border-bright); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-2); align-content: start; }
+.side .tag { font: 600 var(--t-label) var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+.side b { font: 700 var(--t-lead)/1.25 var(--font-display); }
+.side span:last-child { font-size: var(--t-small); line-height: 1.5; color: var(--text-dim); }
+.side.bad { border-color: var(--risk); border-style: dashed; } .side.bad .tag { color: var(--risk); }
+.side.good { border-color: var(--accent); border-width: 2px; } .side.good .tag { color: var(--accent); }
+@media (max-width: 44rem) { .two { grid-template-columns: minmax(0,1fr); } }
+
+.gains { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s-4); max-width: none; }
+.gains li { background: var(--surface); border: 1px solid var(--border-bright); border-left: 4px solid var(--accent); border-radius: var(--r-1); padding: var(--s-4); display: grid; gap: var(--s-2); align-content: start; }
+.gains b { font: 600 var(--t-body)/1.3 var(--font-body); }
+.gains span { font-size: var(--t-small); line-height: 1.5; }
+@media (max-width: 44rem) { .gains { grid-template-columns: minmax(0,1fr); } }
+
+.parts { list-style: none; padding: 0; display: grid; gap: var(--s-3); max-width: 70ch; }
+.parts li { border-left: 4px solid var(--border-bright); padding: var(--s-2) var(--s-3); background: var(--surface); border-radius: var(--r-1); display: grid; gap: 2px; }
+.parts li b { font-weight: 600; }
+.parts li span { font-size: var(--t-small); line-height: 1.5; }
+.parts li.z-root { border-left-color: var(--z-root); } .parts li.z-tld { border-left-color: var(--z-tld); } .parts li.z-dom { border-left-color: var(--z-dom); }
+.parts li.out { border-left-style: dashed; color: var(--text-dim); }
+
+.grid-t { border: 1.5px solid var(--border-bright); border-radius: var(--r-2); background: var(--surface); overflow: hidden; }
+.grid-t table { width: 100%; border-collapse: collapse; font-size: var(--t-small); line-height: 1.45; }
+.grid-t th { text-align: left; font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); padding: var(--s-2) var(--s-3); border-bottom: 1.5px solid var(--border-bright); }
+.grid-t td { padding: var(--s-3); border-top: 1px solid var(--border); vertical-align: top; }
+.grid-t tr:first-child td { border-top: 0; }
+.grid-t td:first-child { font: 600 var(--t-body) var(--font-mono); color: var(--z-dom); }
+.grid-t td code { background: transparent; padding: 0; }
+@media (max-width: 40rem) {
+  .grid-t thead { display: none; }
+  .grid-t table, .grid-t tbody, .grid-t tr, .grid-t td { display: block; }
+  .grid-t tr { padding: var(--s-3); border-top: 1px solid var(--border); }
+  .grid-t tr:first-child { border-top: 0; }
+  .grid-t td { border: 0; padding: 2px 0; }
+  .grid-t td[data-l]::before { content: attr(data-l) ": "; font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+}
+
+/* Демо «сайт переехал» */
+.demo { background: var(--surface); border: 1.5px solid var(--border-bright); border-radius: var(--r-2); padding: var(--s-5); display: grid; gap: var(--s-4); }
+.demo-head { display: grid; gap: var(--s-2); }
+.demo-head .tag { font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.demo-head p { color: var(--text-dim); font-size: var(--t-small); max-width: 70ch; }
+.auto { font: 600 var(--t-small)/1.45 var(--font-body); color: var(--info); background: rgba(47,63,154,.08); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ctl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); gap: var(--s-4); align-items: end; }
+.ctl label, .ctl .lbl { display: grid; gap: var(--s-2); font-size: var(--t-small); }
+.ctl small { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.seg { display: flex; border: 1.5px solid var(--border-bright); border-radius: var(--r-1); overflow: hidden; }
+.seg button { flex: 1 1 0; font: 500 var(--t-small)/1.2 var(--font-body); padding: 0 var(--s-2); min-height: 42px; background: transparent; color: var(--text); border: 0; cursor: pointer; }
+.seg button + button { border-left: 1.5px solid var(--border-bright); }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 600; }
+.seg button.lit { outline: 3px solid var(--info); outline-offset: -3px; }
+input[type=range].time { width: 100%; min-height: 42px; accent-color: var(--accent); }
+@media (max-width: 44rem) { .ctl { grid-template-columns: minmax(0,1fr); } }
+.rec { font: 500 var(--t-small)/1.5 var(--font-mono); background: var(--z-dom-dim); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); overflow-wrap: anywhere; }
+.rec b { font-weight: 600; }
+.rows { display: grid; gap: var(--s-4); }
+.row { display: grid; grid-template-columns: 12rem minmax(0,1fr); gap: var(--s-2) var(--s-4); align-items: center; }
+.who b { display: block; font-weight: 600; }
+.who small { font-size: var(--t-label); color: var(--text-dim); line-height: 1.35; display: block; }
+.bar { position: relative; height: 30px; display: flex; border-radius: var(--r-1); overflow: hidden; border: 1px solid var(--border-bright); }
+.bar i { display: block; height: 100%; }
+.bar i.ok { background: rgba(23,100,58,.75); }
+.bar i.bad { background: repeating-linear-gradient(135deg, rgba(163,48,28,.85) 0 6px, rgba(163,48,28,.6) 6px 12px); }
+.now { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--text); transition: left .2s linear; }
+.st { grid-column: 2; font-size: var(--t-small); line-height: 1.4; }
+.st b { font-family: var(--font-mono); font-weight: 600; }
+.st .y { color: var(--ok); font-weight: 600; } .st .n { color: var(--risk); font-weight: 600; }
+.axis { display: grid; grid-template-columns: 12rem minmax(0,1fr); gap: var(--s-4); font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.axis div { position: relative; height: 1.4em; }
+.axis > div > span { position: absolute; top: 0; white-space: nowrap; }
+.keys { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--t-label); color: var(--text-dim); }
+.keys span::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+.keys .k-ok::before { background: rgba(23,100,58,.75); } .keys .k-bad::before { background: rgba(163,48,28,.8); }
+.say { font-weight: 600; max-width: 70ch; }
+.replay { justify-self: start; font: 600 var(--t-small) var(--font-body); min-height: 42px; padding: 0 var(--s-4); border-radius: var(--r-1); border: 1.5px solid var(--border-bright); background: transparent; color: var(--text); cursor: pointer; }
+@media (max-width: 44rem) {
+  .demo { padding: var(--s-4); }
+  .row, .axis { grid-template-columns: minmax(0,1fr); }
+  .st { grid-column: 1; }
+  .axis > div:first-child { display: none; }
+}
+
+/* Схема запроса: цвет рамки — уровень зоны */
+.ve-svg .zr .sh { stroke: var(--z-root); } .ve-svg .zt .sh { stroke: var(--z-tld); } .ve-svg .zd .sh { stroke: var(--z-dom); }
+#fig-steps .ve-svg text.sub { font-size: 16.5px; }
+#fig-steps .frame { max-width: 440px; }
+@media (min-width: 62rem) {
+  #fig-steps { display: grid; grid-template-columns: 440px minmax(0,1fr); gap: var(--s-4) var(--s-6); align-items: start; }
+  #fig-steps .frame { grid-row: 1 / span 2; }
+  #fig-steps .ve-player, #fig-steps figcaption { grid-column: 2; }
+}
+details.predict summary code { font-size: 1em; }
+.one-case { background: var(--accent-dim); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); font-weight: 500; }
+.remember { display: grid; gap: var(--s-2); }
+</style>
+</head>
+<body>
+<nav class="ve-toc" aria-label="Разделы"><div><a href="#why">Зачем</a><a href="#gives">Что даёт</a><a href="#parts">Из чего состоит</a><a href="#case">Один случай</a><a href="#sources">Источники</a></div><span class="pos"></span></nav>
+<main>
+  <header>
+    <p class="eyebrow">Интернет · служба имён</p>
+    <h1>Как устроен DNS: имена в интернете и кто за них отвечает</h1>
+    <p class="lead">Компьютеры в сети находят друг друга по числовым адресам, а люди помнят имена. <b>DNS (система доменных имён) по имени выдаёт текущий адрес, поэтому имя остаётся прежним, когда адрес меняется.</b> При этом у DNS нет одного общего списка: каждый владелец имени ведёт свои записи сам.</p>
+    <p class="meta">для читателя без технического опыта · 7 минут · по стандартам RFC 1034 и 1035</p>
+  </header>
+
+  <figure>
+    <div class="two">
+      <div class="side bad"><span class="tag">Без DNS</span><b>Сайт переехал — все, кто знал номер, потеряли сайт</b><span>Люди хранят адрес 198.51.100.7. Владелец перенёс сайт на другой сервер, номер стал другим, и предупредить всех он не может.</span></div>
+      <div class="side good"><span class="tag">С DNS</span><b>Сайт переехал — люди по-прежнему набирают имя</b><span>Владелец меняет одну запись у себя: имя www.example.com теперь ведёт на 203.0.113.10. Через время, которое он сам назначил, новый адрес получают все.</span></div>
+    </div>
+    <figcaption><span class="fig-n"></span>Зачем нужен DNS: одна и та же ситуация без него и с ним. Адреса условные, из диапазонов для примеров.</figcaption>
+  </figure>
+
+  <section id="why" data-rung="why">
+    <div class="sec-head"><p class="ve-label caps">Зачем это нужно</p><h2>Адрес меняется, а имя должно оставаться прежним</h2></div>
+    <p>У каждого компьютера в интернете есть <b>IP-адрес</b> — номер, по которому сеть доставляет ему данные, например <code>203.0.113.10</code>. Без номера ни одна страница не загрузится. Но у номеров три проблемы.</p>
+    <ol class="plain">
+      <li><b>Их трудно помнить.</b> Человек запомнит «example.com», но не десяток чисел.</li>
+      <li><b>Они меняются.</b> Сайт переезжает к другому хостингу (компании, которая сдаёт серверы), добавляет серверы, меняет сеть. Номер тогда другой, а люди держат в голове и в закладках старый.</li>
+      <li><b>Один общий список не растёт вместе с сетью.</b> До DNS в сети ARPANET (предшественнице интернета) все имена и номера лежали в одном файле <code>HOSTS.TXT</code>. Его вёл один центр, а каждый компьютер скачивал себе копию. Каждая правка шла через этот центр, а раздача копий нагружала сеть тем сильнее, чем больше становилось компьютеров.</li>
+    </ol>
+    <p>DNS придумали в 1983 году, чтобы заменить этот файл. Его главная мысль: <b>имя — постоянное, адрес за ним — настройка владельца</b>, а список всех имён разделён между владельцами, так что одного хозяина у него нет.</p>
+    <details class="predict"><summary>Почему бы не оставить один общий список и просто раздавать его быстрее?</summary><p>Скорость раздачи — не главная беда. В одном списке каждую правку вносит один центр, и все ждут его. Если центр ошибся или недоступен, страдает вся сеть. И каждый компьютер хранит копию всего списка, хотя ему нужны единицы имён. DNS разделяет работу: каждый правит только своё и спрашивает только то, что ему нужно.</p></details>
+  </section>
+
+  <section id="gives" data-rung="gives">
+    <div class="sec-head"><p class="ve-label caps">Что это даёт</p><h2>Имя постоянное, адрес — одна запись у владельца</h2></div>
+    <ul class="gains">
+      <li><b>Помнить имя, а не номер</b><span>Потому что переводом имени в номер занимаются компьютеры. Человеку нужно только имя.</span></li>
+      <li><b>Переезжать, никого не предупреждая</b><span>Потому что адрес хранится в одной записи у владельца имени. Поменял её — и через срок, который он сам назначил для этой записи, все получают новый адрес.</span></li>
+      <li><b>Никто не ведёт список всего интернета</b><span>Потому что ответственность разделена по зонам — участкам имён со своим владельцем: зона <code>.com</code> знает только, кто отвечает за <code>example.com</code>, а записи <code>example.com</code> ведёт его владелец. Такая передача ответственности вниз называется делегированием.</span></li>
+      <li><b>Быстрый ответ без перегрузки</b><span>Потому что ответы запоминаются поблизости — в кэше (временном хранилище ответов) — на срок, который назначил владелец. Повторный вопрос не уходит дальше ближайшего сервера.</span></li>
+      <li><b>У одного имени — несколько служб</b><span>Потому что у имени может быть несколько записей разных типов: адрес сайта, сервер для почты, текст для проверок (таблица в следующем разделе).</span></li>
+    </ul>
+    <p>У этого устройства есть цена, и демо ниже показывает её вместе с выгодой. Ответ из кэша — это копия. Пока копия не устарела, человек получает старый адрес. Срок жизни копии называется <b>TTL</b> (time to live, «время жизни»). Его задаёт владелец для каждой записи.</p>
+
+    <div class="demo" data-demo id="demo-move" data-shows="resolver cache auth records">
+      <div class="demo-head">
+        <span class="tag">Демо · сайт переехал</span>
+        <p>На 30-й минуте владелец переносит www.example.com на новый сервер: меняет запись адреса у себя и выключает старый сервер. Три человека открывают сайт. Аня сохранила номер, Борис и Вера набирают имя, но их резолверы (серверы, которые ищут адрес за них, — о них в следующем разделе) запомнили ответ в разное время. Демо показывает выгоду и цену кэша на одной записи — записи адреса (в DNS это запись типа A); с остальными записями всё так же. Делегирование и разные типы записей показаны ниже: в разделе «Из чего состоит» и в схеме «Один случай». Числа условные.</p>
+      </div>
+      <p class="auto" id="m-auto" hidden>Показ идёт сам: время бежит, время жизни записи меняется по кругу. Кнопка или ползунок ставят показ на паузу; «Пуск» продолжает с того же места.</p>
+      <noscript><p class="auto">Показан момент «минута 70, время жизни записи 1 час». Кнопки и ползунок оживают, когда файл открыт в браузере (Safari, Chrome), а не в окне предпросмотра.</p></noscript>
+      <div class="ctl">
+        <div class="lbl"><span>Время жизни записи (TTL), задаёт владелец</span><div class="seg" id="m-ttl"><button type="button" data-v="5" aria-pressed="false">5 минут</button><button type="button" data-v="60" aria-pressed="true">1 час</button><button type="button" data-v="1440" aria-pressed="false">сутки</button></div></div>
+        <label><span>Сейчас: <b id="m-tlabel">минута 70</b> <small>· переезд на минуте 30</small></span><input class="time" id="m-time" type="range" min="0" max="180" step="5" value="70" aria-label="Минута"></label>
+      </div>
+      <p class="rec" id="m-rec">Запись у владельца: <b>www.example.com A 203.0.113.10</b> · TTL <b>1 час</b> · до переезда было 198.51.100.7</p>
+      <div class="rows">
+        <div class="row"><div class="who"><b>Аня</b><small>сохранила номер 198.51.100.7</small></div>
+          <div class="bar" data-bar="anya" role="img" aria-label="сайт открывается до минуты 30, потом нет"><i class="ok" style="width:16.667%"></i><i class="bad" style="width:83.333%"></i><span class="now" style="left:38.889%"></span></div>
+          <p class="st" id="s-anya"><b>198.51.100.7</b> · <span class="n">не открывается</span>: этот сервер выключен</p></div>
+        <div class="row"><div class="who"><b>Борис</b><small>по имени; резолвер получил ответ на минуте 0 и спрашивает заново, когда копия истекает</small></div>
+          <div class="bar" data-bar="boris" role="img" aria-label="сайт открывается до минуты 30, не открывается до минуты 60, потом снова открывается"><i class="ok" style="width:16.667%"></i><i class="bad" style="width:16.667%"></i><i class="ok" style="width:66.667%"></i><span class="now" style="left:38.889%"></span></div>
+          <p class="st" id="s-boris"><b>203.0.113.10</b> · <span class="y">открывается</span>: резолвер спросил заново на минуте 60</p></div>
+        <div class="row"><div class="who"><b>Вера</b><small>по имени; резолвер получил ответ на минуте 20 и спрашивает заново, когда копия истекает</small></div>
+          <div class="bar" data-bar="vera" role="img" aria-label="сайт открывается до минуты 30, не открывается до минуты 80, потом снова открывается"><i class="ok" style="width:16.667%"></i><i class="bad" style="width:27.778%"></i><i class="ok" style="width:55.556%"></i><span class="now" style="left:38.889%"></span></div>
+          <p class="st" id="s-vera"><b>198.51.100.7</b> · <span class="n">не открывается</span>: резолвер держит старую копию до минуты 80</p></div>
+        <div class="axis"><div></div><div><span style="left:0">0</span><span style="left:16.667%">30 · переезд</span><span style="right:0">180 мин</span></div></div>
+      </div>
+      <p class="keys"><span class="k-ok">сайт открывается</span><span class="k-bad">сайт не открывается</span></p>
+      <p class="say" id="m-say">Минута 70, TTL 1 час: Борис уже на новом сервере, Вера ещё на старом, Аня не попадёт никогда.</p>
+      <button class="replay" type="button" id="m-play" hidden>Пауза</button>
+    </div>
+    <p>Что видно в демо. Аня, хранящая номер, теряет сайт навсегда: это и есть мир без DNS. Борис и Вера переходят на новый адрес сами, но не одновременно: каждый резолвер обновляет копию, когда она истекает. Короткое время жизни (5 минут) переводит всех почти сразу, но заставляет резолверы спрашивать владельца чаще. Длинное (сутки) экономит вопросы, но в течение суток после переезда люди попадают на старый адрес.</p>
+    <details class="predict"><summary>Владелец переезжает завтра, а TTL у записи — сутки. Что ему сделать сегодня?</summary><p>Заранее, хотя бы за сутки, уменьшить TTL, например до 5 минут. Тогда к моменту переезда у всех резолверов будут короткие копии, и новый адрес разойдётся за минуты. Старый сервер стоит держать включённым ещё на одно время жизни после смены записи. После переезда TTL можно снова увеличить.</p></details>
+  </section>
+
+  <section id="parts" data-rung="parts">
+    <div class="sec-head"><p class="ve-label caps">Из чего состоит</p><h2>Имя читают справа налево, и за каждую часть отвечает свой хозяин</h2></div>
+    <p>Имя сайта состоит из частей, разделённых точками. Читать его надо справа налево: каждая часть — шаг вниз по дереву имён. Последняя точка обычно не пишется, но она есть: это корень, начало всех имён. Участок дерева, который ведёт один владелец, называется <b>зоной</b>: например, <code>.com</code> или <code>example.com</code>.</p>
+    <div class="name" aria-label="Имя www.example.com по частям"><span class="h">www</span><span class="dot">.</span><span class="d">example</span><span class="dot">.</span><span class="t">com</span><span class="dot">.</span><span class="r">(корень)</span></div>
+    <ul class="legend">
+      <li class="r"><b>корень</b> — знает, кто отвечает за каждую зону верхнего уровня: <code>.com</code>, <code>.ru</code>, <code>.org</code> и другие.</li>
+      <li class="t"><b>com</b> — зона верхнего уровня. Знает, кто отвечает за каждое имя в ней, например за <code>example.com</code>.</li>
+      <li class="d"><b>example</b> — вместе с <code>.com</code> даёт зону владельца <code>example.com</code>. Здесь лежат его записи: адрес сайта, почтовый сервер и остальное.</li>
+      <li class="h"><b>www</b> — просто имя внутри зоны <code>example.com</code>, не отдельная зона. Его владелец создаёт сам, ни у кого не спрашивая.</li>
+    </ul>
+    <p>Одна картинка, чтобы держать DNS в голове: <b>цепочка справочных</b>. Ни одна справочная не знает всех номеров, но каждая знает, к кому отправить с вопросом дальше. Корень отправляет к зоне <code>.com</code>, та — к владельцу <code>example.com</code>, а владелец знает ответ.</p>
+    <div class="note"><b>Где сравнение неверно</b><span>Справочная отвечает свежими данными. В DNS ответ часто берут из кэша, и он может быть устаревшим до конца своего TTL. И обходит цепочку не человек, а резолвер: вы задаёте вопрос один раз.</span></div>
+
+    <h3>Все участники</h3>
+    <ul class="parts">
+      <li data-part="stub"><b>Ваше устройство (клиент-резолвер)</b><span>Небольшая часть операционной системы телефона или компьютера. Сама адрес не ищет: передаёт вопрос резолверу и ненадолго запоминает ответы.</span></li>
+      <li data-part="resolver"><b>Рекурсивный резолвер</b><span>Сервер провайдера или публичный (например, <code>1.1.1.1</code> или <code>8.8.8.8</code>). Обходит цепочку зон за вас и отдаёт готовый адрес. «Рекурсивный» значит, что он доводит поиск до конца сам.</span></li>
+      <li data-part="cache"><b>Кэш и время жизни (TTL)</b><span>Память резолвера (и вашего устройства) на ответы. Каждый ответ хранится не дольше своего TTL, затем его спрашивают заново.</span></li>
+      <li data-part="root" class="z-root"><b>Корневые серверы</b><span>Знают серверы всех зон верхнего уровня. У них 13 имён, от <code>a.root-servers.net</code> до <code>m.root-servers.net</code>; их ведут 12 независимых организаций, и у каждого имени много копий по всему миру.</span></li>
+      <li data-part="tld" class="z-tld"><b>Серверы зон верхнего уровня</b><span>Например, серверы <code>.com</code> или <code>.ru</code>. Знают, какие серверы назначил владелец каждого имени в их зоне.</span></li>
+      <li data-part="auth" class="z-dom"><b>Авторитетный сервер владельца</b><span>Хранит записи зоны владельца, например <code>example.com</code>, и отвечает за них окончательно. «Авторитетный» значит, что его ответ — оригинал, а не копия из кэша.</span></li>
+      <li data-part="records"><b>Записи</b><span>Строки вида «имя — тип — значение — TTL». Тип говорит, что хранит запись (таблица ниже).</span></li>
+      <li data-part="registrar"><b>Регистратор и реестр</b><span>Регистратор — компания, у которой покупают имя. Реестр — организация, которая ведёт зону верхнего уровня. Через них владелец сообщает, какие серверы отвечают за его имя.</span></li>
+      <li data-part="security" data-scope="out" class="out"><b>Защита ответов и шифрование запросов</b><span>DNSSEC (подпись ответов, чтобы их нельзя было подделать) и шифрование вопросов (DoH и DoT — DNS через HTTPS и через TLS) — за рамками этой страницы.</span></li>
+    </ul>
+
+    <h3>Типы записей</h3>
+    <div class="grid-t" data-shows="records"><table>
+      <thead><tr><th>Тип</th><th>Что хранит</th><th>Пример</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td data-l="Что хранит">Адрес IPv4 — привычный номер из четырёх чисел.</td><td data-l="Пример"><code>www.example.com → 203.0.113.10</code></td></tr>
+        <tr><td>AAAA</td><td data-l="Что хранит">Адрес IPv6 — номер нового, более длинного вида.</td><td data-l="Пример"><code>www.example.com → 2001:db8::10</code></td></tr>
+        <tr><td>CNAME</td><td data-l="Что хранит">Другое имя: «за ответом иди туда». Псевдоним.</td><td data-l="Пример"><code>shop.example.com → www.example.com</code></td></tr>
+        <tr><td>MX</td><td data-l="Что хранит">Почтовый сервер имени и его приоритет (меньше число — раньше пробуют).</td><td data-l="Пример"><code>example.com → 10 mail.example.com</code></td></tr>
+        <tr><td>TXT</td><td data-l="Что хранит">Свободный текст: подтверждение, что имя ваше, правила для почты.</td><td data-l="Пример"><code>example.com → "v=spf1 -all"</code></td></tr>
+        <tr><td>NS</td><td data-l="Что хранит">Какие серверы авторитетны для зоны. На этих записях держится вся цепочка.</td><td data-l="Пример"><code>example.com → ns1.example.net</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>Записи A, AAAA, CNAME, MX и TXT ведёт владелец на своём авторитетном сервере. Записи NS для <code>example.com</code> лежат ещё и в зоне <code>.com</code>: именно по ним сервер <code>.com</code> отправляет резолвер дальше.</p>
+
+    <h3>Как имя попадает в цепочку</h3>
+    <ol class="plain" data-shows="registrar auth">
+      <li>Владелец покупает имя <code>example.com</code> у регистратора и указывает свои авторитетные серверы, например <code>ns1.example.net</code>. Серверы могут называться как угодно и лежать в другой зоне; часто это серверы хостинга.</li>
+      <li>Регистратор передаёт это реестру зоны <code>.com</code>. Реестр добавляет в зону записи NS: «за <code>example.com</code> отвечает <code>ns1.example.net</code>».</li>
+      <li>С этого момента сервер <code>.com</code> отправляет к серверу владельца всех, кто спрашивает это имя. Записи внутри зоны владелец меняет у себя сам, без регистратора и реестра.</li>
+    </ol>
+  </section>
+
+  <section id="case" data-rung="case">
+    <div class="sec-head"><p class="ve-label caps">Один случай</p><h2>Как резолвер находит адрес, когда кэш пуст</h2></div>
+    <p class="one-case">Это один случай, а не суть DNS: поиск имени, которого нет в кэше. Он выбран потому, что в нём работают почти все участники и видно делегирование. В жизни большинство вопросов заканчивается раньше — ответом из кэша, как на шаге 6.</p>
+    <figure class="ve-steps" id="fig-steps" data-shows="stub resolver cache root tld auth">
+      <div class="frame"><svg class="ve-svg" viewBox="0 0 380 470" style="--ve-min: 0px" aria-label="Телефон спрашивает резолвер; резолвер по очереди спрашивает корневой сервер, сервер .com и сервер example.com, кладёт ответ в кэш и отвечает телефону.">
+        <path class="ve-e" data-s="0 1 5 6" d="M87 84V236"/>
+        <path class="ve-e" data-s="0 2" d="M165 262H190V122H213"/>
+        <path class="ve-e" data-s="0 3" d="M165 280H213"/>
+        <path class="ve-e" data-s="0 4" d="M165 298H190V408H213"/>
+        <path class="ve-e" data-s="0 5 6" d="M87 318V356"/>
+        <circle class="ve-tok" data-s="1" r="6" style="offset-path: path('M87 84V236')"/>
+        <circle class="ve-tok" data-s="2" r="6" style="offset-path: path('M165 262H190V122H215H190V262H165'); --dur: 1800ms"/>
+        <circle class="ve-tok" data-s="3" r="6" style="offset-path: path('M165 280H215H165'); --dur: 1400ms"/>
+        <circle class="ve-tok" data-s="4" r="6" style="offset-path: path('M165 298H190V408H215H190V298H165'); --dur: 1800ms"/>
+        <circle class="ve-tok" data-s="5" r="6" style="offset-path: path('M87 318V360V84'); --dur: 1600ms"/>
+        <circle class="ve-tok" data-s="6" r="6" style="offset-path: path('M87 84V236V84'); --dur: 1400ms"/>
+        <g class="ve-n" data-s="0 1 5 6"><rect class="sh" x="10" y="20" width="155" height="64" rx="8"/><text x="87" y="47">Ваш телефон</text><text class="sub" x="87" y="68">спрашивает имя</text></g>
+        <g class="ve-n is-key" data-s="0 1 2 3 4 5 6"><rect class="sh" x="10" y="246" width="155" height="68" rx="8"/><text x="87" y="274">Резолвер</text><text class="sub" x="87" y="296">провайдера</text></g>
+        <g class="ve-n" data-s="0 5 6"><rect class="sh" x="10" y="360" width="155" height="76" rx="8"/><text x="87" y="388">Кэш</text><g class="ve-vals"><text class="sub" data-s="0" x="87" y="414">пусто</text><text class="sub" data-s="5" x="87" y="414">203.0.113.10</text></g></g>
+        <g class="ve-n zr" data-s="0 2"><rect class="sh" x="215" y="90" width="155" height="64" rx="8"/><text x="292" y="117">Корневой</text><text class="sub" x="292" y="138">сервер</text></g>
+        <g class="ve-n zt" data-s="0 3"><rect class="sh" x="215" y="248" width="155" height="64" rx="8"/><text x="292" y="275">Сервер .com</text><text class="sub" x="292" y="296">верхний уровень</text></g>
+        <g class="ve-n zd" data-s="0 4"><rect class="sh" x="215" y="376" width="155" height="64" rx="8"/><text x="292" y="403">Сервер</text><text class="sub" x="292" y="424">example.com</text></g>
+      </svg></div>
+      <div class="ve-player">
+        <ol class="ve-cap">
+          <li data-n="Шаг 1 из 6">Вы открываете <code>www.example.com</code>. Телефон адреса не знает и спрашивает резолвер провайдера (компании, через которую вы выходите в интернет). Кэш резолвера пуст: это имя у него ещё не спрашивали.</li>
+          <li data-n="Шаг 2 из 6">Резолвер спрашивает корневой сервер. Тот адреса не знает, но знает серверы зоны <code>.com</code> и называет их. Такой ответ «спроси вот их» называется отсылкой.</li>
+          <li data-n="Шаг 3 из 6">Резолвер спрашивает сервер <code>.com</code>. Он тоже не знает адреса, но по записям NS знает серверы владельца <code>example.com</code> и называет их.</li>
+          <li data-n="Шаг 4 из 6">Резолвер спрашивает авторитетный сервер <code>example.com</code>. Это оригинал записей, и ответ окончательный: запись A, адрес <code>203.0.113.10</code>, TTL 3600 секунд (час).</li>
+          <li data-n="Шаг 5 из 6">Резолвер кладёт ответ в кэш на 3600 секунд и отдаёт адрес телефону. Дальше телефон соединяется с сервером сайта по адресу; DNS в этом соединении уже не участвует.</li>
+          <li data-n="Шаг 6 из 6">Через 10 минут то же имя спрашивает другой человек. Резолвер отвечает сразу из кэша, без шагов 2–4. Так завершается большинство вопросов.</li>
+        </ol>
+        <button data-go="-1" aria-label="Предыдущий шаг">←</button><button data-play data-pause="Пауза">Пуск</button><input type="range" aria-label="Шаг"><button data-go="1" aria-label="Следующий шаг">→</button>
+      </div>
+      <figcaption><span class="fig-n"></span>Один случай: поиск имени при пустом кэше. Цвет рамки — уровень зоны, как в разборе имени выше. Схема идёт сама и повторяется по кругу; кнопка ставит на паузу, стрелки листают шаги.</figcaption>
+    </figure>
+    <p>Этот случай показывает в действии две выгоды из раздела «Что даёт». Делегирование: никто в цепочке не знает адреса, кроме владельца, и всё же ответ найден за три вопроса. Кэш: на повторный вопрос резолвер отвечает сам, без шагов 2–4.</p>
+    <details class="predict"><summary>Через 10 минут кто-то спрашивает <code>mail.example.com</code>. Сколько серверов спросит резолвер?</summary><p>Один — сервер <code>example.com</code>. Отсылки с шагов 2 и 3 (кто отвечает за <code>.com</code> и за <code>example.com</code>) тоже лежат в кэше со своим TTL. Резолвер сразу идёт к серверу владельца: самого имени <code>mail</code> в кэше нет, но путь к нему уже известен.</p></details>
+  </section>
+
+  <section id="remember">
+    <div class="sec-head"><p class="ve-label caps">Что запомнить</p><h2>Три мысли о DNS</h2></div>
+    <ol class="plain remember">
+      <li>DNS существует, чтобы имя оставалось прежним, когда адрес меняется. Адрес — это одна запись у владельца имени.</li>
+      <li>Общего списка нет: корень знает зоны верхнего уровня, они знают владельцев, владельцы знают свои записи. Резолвер обходит эту цепочку за вас.</li>
+      <li>Ответы живут в кэше столько, сколько назначил владелец (TTL). Это делает DNS быстрым и задерживает изменения.</li>
+    </ol>
+    <p>Первая и третья мысли верны для любой службы имён. Особенность DNS во второй: у него нет единого хозяина. Ответственность за имена разделена между миллионами владельцев, и ни один не знает всего.</p>
+    <h3>Что не вошло</h3>
+    <ul class="plain">
+      <li>Защита ответов (DNSSEC) и шифрование запросов (DoH, DoT).</li>
+      <li>Запоминание отказов: ответ «такого имени нет» тоже хранится в кэше.</li>
+      <li>Как устроены копии корневых серверов по миру и как резолвер выбирает, какой сервер спросить.</li>
+      <li>Обратный поиск — имя по адресу.</li>
+    </ul>
+  </section>
+
+  <section class="sources" id="sources" aria-label="Источники">
+    <p class="ve-label caps">Источники</p>
+    <h2>Откуда взяты факты</h2>
+    <ul>
+      <li><a href="https://www.rfc-editor.org/rfc/rfc1034.txt">RFC 1034</a>, «Domain Concepts and Facilities» (1987): история с файлом HOSTS.TXT, зоны, делегирование, резолверы, кэш и TTL.</li>
+      <li><a href="https://www.rfc-editor.org/rfc/rfc1035.txt">RFC 1035</a>, «Domain Implementation and Specification» (1987): типы записей A, CNAME, MX, TXT, NS и поле TTL.</li>
+      <li><a href="https://www.rfc-editor.org/rfc/rfc882.txt">RFC 882</a> (ноябрь 1983): первое описание DNS и почему таблица HOSTS.TXT перестала справляться.</li>
+      <li><a href="https://www.rfc-editor.org/rfc/rfc3596.txt">RFC 3596</a>: запись AAAA для адресов IPv6.</li>
+      <li><a href="https://www.rfc-editor.org/rfc/rfc7208.txt">RFC 7208</a> (SPF): смысл TXT-записи <code>v=spf1 -all</code> — «с этого имени почту не отправляет ни один сервер».</li>
+      <li><a href="https://root-servers.org/">root-servers.org</a> и <a href="https://www.iana.org/domains/root/servers">IANA, список корневых серверов</a>: 13 имён и 12 организаций, которые их ведут.</li>
+      <li>Адреса и имена в примерах взяты из диапазонов для документации: <a href="https://www.rfc-editor.org/rfc/rfc5737.txt">RFC 5737</a> (198.51.100.0/24, 203.0.113.0/24), <a href="https://www.rfc-editor.org/rfc/rfc3849.txt">RFC 3849</a> (2001:db8::/32), <a href="https://www.rfc-editor.org/rfc/rfc2606.txt">RFC 2606</a> (example.com).</li>
+    </ul>
+    <h3>Что упрощено или не проверено</h3>
+    <ul>
+      <li>Демо условное: минуты, моменты обновления кэша и три человека придуманы для наглядности. Настоящие резолверы могут хранить ответ меньше TTL, обновлять его заранее или ограничивать слишком длинный TTL.</li>
+      <li>В демо резолвер спрашивает заново сразу, как только копия истекла. Настоящий спрашивает, когда копия истекла и кто-то снова открыл сайт; при частых посещениях это почти одно и то же.</li>
+      <li>Кэш есть ещё в браузере и в операционной системе; на странице он упомянут, но в демо не участвует.</li>
+      <li>«Большинство вопросов заканчивается ответом из кэша» — общеизвестное свойство, но конкретной доли я не проверял.</li>
+      <li>Совет «заранее уменьшить TTL перед переездом» — обычная практика администраторов, в стандартах он не записан.</li>
+          </ul>
+  </section>
+</main>
+<script>
+/* Демо «сайт переехал». Одна чистая функция model(ttl, t) кормит полосы, подписи и итоговую фразу. */
+(function () {
+  var MOVE = 30, END = 180, OLD = '198.51.100.7', NEW = '203.0.113.10';
+  var USERS = [
+    { id: 'anya', num: true },
+    { id: 'boris', off: 0 },
+    { id: 'vera', off: 20 }
+  ];
+  var TTL_WORD = { 5: '5 минут', 60: '1 час', 1440: 'сутки' };
+  function el(id) { return document.getElementById(id); }
+  function pct(x) { return (x / END * 100).toFixed(3) + '%'; }
+
+  function model(ttl, t) {
+    return USERS.map(function (u) {
+      if (u.num) {
+        return { id: u.id, addr: OLD, opens: t < MOVE, segs: [[0, MOVE, 'ok'], [MOVE, END, 'bad']], why: t < MOVE ? 'старый сервер ещё работает' : 'этот сервер выключен, а номер сам не меняется' };
+      }
+      var last = u.off + Math.floor((t - u.off) / ttl) * ttl;
+      var sw = u.off + Math.ceil((MOVE - u.off) / ttl) * ttl;
+      var fresh = last >= MOVE;
+      var addr = fresh ? NEW : OLD;
+      var segs = [[0, MOVE, 'ok'], [MOVE, Math.min(sw, END), 'bad'], [Math.min(sw, END), END, 'ok']].filter(function (s) { return s[1] > s[0]; });
+      var why;
+      if (t < MOVE) why = 'переезда ещё не было';
+      else if (fresh) why = 'резолвер спросил заново на минуте ' + last;
+      else why = 'резолвер держит старую копию до минуты ' + sw + (sw > END ? ' (за краем шкалы)' : '');
+      return { id: u.id, addr: addr, opens: t < MOVE || fresh, segs: segs, why: why };
+    });
+  }
+
+  var ttl = 60, t = 70;
+  function draw() {
+    var res = model(ttl, t);
+    res.forEach(function (r) {
+      var bar = document.querySelector('[data-bar="' + r.id + '"]');
+      bar.innerHTML = r.segs.map(function (s) { return '<i class="' + s[2] + '" style="width:' + pct(s[1] - s[0]) + '"></i>'; }).join('') + '<span class="now" style="left:' + pct(t) + '"></span>';
+      el('s-' + r.id).innerHTML = '<b>' + r.addr + '</b> · <span class="' + (r.opens ? 'y">открывается' : 'n">не открывается') + '</span>: ' + r.why;
+    });
+    el('m-tlabel').textContent = 'минута ' + t;
+    el('m-time').value = t;
+    el('m-rec').innerHTML = 'Запись у владельца: <b>www.example.com A ' + (t < MOVE ? OLD : NEW) + '</b> · TTL <b>' + TTL_WORD[ttl] + '</b>' + (t < MOVE ? ' · на минуте 30 станет ' + NEW : ' · до переезда было ' + OLD);
+    var btns = el('m-ttl').children;
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', String(Number(btns[i].getAttribute('data-v')) === ttl));
+    var b = res[1], v = res[2];
+    var say;
+    if (t < MOVE) say = 'Минута ' + t + ': переезда ещё не было, у всех старый адрес, и он работает.';
+    else if (b.opens && v.opens) say = 'Минута ' + t + ', TTL ' + TTL_WORD[ttl] + ': Борис и Вера уже на новом сервере. Аня, хранящая номер, не попадёт никогда.';
+    else if (b.opens) say = 'Минута ' + t + ', TTL ' + TTL_WORD[ttl] + ': Борис уже на новом сервере, Вера ещё на старом, Аня не попадёт никогда.';
+    else say = 'Минута ' + t + ', TTL ' + TTL_WORD[ttl] + ': ни Борис, ни Вера ещё не получили новый адрес — их резолверы держат копии. Аня не попадёт никогда.';
+    el('m-say').textContent = say;
+  }
+
+  var tour = null, order = [60, 5, 1440], k = 0, hold = 0;
+  function lit(v) { var b = el('m-ttl').children; for (var i = 0; i < b.length; i++) b[i].className = Number(b[i].getAttribute('data-v')) === v ? 'lit' : ''; }
+  function tick() {
+    if (t < END) { t += 5; draw(); return; }
+    if (hold++ < 6) return;
+    hold = 0; k = (k + 1) % order.length; ttl = order[k]; t = 0; lit(ttl); draw();
+  }
+  function pause() { if (!tour) return; clearInterval(tour); tour = null; lit(null); el('m-play').textContent = 'Пуск'; }
+  function play() { if (tour) return; k = Math.max(0, order.indexOf(ttl)); hold = 0; lit(ttl); el('m-play').textContent = 'Пауза'; tour = setInterval(tick, 260); }
+  function startTour() { ttl = order[0]; t = 0; draw(); el('m-auto').hidden = false; el('m-play').hidden = false; play(); }
+  var tb = el('m-ttl').children;
+  for (var i = 0; i < tb.length; i++) tb[i].onclick = function () { pause(); ttl = Number(this.getAttribute('data-v')); draw(); };
+  el('m-time').oninput = function () { pause(); t = Number(this.value); draw(); };
+  el('m-play').onclick = function () { if (tour) pause(); else play(); };
+  startTour();
+})();
+</script>
+</body>
+</html>
