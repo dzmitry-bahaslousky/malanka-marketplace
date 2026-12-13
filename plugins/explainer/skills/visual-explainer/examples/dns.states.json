@@ -1,0 +1,8 @@
+[
+ {"name":"move-ttl5-min35","clip":"#demo-move","do":[{"click":"#m-ttl [data-v='5']"},{"range":["#m-time",35]},{"wait":300}]},
+ {"name":"move-ttl1h-min70","clip":"#demo-move","do":[{"click":"#m-ttl [data-v='60']"},{"range":["#m-time",70]},{"wait":300}]},
+ {"name":"move-ttl1d-min180","clip":"#demo-move","do":[{"click":"#m-ttl [data-v='1440']"},{"range":["#m-time",180]},{"wait":300}]},
+ {"name":"move-before","clip":"#demo-move","do":[{"range":["#m-time",15]},{"wait":300}]},
+ {"name":"steps-3","clip":"#fig-steps","do":[{"step":[0,2]},{"wait":1200}]},
+ {"name":"steps-6","clip":"#fig-steps","do":[{"step":[0,5]},{"wait":1200}]}
+]

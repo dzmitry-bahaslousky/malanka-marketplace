@@ -1,0 +1,259 @@
+# Changes to the visual-explainer kit (snapshot 916b212), regenerated 13.12.2026.
+# Patches 1-4: see reference/what-came-from-where.md. Patch 5: look.mjs starts the browser through scripts/lib.mjs.
+--- upstream/kit/look.mjs
++++ kit/look.mjs
+@@ -2,7 +2,7 @@
+ // script errors, sideways scrolling, labels under 12 px, text that overlaps or runs out of its drawing, headings that sit on what
+ // follows, every stepper step, and a contact sheet of the first screen, the figures, and the steps. playwright-core is an optional peer.
+ import { createRequire } from "node:module";
+-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
++import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+ import { basename, dirname, join, resolve } from "node:path";
+ import { fileURLToPath, pathToFileURL } from "node:url";
+ 
+@@ -18,25 +18,15 @@
+   d.open = true;
+ }).length;
+ 
++// explainer patch 5: one launcher for every script (scripts/lib.mjs): system Chrome, Playwright's cached
++// headless shell, EXPLAINER_CHROME / EXPLAINER_LIBS / EXPLAINER_NODE_MODULES; --no-sandbox for containers.
+ async function launch() {
+-  let chromium;
++  const lib = await import("../scripts/lib.mjs");
++  if (!(await lib.loadPlaywright())) return { skipped: lib.SETUP_HINT };
+   try {
+-    ({ chromium } = await import("playwright-core"));
++    return { browser: await lib.launch() };
+   } catch (e) {
+-    if (e.code !== "ERR_MODULE_NOT_FOUND") throw e;
+-    // import() never looks in global installs, so it goes beside the plugin
+-    const plugin = dirname(dirname(fileURLToPath(import.meta.url)));
+-    return { skipped: `playwright-core is not installed. Run: npm install --no-save --prefix "${plugin}" playwright-core (in a repository checkout, npm install is enough)` };
+-  }
+-  try {
+-    return { browser: await chromium.launch() };
+-  } catch (e) {
+-    try {
+-      return { browser: await chromium.launch({ channel: "chrome" }) };
+-    } catch {
+-      const { version } = createRequire(import.meta.url)("playwright-core/package.json");
+-      return { skipped: `no browser started (${e.message.split("\n")[0]}). Install Google Chrome, or run: npx playwright-core@${version} install chromium-headless-shell` };
+-    }
++    return { skipped: `no browser started (${e.message.split("\n")[0]}). Install Google Chrome, or run: npx playwright install chromium-headless-shell, or set EXPLAINER_CHROME` };
+   }
+ }
+ 
+--- upstream/kit/render.mjs
++++ kit/render.mjs
+@@ -13,7 +13,8 @@
+ import { expandAsk } from "./ask.mjs";
+ import { TAGS } from "./tags.mjs";
+ import { PeleError, render as drawMermaid } from "./vendor/pele.mjs";
+-import { hasPlan, renderPlan, renderPlanForHost } from "../plan/render.mjs";
++// explainer-lab patch 1: plan pages are not part of this tool, so plan/render.mjs is not copied.
++const hasPlan = () => false, renderPlan = () => { throw new Error("plan pages are not supported in explainer-lab"); }, renderPlanForHost = () => null;
+ 
+ const here = dirname(fileURLToPath(import.meta.url));
+ // tags whose closing tag HTML lets you leave out
+@@ -171,7 +172,8 @@
+ 
+   // a page with <ve-ask> also gets its styles and its part of the reply; a page with Mermaid gets the diagram colors
+   const css = ["kit.css", ...(asks.length ? ["ask.css"] : []), ...(mermaids.length ? ["mermaid.css"] : [])].map((f) => readFileSync(join(here, f), "utf8")).join("");
+-  const js = ["reply.js", ...(asks.length ? ["ask.js"] : []), "kit.js"].map((f) => readFileSync(join(here, f), "utf8")).join("\n").replace(/<\/script/gi, "<\\/script");
++  // explainer-lab patch 2: the reader-reply layer (English UI) is opt-in: EXPLAINER_REPLY=1
++  const js = [...(process.env.EXPLAINER_REPLY === "1" ? ["reply.js"] : []), ...(asks.length ? ["ask.js"] : []), "kit.js"].map((f) => readFileSync(join(here, f), "utf8")).join("\n").replace(/<\/script/gi, "<\\/script");
+   const script = `<script data-ve-kit${sendBack ? " data-send-back" : ""}>\n${js}</script>`;
+   // without a charset, Firefox and Safari garble · and — (prepareRenderedHtml adds the viewport)
+   const charset = find(doc, (n) => n.name === "meta" && ("charset" in n.attrs || /^content-type$/i.test(n.attrs["http-equiv"] ?? ""))).length ? "" : '<meta charset="utf-8">\n';
+--- upstream/kit/kit.js
++++ kit/kit.js
+@@ -24,28 +24,37 @@
+   const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+   const n = caps.length; let i = 0, timer = null;
+   if (range) range.max = n - 1;
++  // explainer-lab patch 5: the stepped look (dimmed future parts, one caption) applies only once this script runs.
++  // Without the script the figure stays in its final state with every caption listed (kit.css: .ve-steps:not(.is-live)).
++  root.classList.add('is-live');
++  const vals = [...root.querySelectorAll('.ve-vals')];
+   const show = (k) => {
+     i = Math.max(0, Math.min(n - 1, k));
+     root.classList.remove('is-still');
+     // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+     for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+     caps.forEach((c, j) => c.hidden = j !== i);
++    // the value shown in a .ve-vals group is its last text that is on (was a :has() rule; this works in every browser)
++    for (const g of vals) { const on = [...g.querySelectorAll('text.on')]; for (const t of g.querySelectorAll('text')) t.classList.toggle('cur', t === on[on.length - 1]); }
+     root.classList.toggle('is-full', i === n - 1);
+     root.dispatchEvent(new Event('ve:step'));
+     if (range) range.value = i;
+   };
+-  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
++  // explainer-lab patch 4: the Play / Pause words come from the page (its own language): the button's text and data-pause
++  const playWord = play?.textContent || 'Play', pauseWord = play?.dataset.pause || 'Pause';
++  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = playWord; };
+   root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+   range?.addEventListener('input', () => { stop(); show(+range.value); });
+-  play?.addEventListener('click', () => {
+-    if (timer) return stop();
+-    if (i === n - 1) show(0);
+-    play.textContent = 'Pause';
+-    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+-  });
+-  show(n - 1); // open on the full picture; Play replays from step 1
+-  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+-  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
++  // explainer-lab patch 6: the figure plays by itself from the moment the page opens and loops for ever. No click, hover or
++  // scroll starts it. The button only pauses and resumes; stepping by hand (arrows, slider) pauses it.
++  const run = () => {
++    if (play) play.textContent = pauseWord;
++    timer = setInterval(() => show(i < n - 1 ? i + 1 : 0), +(root.dataset.every || 3500));
++  };
++  play?.addEventListener('click', () => (timer ? stop() : run()));
++  show(0);
++  if (n > 1) run();
++  addEventListener('beforeprint', () => { stop(); show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+ }
+ 
+ // Section nav: the link of the section that has reached the line 20% down the screen gets aria-current, and .pos counts it. A .sub
+@@ -58,7 +67,9 @@
+     if (!t) throw new Error(`the section nav links to ${a.hash}, but no element has that id`);
+     return t;
+   });
+-  const section = links.map((a, j) => (a.classList.contains('sub') ? links.findLastIndex((b, k) => k < j && !b.classList.contains('sub')) : j));
++  // explainer-lab patch 7: no Array.findLastIndex (Safari before 15.4 lacks it and the throw would stop this whole script)
++  const lastIndex = (list, test) => { for (let k = list.length - 1; k >= 0; k--) if (test(list[k], k)) return k; return -1; };
++  const section = links.map((a, j) => (a.classList.contains('sub') ? lastIndex(links, (b, k) => k < j && !b.classList.contains('sub')) : j));
+   if (section.includes(-1)) throw new Error('the section nav starts with a .sub link; put its section first');
+   const tops = links.filter((a, j) => section[j] === j);
+   // the URL is written only after the reader scrolls: written on load, it would replace the #hash the browser is about to scroll to
+@@ -67,9 +78,9 @@
+     queued = false;
+     // a heading with no box (display: none) reports a zero rectangle, which would read as reached
+     const line = innerHeight * 0.2, reached = targets.map((t) => t.getClientRects().length > 0 && t.getBoundingClientRect().top <= line);
+-    const i = reached.findLastIndex((r, j) => r && section[j] === j);
++    const i = lastIndex(reached, (r, j) => r && section[j] === j);
+     if (i < 0) return;
+-    const sub = reached.findLastIndex((r, j) => r && j !== i && section[j] === i);
++    const sub = lastIndex(reached, (r, j) => r && j !== i && section[j] === i);
+     const cur = sub >= 0 ? sub : i;
+     if (cur === shown) return; // Safari limits replaceState calls, so only a change writes
+     shown = cur;
+@@ -80,14 +91,14 @@
+   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+   addEventListener('scroll', () => { write = true; queue(); }, { passive: true });
+   addEventListener('resize', queue); // the line moves with the window's height
+-  new ResizeObserver(queue).observe(document.body); // headings move when the layout or the content changes size
++  if (window.ResizeObserver) new ResizeObserver(queue).observe(document.body); // headings move when the layout or the content changes size
+   mark();
+ }
+ 
+ if (!still) {
+   // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+   // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+-  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
++  for (const svg of [...document.querySelectorAll('svg')].filter((el) => el.querySelector('[data-flow]'))) { // patch 7: no :has() in a selector
+     const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+     const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+     let dots = [], visible = false, running = false;
+@@ -111,28 +122,20 @@
+     };
+     const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+     steps?.addEventListener('ve:step', start);
+-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
++    visible = true; start(); // explainer-lab patch 8: runs from load, not when scrolled into view
+   }
+ 
+-  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+-  // Without JS, in print, or under reduced motion, everything shows its final state.
+-  document.documentElement.classList.add('js-motion');
+-  const io = new IntersectionObserver((entries) => {
+-    for (const e of entries) {
+-      if (!e.isIntersecting) continue;
+-      io.unobserve(e.target); e.target.classList.add('in');
+-      for (const el of e.target.querySelectorAll('[data-count]')) {
+-        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+-        const step = (t) => {
+-          const k = Math.min(1, (t - t0) / 900);
+-          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+-          if (k < 1) requestAnimationFrame(step);
+-        };
+-        requestAnimationFrame(step);
+-      }
+-    }
+-  }, { rootMargin: '0px 0px -10% 0px' });
+-  for (const el of document.querySelectorAll('main > *')) io.observe(el);
++  // explainer-lab patch 8: no entrance animation. Blocks used to stay invisible until scrolled into view (an
++  // IntersectionObserver added .in); content is now always visible. Numbers still count up, once, at load.
++  for (const el of document.querySelectorAll('[data-count]')) {
++    const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
++    const step = (t) => {
++      const k = Math.min(1, (t - t0) / 900);
++      el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
++      if (k < 1) requestAnimationFrame(step);
++    };
++    requestAnimationFrame(step);
++  }
+ }
+ 
+ // reader replies (kit/reply.js, inlined before this); a page opened raw has none
+--- upstream/kit/kit.css
++++ kit/kit.css
+@@ -238,10 +238,10 @@
+ /* stepper / scene player */
+ /* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+ .ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+-.ve-steps [data-s]:not(.on) { opacity: .15; }
+-.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+-.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+-.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
++.ve-steps.is-live [data-s]:not(.on) { opacity: .15; }
++.ve-steps.is-live g[data-s]:not(.on) text, .ve-steps.is-live text[data-s]:not(.on) { opacity: 0; }
++.ve-steps.is-live path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
++.ve-steps.is-live path[pathLength][data-s].on { stroke-dashoffset: 0; }
+ .ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+ /* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+ .ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+@@ -250,13 +250,19 @@
+ @keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+ /* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+ .ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+-.ve-steps .ve-at:not(.now) { opacity: 0; }
++.ve-steps.is-live .ve-at:not(.now) { opacity: 0; }
+ .ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+ /* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+ /* zero-specificity parent, so a value inside a node, a dimension, or a stack keeps that part's own fill and font */
+ :where(.ve-vals) text { fill: var(--text-dim); } :where(.ve-vals) .sub { font: 500 14px var(--font-mono); }
+ .ve-steps .ve-vals text { transition: none; }
+-.ve-vals text.on:has(~ text.on) { opacity: 0; }
++.ve-steps.is-live .ve-vals text:not(.cur) { opacity: 0; }
++/* explainer-lab patch 5: without the script (.is-live absent) the figure is the finished picture: every part visible, the last
++   value of each .ve-vals group, every caption listed in order, and no controls that would do nothing. */
++.ve-steps:not(.is-live) .ve-vals text:not(:last-child) { display: none; }
++.ve-steps:not(.is-live) .ve-player button, .ve-steps:not(.is-live) .ve-player input { display: none; }
++.ve-steps:not(.is-live) .ve-cap li { display: block; margin-bottom: var(--s-2); }
++@supports not (offset-path: path('M0 0')) { .ve-tok { display: none; } }
+ .ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+ .ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+ .ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+@@ -313,10 +319,8 @@
+ /* sources stay visible: readers check them without hunting for a toggle */
+ .sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+ 
+-/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+-.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+-.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+-.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
++/* explainer-lab patch 8: the entrance animation is removed; nothing waits for scrolling to become visible */
++.ve-bars rect { transform: none; }
+ @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+ 
+ @media print {
+@@ -333,7 +337,7 @@
+   .js-motion main > * { opacity: 1 !important; transform: none !important; }
+   .js-motion .ve-bars rect { transform: none !important; }
+   .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+-  .ve-steps .ve-at:not(.now) { opacity: 0; }
++  .ve-steps.is-live .ve-at:not(.now) { opacity: 0; }
+   .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+   .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+ }

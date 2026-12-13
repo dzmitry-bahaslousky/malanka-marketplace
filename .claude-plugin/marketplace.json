@@ -73,6 +73,17 @@
       "category": "productivity"
     },
     {
+      "name": "explainer",
+      "source": "./plugins/explainer",
+      "description": "One visual-explainer skill, run only by command: explains any thing or a task analysis essence first, as a chat answer or one offline HTML page with self-playing step-by-step diagrams and demos (phone and Safari)",
+      "version": "0.1.0",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "visualization"
+    },
+    {
       "name": "database-core",
       "source": "./plugins/database-core",
       "description": "Database basics — a read-only SQL reviewer agent, general relational principles, and a db-setup skill that finds which database a project uses and offers the matching database plugin",
