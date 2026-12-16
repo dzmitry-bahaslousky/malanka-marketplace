@@ -18,12 +18,22 @@ node --test "plugins/*/test/*.test.js"
 
 ## Adding or changing a plugin
 
-1. Create `plugins/<name>/.claude-plugin/plugin.json` with `name` and `version`.
+1. Create `plugins/<name>/.claude-plugin/plugin.json` with `name` and `version` `0.1.0`. Pick a name that no folder in `plugins/` or entry in `marketplace.json` uses yet. A plugin keeps `0.1.0` until its first release.
 2. Add skills (`skills/<skill>/SKILL.md`), agents (`agents/*.md`), commands (`commands/*.md`), hooks (`hooks/hooks.json`) or MCP servers (`.mcp.json`) as needed.
-3. Add an entry to `.claude-plugin/marketplace.json` with `"source": "./plugins/<name>"`.
+3. Add an entry to `.claude-plugin/marketplace.json` with `"source": "./plugins/<name>"`. Later, edit `marketplace.json` only when that entry changes.
 4. Add a row with `/plugin install <name>@malanka-marketplace` to the plugin table in `README.md`.
-5. Bump `version` in `plugin.json` on every change to an existing plugin.
+5. Bump `version` in `plugin.json` when files that ship behaviour change: `SKILL.md`, hooks, scripts, agents, commands, the manifest. Docs-only changes (README, design notes) keep the current version.
 6. Run the validator.
+
+Read a plugin's current behaviour from its own README and code. Old design notes are history.
+
+## Branches, pull requests, merging
+
+- Bring every change to `main` through a pull request. Push normally and keep history as it is.
+- Assign each pull request to @dzmitry-bahaslousky.
+- Write the commit message in the style of `git log`: what changed, then the plugin and new version in brackets.
+- Merge only when all checks are green, including "Validate marketplace". When a check fails, stop and report it with a log excerpt.
+- Merge with a merge commit, as in earlier pull requests, then delete the remote branch.
 
 ## Plugin manifest rules
 
@@ -32,7 +42,7 @@ Claude Code often fails quietly on these: a plugin is skipped, a skill never loa
 | Rule | Why | Enforced by |
 |---|---|---|
 | Every plugin has `plugin.json` with a semver `version` | Installed plugins are cached by version. Without one, the cache keys on the repo's commit hash, so every commit to the repo looks like a new release of that plugin | validator |
-| Bump `version` whenever a plugin changes | Updates are tracked by version; a change without a bump may never reach installed users | nobody: check it in review |
+| Bump `version` whenever a plugin's behaviour changes | Updates are tracked by version; a change without a bump may never reach installed users. Docs-only changes don't need to reach users as a release | nobody: check it in review |
 | `plugin.json` `name` matches the marketplace entry | The entry name is what users install; a mismatch breaks install | validator |
 | Don't declare `"hooks": "./hooks/hooks.json"` | That file is loaded automatically; declaring it too causes "Duplicate hooks file detected" | validator |
 | Don't add an `"agents"` field | `agents/` is found by folder name; ECC hit `agents: Invalid input` with it. Learned from ECC, may be outdated | validator |
