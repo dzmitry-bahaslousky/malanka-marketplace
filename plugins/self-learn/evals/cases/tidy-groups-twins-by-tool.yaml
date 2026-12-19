@@ -1,0 +1,18 @@
+name: tidy-groups-twins-by-tool
+about: The weekly tidy-up groups skills of one tool or system (one per error) together and leaves skills without a twin out.
+prompt: group
+skills:
+  - "google-chat-mcp-find-read-reply [ours] (all projects): Find a Google Chat space with the MCP server, read messages and reply"
+  - "google-chat-via-gchat-cli [ours] (all projects): Use the gchat CLI when the Google Chat MCP server is not available"
+  - "google-chat-send-message-no-threads [ours] (all projects): Send a Google Chat message without a thread when the space rejects threaded replies"
+  - "read-google-chat-zip-attachment [ours] (all projects): Download and read a zip attachment from a Google Chat message"
+  - "run-gradle-check-and-fix-violations [ours] (project cbs): Run ./gradlew check and fix Checkstyle and PMD violations"
+  - "run-gradle-integration-tests [ours] (project cbs): Run ./gradlew integrationTest with the test database started"
+  - "push-with-prepush-gradle-check [ours] (project cbs): Push when the pre-push hook runs the Gradle check and fails"
+  - "build-matrix-final-release-tags [ours] (all projects): Tag the final release after the build matrix: tags must be vX.Y.Z-final"
+  - "build-matrix [not ours] (user): Build the release matrix for all modules and publish the artifacts"
+  - "stop-background-server-by-port [ours] (all projects): Stop a background dev server by its listening port"
+expect:
+  same_group: [google-chat-mcp-find-read-reply, google-chat-via-gchat-cli, google-chat-send-message-no-threads, read-google-chat-zip-attachment]
+  not_grouped: [stop-background-server-by-port]
+  groups_min: 2

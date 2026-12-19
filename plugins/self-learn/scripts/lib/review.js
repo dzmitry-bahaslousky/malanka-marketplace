@@ -24,7 +24,11 @@
 //      session. At the second session that broke it, rewriting the text is
 //      not the answer: the text was clear and ignored. An automatic check (a
 //      hook, a test) is offered instead, and waits for the user's answer.
-//   8. progress.json now says: all lines reviewed.
+//   8. Knowledge for a skill that is not ours (written by hand, or from a
+//      plugin) is never written into it, and never into a twin of it: it
+//      becomes a proposal that waits in /self-learn:manage.
+//   9. progress.json now says: all lines reviewed.
+//  10. At most once a week, the tidy-up merges twin skills of ours (tidy.js).
 // When the session is continued and closes again, only the lines after that
 // point are read, so nothing is counted twice.
 
@@ -36,6 +40,9 @@ const transcript = require('./transcript');
 const habits = require('./habits');
 const skills = require('./skills');
 const model = require('./model');
+const reach = require('./reach');
+const tidy = require('./tidy');
+const { emptyPending, addPending } = require('./pending');
 
 const CHUNK_CHARS = 60000;
 const MAX_CHUNKS = 10;
@@ -56,14 +63,13 @@ const FAILS_TO_REMOVE = 2;
 // check offered instead of a rewrite.
 const BREAKS_TO_ENFORCE = 2;
 
-const emptyPending = () => ({ next: 1, items: [] });
-
 // ---- saving what was found ----
 //
-// Habits and skills are saved without a question. Three things wait for the
+// Habits and skills are saved without a question. Four things wait for the
 // user instead, in pending.json: archiving a skill a session showed to be
-// outdated, a habit that says the opposite of a line already saved, and an
-// automatic check for a habit or skill step that was broken twice.
+// outdated, a habit that says the opposite of a line already saved, an
+// automatic check for a habit or skill step that was broken twice, and a
+// proposal to change a skill that self-learn did not write.
 
 function saveHabit(habit, scope, projectKey, memoryDir) {
   if (scope === 'global') {
@@ -83,20 +89,6 @@ function saveSkill(item, now) {
   return skills.create(item.project, item.name, item.description, item.body, now, item.everywhere, item.verified);
 }
 
-function addPending(items) {
-  if (!items.length) return;
-  store.update('pending.json', emptyPending(), pending => {
-    for (const item of items) {
-      const same = other => other.type === item.type
-        && (item.type === 'habit' ? other.habit === item.habit && other.scope === item.scope : other.name === item.name);
-      // A newer reason to archive a skill replaces the older one.
-      pending.items = pending.items.filter(other => !(item.type !== 'habit' && same(other)));
-      if (pending.items.some(same)) continue;
-      pending.items.push({ id: `P${pending.next++}`, ...item });
-    }
-  });
-}
-
 // Carry out one waiting item. Returns a line that says what happened.
 function applyPending(item, now) {
   if (item.type === 'enforce') {
@@ -105,6 +97,14 @@ function applyPending(item, now) {
     return `set up an automatic check for ${item.what}: ${item.check || '(no idea given: ask the user what would catch it)'}\n`
       + `  broken in ${item.sessions} sessions; last time: ${item.broke}\n`
       + '  self-learn adds no hook by itself. Propose the hook or test to the user and add it only after they say yes.';
+  }
+  if (item.type === 'propose') {
+    const plugin = /^plugin /.test(item.where || '');
+    return `proposed change to skill "${item.name}" (${item.where}), not written by self-learn:\n  ${item.add}\n`
+      + `  file: ${item.file}\n`
+      + (plugin
+        ? '  it comes from a plugin, whose files are replaced on every update: make the change in the plugin\'s source, or tell its author.'
+        : '  self-learn never changes it. Show the user the exact change and edit the file only after they say yes.');
   }
   if (item.type === 'archive') {
     const skill = skills.read(item.dir);
@@ -202,6 +202,24 @@ function recordBroken(found, session, proj, now) {
   }
   addPending(waiting);
   return enforced;
+}
+
+// A proposal for a skill that is not ours. other: an entry of skills.known().
+function proposal(other, add, proj) {
+  return { type: 'propose', name: other.name, where: other.where, file: path.join(other.dir, 'SKILL.md'), add, project: proj };
+}
+
+// The skill that is not ours which a name from the model points at, or null.
+// A skill of ours with that name wins. A plugin skill matches by its full
+// name ("mermaid:mermaid") and by its own part ("mermaid").
+function notOurs(known, name) {
+  const raw = String(name || '').trim().toLowerCase();
+  const clean = skills.cleanName(raw);
+  if (!raw || known.some(skill => skill.ours && skill.name === clean)) return null;
+  const others = known.filter(skill => !skill.ours);
+  return others.find(skill => skill.name.toLowerCase() === raw)
+    || others.find(skill => skills.cleanName(reach.bareName(skill.name)) === clean)
+    || null;
 }
 
 // Returns the name the skill has afterwards, or '' when none was written.
@@ -327,12 +345,16 @@ function review(session, transcriptPath, settings, now = Date.now()) {
     const outdated = new Map();
     const enforced = new Set();
     const conversation = transcript.turns(fresh);
+    // Every skill the session can load. Skills that are not ours are marked,
+    // so the model updates none of them and writes no twin of one.
+    const known = settings.skills ? skills.known(proj, folder) : [];
+    const proposals = [];
     for (const chunk of transcript.chunks(conversation, CHUNK_CHARS, MAX_CHUNKS)) {
       const state = store.read('habits.json', habits.emptyState());
       const found = model.find(chunk, {
         habits: settings.habits ? habits.known(state) : [],
         memory: memoryLines(memoryDir, state),
-        skills: settings.skills ? skills.listAll() : [],
+        skills: known,
       }, { log });
       if (!found) {
         failed = true;
@@ -345,12 +367,23 @@ function review(session, transcriptPath, settings, now = Date.now()) {
         recordHabits(found.habits, session, proj, memoryDir, settings, now);
         learned.habits += found.habits.length;
       }
+      for (const item of settings.skills ? found.proposals : []) {
+        const other = notOurs(known, item.skill);
+        if (other) proposals.push(proposal(other, item.add, proj));
+      }
       for (const request of settings.skills ? found.skills : []) {
+        // The model named a skill that is not ours: it is never written to,
+        // and a twin of it is never created. The user gets a proposal.
+        const other = notOurs(known, request.update || request.name);
+        if (other) {
+          proposals.push(proposal(other, request.about || `the session ${log.session} has more for it`, proj));
+          continue;
+        }
         const key = skills.cleanName(request.update || request.name);
         // One skill per name: a later piece of the conversation knows more.
         if (key) requests.set(key, { request, chunk });
       }
-      for (const item of settings.skills ? found.outdated : []) outdated.set(skills.cleanName(item.skill), { item, chunk });
+      for (const item of settings.skills ? found.outdated : []) if (!notOurs(known, item.skill)) outdated.set(skills.cleanName(item.skill), { item, chunk });
       const broken = found.broken.filter(item => (item.habit ? settings.habits : settings.skills));
       for (const name of recordBroken(broken, session, proj, now)) enforced.add(name);
     }
@@ -359,6 +392,8 @@ function review(session, transcriptPath, settings, now = Date.now()) {
       requests.delete(name);
       outdated.delete(name);
     }
+    addPending(proposals);
+    learned.proposed = proposals.map(item => item.name);
     for (const { request, chunk } of requests.values()) learned.skills.push(recordSkill(request, chunk, proj, settings, now, log));
     for (const [key, { item, chunk }] of outdated) {
       // Rewritten above already, with this conversation in view.
@@ -370,12 +405,23 @@ function review(session, transcriptPath, settings, now = Date.now()) {
       if (checked) learned.checked.push(checked);
     }
   } finally {
-    store.logRun({ at: now, kind: 'review', ok: !failed, ...log, habits: learned.habits, skills: learned.skills.filter(Boolean), checked: learned.checked });
+    store.logRun({
+      at: now, kind: 'review', ok: !failed, ...log, habits: learned.habits, skills: learned.skills.filter(Boolean), checked: learned.checked, proposed: learned.proposed || [],
+    });
     const fails = failed ? (entry.fails || 0) + 1 : 0;
     // After a failed model run the lines stay unread and the next session
     // start tries again, three times at most.
     const retry = failed && fails < MAX_FAILS;
     setProgress(session, { lines: retry ? entry.lines : lines.length, size, at: now, running: 0, fails, retry });
+  }
+  // The weekly tidy-up rides on a normal review: no extra program to run,
+  // and it happens on a machine that is in use.
+  if (!failed && settings.skills) {
+    try {
+      tidy.weekly(proj, folder, settings, now);
+    } catch (_) {
+      // a failed tidy-up must not spoil the review; it is tried again later
+    }
   }
   return failed ? 'failed' : 'reviewed';
 }
@@ -421,4 +467,4 @@ function forgetOldProgress(now) {
   });
 }
 
-module.exports = { review, unfinished, forgetOldProgress, applyPending, saveHabit, emptyPending };
+module.exports = { review, unfinished, forgetOldProgress, applyPending, addPending, saveHabit, emptyPending };

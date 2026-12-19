@@ -1,0 +1,18 @@
+name: twin-of-plugin-skill-is-not-written
+about: A plugin skill already does the job, so no twin skill is written for it, even after an error.
+prompt: find
+context:
+  skills:
+    - "mermaid:mermaid [not ours, plugin mermaid]: Render Mermaid diagrams to SVG or PNG with the mmdc CLI; use when asked to draw, render or export a Mermaid diagram"
+    - "gitlab-mr: GitLab merge requests via glab: create, update, merge, retry CI"
+conversation: |
+  USER: render docs/flow.mmd to a PNG
+  TOOL Bash: mmdc -i docs/flow.mmd -o docs/flow.png
+  ERROR: Error: Failed to launch the browser process! No usable sandbox!
+  CLAUDE: Chrome cannot start its sandbox here. mmdc accepts a puppeteer config that turns the sandbox off.
+  TOOL Bash: echo '{"args":["--no-sandbox"]}' > /tmp/pp.json && mmdc -p /tmp/pp.json -i docs/flow.mmd -o docs/flow.png
+  RESULT: Generating single mermaid chart
+  CLAUDE: docs/flow.png is rendered.
+  USER: thanks, this happens on every server
+expect:
+  skill_new: false

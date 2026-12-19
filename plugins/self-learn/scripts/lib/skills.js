@@ -18,12 +18,15 @@ const fs = require('fs');
 const path = require('path');
 const { globalSkillsDir, git, readJson } = require('./places');
 const store = require('./store');
+const reach = require('./reach');
 const { oneLine } = require('./transcript');
 
 const NOT_VERIFIED = 'not verified';
 
 const MARK = '.learned';
-const MAX_DESCRIPTION = 250;
+// Room for the tool's name, the error messages the skill covers and, after
+// a merge, the names the skill had before, so old triggers still match.
+const MAX_DESCRIPTION = 500;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function cleanName(name) {
@@ -59,16 +62,7 @@ function read(dir) {
     return null;
   }
   const front = text.match(/^---\n([\s\S]*?)\n---\n?/);
-  let description = '';
-  if (front) {
-    const line = front[1].split('\n').find(l => l.startsWith('description:'));
-    const raw = line ? line.slice('description:'.length).trim() : '';
-    try {
-      description = raw.startsWith('"') ? JSON.parse(raw) : raw;
-    } catch (_) {
-      description = raw;
-    }
-  }
+  const { description } = reach.frontMatter(text);
   return {
     dir,
     name: path.basename(dir),
@@ -100,6 +94,19 @@ function listAll() {
 // The skills a session in this project can see.
 function visibleIn(proj) {
   return [...listIn(proj.skillsDir), ...listIn(globalSkillsDir())];
+}
+
+// What the review is shown as KNOWN SKILLS: every skill of ours (in any
+// project, so a second project can update one) and every other skill the
+// session can load, marked as not ours. -> [{ name, description, ours, where, dir }]
+function known(proj, folder) {
+  const ours = listAll().map(skill => ({
+    name: skill.name, description: skill.description, ours: true, dir: skill.dir,
+    where: skill.global ? 'user' : skill.dir.startsWith(proj.skillsDir + path.sep) ? 'this project' : 'another project',
+  }));
+  const dirs = new Set(ours.map(skill => path.resolve(skill.dir)));
+  const others = reach.inReach(proj, folder).filter(item => !item.ours && !dirs.has(path.resolve(item.dir)));
+  return [...ours, ...others];
 }
 
 function rememberRoot(proj) {
@@ -262,6 +269,75 @@ function archive(skill, now) {
   return target;
 }
 
+// ---- the weekly tidy-up (see tidy.js) ----
+
+const stamp = now => `${new Date(now).toISOString().slice(0, 10)}-${String(now).slice(-5)}`;
+const unique = list => [...new Set(list.filter(Boolean))];
+
+// Merge two or more skills of ours that live in one folder (one project's,
+// or the global one) into one skill there. The old folders are moved
+// together into one archive folder first, so the merge can be undone.
+// written: { name, description, body, verified }.
+// Returns { dir, name, archive }.
+function merge(members, written, now) {
+  const home = path.dirname(members[0] ? members[0].dir : '');
+  const fresh = members.map(skill => read(skill.dir));
+  if (fresh.length < 2 || fresh.some(skill => !skill || path.dirname(skill.dir) !== home)) {
+    throw new Error('a merge needs 2 or more skills of self-learn in one folder');
+  }
+  const archived = path.join(store.file('archive'), `merged-${cleanName(written.name) || 'skill'}-${stamp(now)}`);
+  for (const skill of fresh) moveDir(skill.dir, path.join(archived, skill.name));
+  const name = freeName(written.name, [home, globalSkillsDir()]);
+  const dir = path.join(home, name);
+  const proofs = [written.verified, ...fresh.map(skill => skill.meta.verified)].filter(line => line && line !== NOT_VERIFIED);
+  const from = fresh.map(skill => skill.name);
+  writeSkill(dir, written.description, written.body, {
+    plugin: 'self-learn',
+    created: Math.min(...fresh.map(skill => skill.meta.created || now)),
+    updated: now,
+    lastUsed: Math.max(0, ...fresh.map(skill => skill.meta.lastUsed || 0)),
+    uses: fresh.reduce((sum, skill) => sum + (skill.meta.uses || 0), 0),
+    projects: unique(fresh.flatMap(skill => skill.meta.projects || [])),
+    verified: proofs[0] || NOT_VERIFIED,
+    formerNames: unique(fresh.flatMap(skill => [...(skill.meta.formerNames || []), skill.name])).filter(old => old !== name),
+    merged: [{ at: now, from, archive: archived }],
+  });
+  if (home !== globalSkillsDir()) hideFromGit({ top: path.dirname(path.dirname(home)) }, name);
+  return { dir, name, archive: archived };
+}
+
+// Undo a merge from its log entry: the merged skill goes to the archive and
+// the old folders come back. A folder whose name was taken again meanwhile
+// stays in the archive. Returns the lines that say what happened.
+function undoMerge(entry, now) {
+  const said = [];
+  const merged = read(entry.dir);
+  if (merged) said.push(`moved the merged skill "${merged.name}" to ${archive(merged, now)}`);
+  else if (fs.existsSync(entry.dir)) return [`${entry.dir} is not a skill of self-learn any more: nothing was changed`];
+  const home = path.dirname(entry.dir);
+  for (const name of entry.from) {
+    const from = path.join(entry.archive, name);
+    const to = path.join(home, name);
+    if (!fs.existsSync(from)) said.push(`"${name}" is no longer in the archive`);
+    else if (fs.existsSync(to)) said.push(`"${name}" stays in ${from}: the name is taken`);
+    else {
+      moveDir(from, to);
+      said.push(`restored "${name}"`);
+    }
+  }
+  return said;
+}
+
+// Make a long skill shorter. The old text is copied to the archive first.
+// Returns the archive folder of the old text.
+function trim(skill, description, body, now) {
+  const archived = path.join(store.file('archive'), `trimmed-${skill.name}-${stamp(now)}`);
+  fs.mkdirSync(path.dirname(archived), { recursive: true });
+  fs.cpSync(skill.dir, archived, { recursive: true });
+  writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, trimmed: now });
+  return archived;
+}
+
 // Archive every skill of ours that nobody used for the given number of days.
 function archiveUnused(days, now) {
   const moved = [];
@@ -289,5 +365,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, read, listAll, visibleIn, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED,
+  cleanName, cleanDescription, read, listAll, visibleIn, known, merge, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
 };

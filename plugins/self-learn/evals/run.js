@@ -10,7 +10,8 @@
 //   node evals/run.js <name> [<name>]  run only these cases
 //
 // A case is one YAML file in evals/cases/. It gives the prompt to test
-// (find or check), what the model is shown, and what its answer must hold.
+// (find, check, or group for the weekly tidy-up), what the model is shown,
+// and what its answer must hold.
 // The real run uses the user's own Claude Code login and prints what it cost.
 //
 // Only a small part of YAML is read, enough for the cases: "key: value",
@@ -106,6 +107,16 @@ const CHECKS = {
     broken_habit: (a, id) => ((a.broken || []).some(b => b.habit === id) ? '' : `no broken rule for habit ${id}`),
     broken_skill: (a, name) => ((a.broken || []).some(b => b.skill === name) ? '' : `no broken rule for skill ${name}`),
     broken_check: (a, yes) => ((a.broken || []).some(b => b.check && b.check.trim()) === yes ? '' : 'no automatic check proposed'),
+    proposals: (a, n) => (count(a.proposals) === n ? '' : `${count(a.proposals)} proposals, expected ${n}`),
+    proposal_for: (a, name) => ((a.proposals || []).some(p => p.skill === name) ? '' : `no proposal for skill "${name}"`),
+  },
+  group: {
+    same_group: (a, names) => ((a.groups || []).some(g => names.every(name => (g.skills || []).includes(name))) ? '' : `no group holds all of ${names.join(', ')}`),
+    not_grouped: (a, names) => {
+      const grouped = names.filter(name => (a.groups || []).some(g => (g.skills || []).includes(name)));
+      return grouped.length ? `grouped although without a twin: ${grouped.join(', ')}` : '';
+    },
+    groups_min: (a, n) => (count(a.groups) >= n ? '' : `${count(a.groups)} groups, expected at least ${n}`),
   },
   check: {
     action_in: (a, list) => (list.includes(a.action) ? '' : `action "${a.action}", expected one of ${list.join(', ')}`),
@@ -119,7 +130,14 @@ const TYPES = { boolean: v => typeof v === 'boolean', number: v => Number.isInte
 const EXPECT_TYPES = {
   habits: 'number', skills: 'number', skill_update: 'string', skill_new: 'boolean', broken_min: 'number', broken_habit: 'string', broken_skill: 'string',
   broken_check: 'boolean', action_in: 'list', verdict_in: 'list', simplify: 'boolean', fix_named: 'boolean',
+  proposals: 'number', proposal_for: 'string', same_group: 'list', not_grouped: 'list', groups_min: 'number',
 };
+
+// "name: description" for a skill of ours, "name [not ours, where]: description"
+// for one written by hand or from a plugin ("plugin:name").
+const SKILL_LINE = /^([a-z0-9-]+(?::[a-z0-9-]+)?)(?: \[not ours, ([^\]]+)\])?: (.+)$/;
+// A line for the group prompt: "name [ours|not ours] (where): description".
+const GROUP_LINE = /^([a-z0-9-]+(?::[a-z0-9-]+)?) \[(ours|not ours)\] \(([^)]+)\): (.+)$/;
 
 function validate(item, file) {
   const errors = [];
@@ -127,8 +145,13 @@ function validate(item, file) {
   const base = path.basename(file, '.yaml');
   need(item.name === base, `"name" must be "${base}", the file name`);
   need(typeof item.about === 'string' && item.about, '"about" says what the case tests');
-  need(['find', 'check'].includes(item.prompt), '"prompt" is find or check');
-  need(typeof item.conversation === 'string' && /^(USER|CLAUDE|TOOL|RESULT|ERROR|COMMAND)/m.test(item.conversation), '"conversation" is a block of USER:/CLAUDE:/TOOL: lines');
+  need(['find', 'check', 'group'].includes(item.prompt), '"prompt" is find, check or group');
+  if (item.prompt === 'group') {
+    need(Array.isArray(item.skills) && item.skills.length >= 2, '"skills" lists at least 2 skills');
+    for (const line of item.skills || []) need(GROUP_LINE.test(line), `skills: "${line}" is not "name [ours|not ours] (where): description"`);
+  } else {
+    need(typeof item.conversation === 'string' && /^(USER|CLAUDE|TOOL|RESULT|ERROR|COMMAND)/m.test(item.conversation), '"conversation" is a block of USER:/CLAUDE:/TOOL: lines');
+  }
   need(item.expect && typeof item.expect === 'object' && Object.keys(item.expect).length, '"expect" names at least one check');
   const allowed = CHECKS[item.prompt] || {};
   for (const [key, value] of Object.entries(item.expect || {})) {
@@ -139,7 +162,7 @@ function validate(item, file) {
     const ctx = item.context || {};
     for (const key of Object.keys(ctx)) need(['habits', 'memory', 'skills'].includes(key), `context.${key} is not known (habits, memory, skills)`);
     for (const line of ctx.habits || []) need(/^H\d+( \(saved\))?: .+/.test(line), `context.habits: "${line}" is not "H1: text" or "H1 (saved): text"`);
-    for (const line of ctx.skills || []) need(/^[a-z0-9-]+: .+/.test(line), `context.skills: "${line}" is not "name: description"`);
+    for (const line of ctx.skills || []) need(SKILL_LINE.test(line), `context.skills: "${line}" is not "name: description" or "name [not ours, where]: description"`);
   }
   if (item.prompt === 'check') {
     const skill = item.skill || {};
@@ -178,8 +201,17 @@ function input(item) {
       const [, id, saved, text] = line.match(/^(H\d+)( \(saved\))?: (.+)$/);
       return { id, text, saved: saved ? { global: true, projects: {} } : { global: false, projects: {} } };
     });
-    const skills = (ctx.skills || []).map(line => ({ name: line.slice(0, line.indexOf(':')), description: line.slice(line.indexOf(':') + 1).trim() }));
+    const skills = (ctx.skills || []).map(line => {
+      const [, name, where, description] = line.match(SKILL_LINE);
+      return { name, description, ours: !where, where };
+    });
     return model.findInput(item.conversation, { habits, memory: ctx.memory || [], skills });
+  }
+  if (item.prompt === 'group') {
+    return model.groupInput(item.skills.map(line => {
+      const [, name, mark, where, description] = line.match(GROUP_LINE);
+      return { name, ours: mark === 'ours', where, description };
+    }));
   }
   const checks = (item.checks || []).map((line, n) => {
     const [, verdict, action, reason] = line.match(/^(\w+), (\w+): (.+)$/);
@@ -189,7 +221,7 @@ function input(item) {
 }
 
 function ask(item, options) {
-  const name = item.prompt === 'find' ? 'haiku' : options.strong;
+  const name = item.prompt === 'check' ? options.strong : 'haiku';
   const args = [
     '-p', '--model', name, '--system-prompt', model.INSTRUCTIONS[item.prompt],
     '--no-session-persistence', '--disable-slash-commands', '--strict-mcp-config',

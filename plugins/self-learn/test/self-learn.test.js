@@ -22,7 +22,10 @@ const model = args[args.indexOf('--model') + 1];
 const input = fs.readFileSync(0, 'utf8');
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ model, input, args }) + '\\n');
 const prompt = args[args.indexOf('--system-prompt') + 1];
-const file = model === 'haiku' ? process.env.FAKE_FIND : prompt.startsWith('You judge') ? process.env.FAKE_CHECK : process.env.FAKE_WRITE;
+const file = prompt.startsWith('You tidy up') ? process.env.FAKE_GROUP
+  : prompt.startsWith('You merge') ? process.env.FAKE_MERGE
+    : prompt.startsWith('You shorten') ? process.env.FAKE_TRIM
+      : model === 'haiku' ? process.env.FAKE_FIND : prompt.startsWith('You judge') ? process.env.FAKE_CHECK : process.env.FAKE_WRITE;
 if (!fs.existsSync(file)) process.exit(1);
 const text = fs.readFileSync(file, 'utf8');
 // With FAKE_COST the answer comes the way Claude Code gives it on request:
@@ -59,8 +62,15 @@ function setup() {
     find: path.join(root, 'find-answer.json'),
     write: path.join(root, 'write-answer.txt'),
     check: path.join(root, 'check-answer.json'),
+    group: path.join(root, 'group-answer.json'),
+    merge: path.join(root, 'merge-answer.txt'),
+    trim: path.join(root, 'trim-answer.txt'),
   };
   fs.writeFileSync(env.bin, FAKE_MODEL, { mode: 0o755 });
+  // The weekly tidy-up ran just now, so the other tests see no tidy-up run.
+  // Its own tests delete this file.
+  fs.mkdirSync(env.data, { recursive: true });
+  fs.writeFileSync(path.join(env.data, 'tidy.json'), JSON.stringify({ lastRun: Date.now() }));
   return env;
 }
 
@@ -100,6 +110,10 @@ function run(env, args, options = {}) {
       FAKE_FIND: env.find,
       FAKE_WRITE: env.write,
       FAKE_CHECK: env.check,
+      FAKE_GROUP: env.group,
+      FAKE_MERGE: env.merge,
+      FAKE_TRIM: env.trim,
+      SELF_LEARN_MANAGED_DIR: path.join(env.root, 'managed'),
       ...options.env,
     },
   });
@@ -443,17 +457,20 @@ test('no skill is saved when the strong model answers NONE', () => {
   assert.ok(!fs.existsSync(path.join(shop.dir, '.claude')));
 });
 
-test("a skill of the user with the same name is left alone", () => {
+test("a skill of the user with the same name is left alone, and gets a proposal instead of a twin", () => {
   const env = setup();
   const shop = project(env, 'shop');
   const mine = skillDir(shop, 'deploy');
   fs.mkdirSync(mine, { recursive: true });
   fs.writeFileSync(path.join(mine, 'SKILL.md'), 'my own deploy skill');
-  answer(env, { habits: [], skills: [{ update: 'deploy', name: 'deploy', about: 'x' }] });
+  answer(env, { habits: [], skills: [{ update: 'deploy', name: 'deploy', about: 'Restart the queue after a deploy.' }] });
   fs.writeFileSync(env.write, SKILL_ANSWER);
   run(env, ['review', 'monday', session(shop, 'monday', three)]);
   assert.strictEqual(read(path.join(mine, 'SKILL.md')), 'my own deploy skill');
-  assert.ok(fs.existsSync(path.join(skillDir(shop, 'deploy-2'), '.learned')));
+  assert.ok(!fs.existsSync(skillDir(shop, 'deploy-2')), 'no twin of a skill that is not ours');
+  assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku'], 'no skill is written');
+  const list = run(env, ['list'], { cwd: shop.dir }).stdout;
+  assert.ok(list.includes('proposal for skill "deploy" (project shop, not written by self-learn): Restart the queue after a deploy.'));
 });
 
 test('a skill updated from a second project moves to the global folder', () => {
@@ -851,7 +868,7 @@ test('.learned keeps one line of proof, and a too long skill is not saved', () =
   run(env, ['review', 's2', session(shop, 's2', three)]);
   assert.strictEqual(marks(shop, 'run-tests-db').verified, 'make test passed (42 tests)');
   // A body far over the limit is not saved.
-  fs.writeFileSync(env.write, SKILL_ANSWER.replace('2. make test', `2. make test ${'word '.repeat(700)}`));
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('2. make test', `2. make test ${'word '.repeat(1700)}`));
   run(env, ['review', 's3', session(shop, 's3', three)]);
   assert.ok(read(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')).includes('make test-all'));
 
@@ -883,7 +900,275 @@ test('history lists the sessions of this project and prints one found by name, w
   assert.ok(one.includes('USER: deploy to staging'));
   assert.ok(run(env, ['history', 'aaaa'], opts).stdout.includes('USER: set up the stand'));
   assert.strictEqual(run(env, ['history', 'nothing-like-this'], opts).status, 1);
-  assert.ok(!fs.existsSync(env.data), 'reading history writes nothing');
+  assert.deepStrictEqual(fs.readdirSync(env.data), ['tidy.json'], 'reading history writes nothing');
+});
+
+// ---- every skill in reach, and the weekly tidy-up ----
+
+// A skill folder. With meta it is one of ours (it gets a .learned file).
+function skillFolder(dir, name, description, body, meta) {
+  const folder = path.join(dir, name);
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\n---\n\n${body}\n`);
+  if (meta) fs.writeFileSync(path.join(folder, '.learned'), JSON.stringify({ plugin: 'self-learn', created: Date.now(), updated: Date.now(), lastUsed: 0, uses: 1, projects: [], verified: 'not verified', ...meta }));
+  return folder;
+}
+
+// Make the plugin know a project where it wrote skills.
+function knowProject(env, proj) {
+  const file = path.join(env.data, 'roots.json');
+  const roots = fs.existsSync(file) ? json(file) : {};
+  roots[proj.key] = { name: path.basename(proj.dir), skillsDir: path.join(proj.dir, '.claude', 'skills') };
+  fs.writeFileSync(file, JSON.stringify(roots));
+}
+
+// A plugin Claude Code installed, with one skill.
+function installPlugin(env, name, skill, description, enabled = true) {
+  const dir = path.join(env.root, 'plugin-cache', name);
+  fs.mkdirSync(path.join(dir, 'skills', skill), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'skills', skill, 'SKILL.md'), `---\nname: ${skill}\ndescription: >\n  ${description}\n---\n\nSteps.\n`);
+  const registry = path.join(env.config, 'plugins', 'installed_plugins.json');
+  const value = fs.existsSync(registry) ? json(registry) : { version: 2, plugins: {} };
+  value.plugins[`${name}@market`] = [{ scope: 'user', installPath: dir, version: '1.0.0' }];
+  fs.mkdirSync(path.dirname(registry), { recursive: true });
+  fs.writeFileSync(registry, JSON.stringify(value));
+  const settingsFile = path.join(env.config, 'settings.json');
+  const settings = fs.existsSync(settingsFile) ? json(settingsFile) : { enabledPlugins: {} };
+  settings.enabledPlugins[`${name}@market`] = enabled;
+  fs.writeFileSync(settingsFile, JSON.stringify(settings));
+  return dir;
+}
+
+const userSkills = env => path.join(env.config, 'skills');
+const projectSkills = proj => path.join(proj.dir, '.claude', 'skills');
+const knownSkills = input => input.slice(input.indexOf('KNOWN SKILLS:'), input.indexOf('CONVERSATION:'));
+const allFiles = dir => fs.readdirSync(dir, { recursive: true }).sort().map(name => [name, fs.statSync(path.join(dir, name)).isFile() ? read(path.join(dir, name)) : '']);
+
+test('the review sees every skill in reach, and marks those self-learn did not write', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  skillFolder(userSkills(env), 'build-matrix', 'Build the release matrix and tag the final release', 'by hand');
+  skillFolder(projectSkills(shop), 'deploy-cbs', 'Deploy CBS apps to a stand', 'by hand');
+  skillFolder(userSkills(env), 'google-chat', 'Google Chat via the gchat CLI', 'ours', {});
+  skillFolder(path.join(env.root, 'managed', '.claude', 'skills'), 'company-rules', 'Company coding rules', 'managed');
+  installPlugin(env, 'mermaid', 'mermaid', 'Render a Mermaid diagram to SVG or PNG with mmdc');
+  installPlugin(env, 'old', 'old-skill', 'A plugin that is turned off', false);
+  answer(env, { habits: [], skills: [] });
+  run(env, ['review', 'monday', session(shop, 'monday', three)]);
+
+  const known = knownSkills(calls(env)[0].input);
+  assert.ok(known.includes('google-chat: Google Chat via the gchat CLI'), 'ours is unmarked');
+  assert.ok(known.includes('build-matrix [not ours, user]: Build the release matrix'));
+  assert.ok(known.includes('deploy-cbs [not ours, project shop]: Deploy CBS apps'));
+  assert.ok(known.includes('company-rules [not ours, managed]: Company coding rules'));
+  assert.ok(known.includes('mermaid:mermaid [not ours, plugin mermaid]: Render a Mermaid diagram to SVG or PNG with mmdc'));
+  assert.ok(!known.includes('old-skill'), 'a plugin that is turned off is not in reach');
+  assert.strictEqual((known.match(/google-chat/g) || []).length, 1, 'ours is listed once');
+  assert.ok(run(env, ['list'], { cwd: shop.dir }).stdout.includes('OTHER SKILLS IN REACH: 4'));
+});
+
+test('a twin of a hand-made or plugin skill is not written: it becomes a proposal', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const hand = skillFolder(userSkills(env), 'build-matrix', 'Build the release matrix', 'by hand');
+  const plugin = installPlugin(env, 'mermaid', 'mermaid', 'Render a Mermaid diagram');
+  const before = [allFiles(hand), allFiles(plugin)];
+  answer(env, {
+    habits: [],
+    skills: [{ update: null, name: 'mermaid', about: 'Use -p puppeteer.json when Chrome has no sandbox.' }],
+    proposals: [{ skill: 'build-matrix', add: 'Final release tags need "git push --tags" after the matrix build.' }, { skill: 'no-such-skill', add: 'x' }],
+  });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  run(env, ['review', 'monday', session(shop, 'monday', three)]);
+
+  assert.deepStrictEqual(calls(env).map(call => call.model), ['haiku'], 'no skill was written');
+  assert.ok(!fs.existsSync(path.join(userSkills(env), 'mermaid')) && !fs.existsSync(skillDir(shop, 'mermaid')));
+  assert.deepStrictEqual([allFiles(hand), allFiles(plugin)], before, 'skills that are not ours are not touched');
+  const pending = json(path.join(env.data, 'pending.json')).items;
+  assert.deepStrictEqual(pending.map(item => [item.type, item.name]), [['propose', 'build-matrix'], ['propose', 'mermaid:mermaid']]);
+  assert.ok(run(env, ['show', pending[0].id]).stdout.includes('self-learn never changes it'));
+  const shown = run(env, ['show', pending[1].id]).stdout;
+  assert.ok(shown.includes('Use -p puppeteer.json') && shown.includes("make the change in the plugin's source"));
+  // Proposals are not announced at a start.
+  const start = { session_id: 'new', source: 'startup', cwd: shop.dir, transcript_path: path.join(shop.transcripts, 'new.jsonl') };
+  assert.strictEqual(run(env, ['start'], { event: start }).stdout, '');
+});
+
+const chatBody = (command, error) => `## When to use\nGoogle Chat.\n\n## Steps\n1. \`${command}\`\n\n## Pitfalls\n${error}\n\n## How to verify\nThe message shows.`;
+const MERGE_ANSWER = `NAME: google-chat
+VERIFIED: message sent
+DESCRIPTION: Google Chat via gchat: send, read, reply. Errors: "threads not supported", "zip attachment"
+BODY:
+## When to use
+Any Google Chat task.
+
+## Steps
+1. \`gchat send --space <SPACE>\`
+
+## Errors
+### threads not supported
+1. \`gchat send --no-thread\`
+### zip attachment
+1. \`gchat download --raw <ID>\`
+
+## How to verify
+The message shows.`;
+
+// Two Google Chat skills of ours in project shop, a third one in the global
+// folder, and a hand-made one. The grouping model puts all four together.
+function chatTwins(env, shop) {
+  knowProject(env, shop);
+  skillFolder(projectSkills(shop), 'google-chat-send-message-no-threads', 'Send without threads', chatBody('gchat send --no-thread', 'threads not supported'), { uses: 3, projects: [shop.key], lastUsed: 5 });
+  skillFolder(projectSkills(shop), 'read-google-chat-zip-attachment', 'Read a zip attachment', chatBody('gchat download --raw <ID>', 'zip attachment'), { uses: 2, projects: [shop.key], lastUsed: 9, formerNames: ['chat-zip'] });
+  skillFolder(userSkills(env), 'google-chat-via-gchat-cli', 'gchat CLI', chatBody('gchat send --space <SPACE>', 'none'), {});
+  const hand = skillFolder(userSkills(env), 'gchat-by-hand', 'My own Google Chat notes', 'by hand');
+  fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'google-chat', tool: 'Google Chat', skills: ['google-chat-send-message-no-threads', 'read-google-chat-zip-attachment', 'google-chat-via-gchat-cli', 'gchat-by-hand'] }] }));
+  fs.writeFileSync(env.merge, MERGE_ANSWER);
+  fs.rmSync(path.join(env.data, 'tidy.json'));
+  return hand;
+}
+
+test('the tidy-up merges twins into one skill: old folders archived, merge logged, old names kept, and it can be undone', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const hand = chatTwins(env, shop);
+  const handBefore = allFiles(hand);
+  const result = run(env, ['tidy', '--wait'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+  assert.strictEqual(result.status, 0, result.stderr);
+  assert.ok(result.stdout.startsWith('tidy-up: merged 2 Google Chat skills into google-chat'), result.stdout);
+  assert.ok(result.stdout.includes('proposed 1 change to skills not written by self-learn (gchat-by-hand)'));
+
+  // One skill, in the project the twins were in.
+  const dir = skillDir(shop, 'google-chat');
+  const text = read(path.join(dir, 'SKILL.md'));
+  assert.ok(text.includes('### threads not supported') && text.includes('`gchat download --raw <ID>`'));
+  const description = text.match(/description: (.*)/)[1];
+  assert.ok(description.includes('google-chat-send-message-no-threads') && description.includes('read-google-chat-zip-attachment'), 'old names stay in the description');
+  const mark = json(path.join(dir, '.learned'));
+  assert.strictEqual(mark.uses, 5);
+  assert.strictEqual(mark.lastUsed, 9);
+  assert.strictEqual(mark.verified, 'message sent');
+  assert.deepStrictEqual(mark.formerNames.sort(), ['chat-zip', 'google-chat-send-message-no-threads', 'read-google-chat-zip-attachment']);
+  assert.ok(!fs.existsSync(skillDir(shop, 'google-chat-send-message-no-threads')));
+
+  // The old folders are in the archive, and the log says what went where.
+  const models = calls(env).map(call => call.args[call.args.indexOf('--system-prompt') + 1].slice(0, 12));
+  assert.deepStrictEqual(models, ['You tidy up ', 'You merge se'], 'one cheap grouping run and one merge');
+  assert.strictEqual(calls(env)[0].model, 'haiku');
+  const [entry] = read(path.join(env.data, 'tidy-log.jsonl')).trim().split('\n').map(line => JSON.parse(line));
+  assert.strictEqual(entry.type, 'merge');
+  assert.strictEqual(entry.into, 'google-chat');
+  assert.deepStrictEqual(entry.from, ['google-chat-send-message-no-threads', 'read-google-chat-zip-attachment']);
+  assert.ok(entry.archive.startsWith(path.join(env.data, 'archive')));
+  assert.ok(read(path.join(entry.archive, 'read-google-chat-zip-attachment', 'SKILL.md')).includes('gchat download'));
+  assert.ok(entry.at > 0);
+
+  // Different places are never merged; a skill that is not ours is never touched.
+  assert.ok(fs.existsSync(path.join(userSkills(env), 'google-chat-via-gchat-cli', '.learned')), 'a global skill is not merged with project skills');
+  assert.deepStrictEqual(allFiles(hand), handBefore);
+  const pending = json(path.join(env.data, 'pending.json')).items;
+  assert.deepStrictEqual(pending.map(item => [item.type, item.name]), [['propose', 'gchat-by-hand']]);
+  assert.ok(pending[0].add.includes('google-chat') && pending[0].add.includes('google-chat-via-gchat-cli'));
+
+  // The report is in list and runs.
+  const list = run(env, ['list'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } }).stdout;
+  assert.ok(list.includes('TIDY-UP') && list.includes('tidy-up: merged 2 Google Chat skills into google-chat'));
+  assert.ok(list.includes('undo: undo-merge google-chat'));
+  assert.ok(run(env, ['runs']).stdout.includes('TIDY-UPS'));
+
+  // Undo brings the old folders back.
+  const undo = run(env, ['undo-merge', 'google-chat']);
+  assert.ok(undo.stdout.includes('restored "read-google-chat-zip-attachment"'), undo.stdout + undo.stderr);
+  assert.ok(fs.existsSync(path.join(skillDir(shop, 'google-chat-send-message-no-threads'), '.learned')));
+  assert.ok(!fs.existsSync(skillDir(shop, 'google-chat')));
+  assert.strictEqual(run(env, ['undo-merge', 'google-chat']).status, 1, 'a merge is undone once');
+});
+
+test('the tidy-up never merges or edits a skill that is not ours, and a merge that loses commands is not saved', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  knowProject(env, shop);
+  const hand = skillFolder(userSkills(env), 'build-matrix', 'Build matrix', 'by hand');
+  const plugin = installPlugin(env, 'mermaid', 'mermaid', 'Render a Mermaid diagram');
+  skillFolder(userSkills(env), 'build-matrix-final-release-tags', 'Final release tags', chatBody('git push --tags', 'x'), {});
+  skillFolder(userSkills(env), 'render-mermaid-diagram-cli', 'Render mermaid', chatBody('mmdc -i in.mmd', 'x'), {});
+  const before = [allFiles(hand), allFiles(plugin)];
+  fs.writeFileSync(env.group, JSON.stringify({ groups: [
+    { name: 'build-matrix', tool: 'build matrix', skills: ['build-matrix', 'build-matrix-final-release-tags'] },
+    { name: 'mermaid', tool: 'Mermaid', skills: ['render-mermaid-diagram-cli', 'mermaid:mermaid'] },
+  ] }));
+  fs.rmSync(path.join(env.data, 'tidy.json'));
+  const result = run(env, ['tidy', '--wait'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+  assert.ok(result.stdout.includes('proposed 2 changes'), result.stdout);
+  assert.deepStrictEqual([allFiles(hand), allFiles(plugin)], before);
+  assert.strictEqual(calls(env).length, 1, 'one skill of ours per group: no merge run');
+  assert.ok(fs.existsSync(path.join(userSkills(env), 'build-matrix-final-release-tags', '.learned')), 'ours stays until the user decides');
+  // A dropped proposal is not made again by the next tidy-up.
+  assert.strictEqual(run(env, ['reject', 'all']).status, 0);
+  run(env, ['tidy', '--wait'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+  assert.deepStrictEqual(json(path.join(env.data, 'pending.json')).items, []);
+
+  // Two of ours, but the merged text drops a command: nothing changes.
+  skillFolder(userSkills(env), 'mermaid-png', 'Mermaid to PNG', chatBody('mmdc -o out.png', 'x'), {});
+  fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'mermaid', tool: 'Mermaid', skills: ['render-mermaid-diagram-cli', 'mermaid-png'] }] }));
+  fs.writeFileSync(env.merge, MERGE_ANSWER);
+  const lost = run(env, ['tidy', '--wait'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+  assert.ok(lost.stdout.includes('1 merge not done: Mermaid: the merged text lost 100% of the commands'), lost.stdout);
+  assert.ok(fs.existsSync(path.join(userSkills(env), 'mermaid-png', '.learned')));
+  assert.ok(!fs.existsSync(path.join(env.data, 'tidy-log.jsonl')));
+});
+
+test('the tidy-up runs at most once a week, at the end of a normal review', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  chatTwins(env, shop);
+  answer(env, { habits: [], skills: [] });
+  const groupRuns = () => calls(env).filter(call => call.args.join(' ').includes('You tidy up')).length;
+
+  run(env, ['review', 's1', session(shop, 's1', three)]);
+  assert.strictEqual(groupRuns(), 1);
+  assert.ok(fs.existsSync(skillDir(shop, 'google-chat')));
+  const state = json(path.join(env.data, 'tidy.json'));
+  assert.ok(state.lastRun > 0 && state.last.line.startsWith('tidy-up: merged 2'));
+
+  // A second review in the same week: no tidy-up.
+  run(env, ['review', 's2', session(shop, 's2', three)]);
+  assert.strictEqual(groupRuns(), 1);
+
+  // Eight days later it runs again.
+  fs.writeFileSync(path.join(env.data, 'tidy.json'), JSON.stringify({ ...state, lastRun: Date.now() - 8 * DAY }));
+  fs.rmSync(env.group);
+  run(env, ['review', 's3', session(shop, 's3', three)]);
+  assert.strictEqual(groupRuns(), 2);
+  // That run failed (no answer): it is tried again a day later, not a week.
+  const failed = json(path.join(env.data, 'tidy.json'));
+  assert.strictEqual(failed.last.ok, false);
+  assert.ok(failed.retryAt > Date.now() + 23 * 60 * MINUTE && failed.retryAt < Date.now() + 25 * 60 * MINUTE);
+  run(env, ['review', 's4', session(shop, 's4', three)]);
+  assert.strictEqual(groupRuns(), 2);
+});
+
+test('a dry run only says what the tidy-up would do; a long skill is shortened with its old text archived', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  chatTwins(env, shop);
+  const dry = run(env, ['tidy', '--dry-run'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+  assert.ok(dry.stdout.includes('would merge google-chat-send-message-no-threads, read-google-chat-zip-attachment into google-chat (project shop)'), dry.stdout);
+  assert.ok(dry.stdout.includes('would propose: google-chat-send-message-no-threads, read-google-chat-zip-attachment, google-chat-via-gchat-cli repeat gchat-by-hand'));
+  assert.ok(dry.stdout.includes('Google Chat: google-chat-via-gchat-cli (all projects) not merged: its twins are in another place'), dry.stdout);
+  assert.ok(fs.existsSync(skillDir(shop, 'read-google-chat-zip-attachment')));
+  assert.ok(!fs.existsSync(path.join(env.data, 'tidy.json')), 'a dry run does not count as the week');
+
+  // Only one skill of ours, far too long.
+  fs.rmSync(projectSkills(shop), { recursive: true });
+  const long = skillFolder(userSkills(env), 'google-chat-via-gchat-cli', 'gchat CLI', `${chatBody('gchat send --space <SPACE>', 'none')}\n\n${'Background. '.repeat(600)}`, {});
+  fs.writeFileSync(env.trim, `DESCRIPTION: gchat CLI\nBODY:\n${chatBody('gchat send --space <SPACE>', 'none')}`);
+  const result = run(env, ['tidy', '--wait'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+  assert.ok(result.stdout.includes('shortened google-chat-via-gchat-cli'), result.stdout);
+  assert.ok(!read(path.join(long, 'SKILL.md')).includes('Background.'));
+  const entry = JSON.parse(read(path.join(env.data, 'tidy-log.jsonl')).trim().split('\n').pop());
+  assert.strictEqual(entry.type, 'trim');
+  assert.ok(read(path.join(entry.archive, 'SKILL.md')).includes('Background.'));
 });
 
 test('the prompt test cases are well formed', () => {

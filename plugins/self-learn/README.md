@@ -30,13 +30,15 @@ The plugin uses hooks, small programs that Claude Code runs by itself when somet
 4. **A strong model (Opus) writes the skill**, only when Haiku found one.
 5. **Haiku also says which existing skills the session made outdated.** Opus rewrites a skill whose steps are now partly wrong. A skill that is no longer needed at all waits for your approval before it is archived.
 6. **Opus checks every skill of this plugin that the session used.** Did it help, and what was unclear? The skill stays, is rewritten, or is archived. See [Checking skills](#checking-skills).
-7. **Everything else is saved without a question.** Only two things wait for your answer: archiving a skill that is no longer needed, and a habit that says the opposite of a line already saved.
+7. **Everything else is saved without a question.** Only two things wait for your answer: archiving a skill that is no longer needed, and a habit that says the opposite of a line already saved. Two more kinds wait quietly in `/self-learn:manage`: an automatic check (see below) and a proposal for a skill the plugin did not write.
+8. **Once a week, the review ends with a tidy-up** that merges the plugin's twin skills into one skill per tool. See [Weekly tidy-up](#weekly-tidy-up).
 
 A session with fewer than 3 new requests is not reviewed: a quick question rarely teaches anything. There are two exceptions. One is a session that used a skill of this plugin: that use is what tells whether the skill works. The other is a session where Claude called tools 20 times or more. One request that took an hour of work is where a working way is found, so it is reviewed. Short scheduled jobs stay below that number.
 
 | When | What the plugin does | Cost |
 |---|---|---|
 | A session closes | Starts the review in the background | One Haiku run per reviewed session; one Opus run for each skill written, rewritten or checked |
+| A review ends, at most once a week | The tidy-up: merges twin skills of the plugin | One Haiku run to group the skills; one Opus run per group of 2 or more twins, and per skill over 6,000 characters |
 | A new session starts | Archives skills nobody used for 30 days. Reviews up to 3 sessions of this project that closed without a review (the terminal was killed) | Nothing when there is nothing to catch up on: only file sizes are compared |
 | Claude uses a skill | Notes the date, if the skill was written by this plugin | A few hundredths of a second |
 
@@ -90,7 +92,11 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 
 **Before anything is saved, Haiku asks four questions** about each habit and skill: would it help in another project, in another task, does it name something that was missing, and are there signs it will come up again? When the answer is mostly "no", nothing is saved.
 
-**Every skill follows the same few rules**, which Opus is given each time it writes one: it starts with a check before the work (does this skill fit the case?), it holds only what changes what Claude does, each step can be checked, "How to verify" names a concrete command, and a rewrite cleans the skill up instead of only adding to it. A skill stays under 400 words; one much longer than that is not saved.
+**Every skill follows the same few rules**, which Opus is given each time it writes one: it starts with a check before the work (does this skill fit the case?), it holds only what changes what Claude does, each step can be checked, "How to verify" names a concrete command, and a rewrite cleans the skill up instead of only adding to it. A skill's body stays under 6,000 characters; one over 8,000 is not saved.
+
+**One skill per tool or system, not one per error.** Google Chat, GitLab merge requests, Gradle, one deploy flow: each gets one skill. A new error with the same tool becomes a new `### <error message>` section under `## Errors` in that skill, and the error message is added to its description, so the skill is still found when that error appears. Before 0.7.0 the plugin wrote a skill per error, and one machine collected four Google Chat skills, four Gradle skills and three GitLab ones; the [weekly tidy-up](#weekly-tidy-up) merges such twins.
+
+**Skills the plugin did not write are seen, never changed.** The review is shown every skill a session can load, not only the plugin's own: your skills in `~/.claude/skills` and in the project's `.claude/skills` (also those of the folders above the one the session runs in, up to the repository root), the managed skills of your organisation, and the skills of every installed plugin that is turned on (named `<plugin>:<skill>`). Those without a `.learned` file are marked "not ours". The review never writes a second skill that does the job of one of them. When a session found something new for such a skill, it adds a proposal instead: `/self-learn:manage` shows it with the file to change, and Claude edits the file only after you say yes. A plugin's skill is replaced on every plugin update, so for it the proposal says to change the plugin's source.
 
 **The `.learned` file** is JSON. Its fields:
 
@@ -105,17 +111,19 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 | `violations` | the sessions (the last 10) in which Claude broke a step of the skill, with what it did instead |
 | `enforceAsked` | when an automatic check was offered for the skill (see below) |
 | `savedIn`, `byHand` | set by `/self-learn:learn`: the session that saved it |
-| `formerNames` | the names the skill had before a rename |
+| `formerNames` | the names the skill had before a rename or a merge |
+| `merged` | set by the tidy-up: when, which skills went into this one, and the archive folder that holds them |
+| `trimmed` | when the tidy-up shortened the skill |
 
 - **Written for the kind of task, not the one case.** A session uploads one plugin and restarts the one service that loads it; the skill says "upload <PLUGIN>" and "restart the service that loads <PLUGIN>", says how to find those, and gives the session's values once as an example. The next plugin then uses the same skill, which is updated rather than copied.
-- **Update before create.** Haiku is shown the existing skills. When a session adds a detail to one, Opus rewrites that skill; it does not write a second one.
+- **Update before create.** Haiku is shown the existing skills. When a session adds a detail or a new error to one, Opus rewrites that skill; it does not write a second one.
 - **Outdated skills are fixed too.** A session can find a newer way that makes an existing skill wrong: say a new skill searches the log store, which keeps the logs of restarted pods, while an older skill still tells Claude to save pod logs by hand. Haiku names the older skill. When only some steps are wrong, Opus rewrites them. When the whole skill is no longer needed, archiving it waits for your approval in `/self-learn:manage`, because a wrong guess would take away a working skill without you noticing. Only skills of self-learn that the current project can see are touched.
 - **Project first, then global.** A skill starts in the project. When a session in a second project needs the same one, it moves to `~/.claude/skills/` and every project sees it.
 - **Tool skills are global from the start.** A skill about a tool that is the same in every project (Claude Code and its plugins, a chat or ticket tool, git, the shell) and that needs nothing of the project is written to `~/.claude/skills/` at once. Haiku decides, and answers "project" when unsure.
 - **A skill can get a new name.** An update can make a skill cover more than its name says: a skill for one chat tool's oversized answers grows to cover every tool's. Opus then gives it a fitting name. The folder is renamed, the count of uses is kept, and the old name is noted in `.learned`.
 - **Hidden from git.** A project skill is added to the local exclude list of that working copy (`.git/info/exclude`), so it does not land in a commit by accident. Remove the line if you want to share the skill with your team.
 - **Archive.** A skill that was not used or updated for 30 days moves to the plugin's `archive` folder. Claude no longer sees it; move the folder back to restore it.
-- **Your own skills are safe.** Only a folder that holds a `.learned` file is ever changed, moved or archived. Delete that file to take a skill over.
+- **Your own skills are safe.** Only a folder that holds a `.learned` file is ever changed, moved, merged or archived. Delete that file to take a skill over.
 
 ### Checking skills
 
@@ -136,6 +144,23 @@ Example: `run-e2e-tests` says "run `make e2e`". On Monday it works: checked, hel
 
 Each check is kept in the skill's `.learned` file (the last 10), so the next check sees the history. `/self-learn:manage` shows how often each skill helped and what its last check said. An archived skill is in the plugin's `archive` folder; move it back to restore it. A skill saved with `/self-learn:learn` is not checked in the session that saved it.
 
+### Weekly tidy-up
+
+At most once a week, at the end of a normal review, the plugin tidies its own skills:
+
+1. **Group.** Haiku is shown every skill in reach (the plugin's own and the others, marked) and groups them by tool or system. One cheap run. When the plugin has fewer than 2 skills, nothing runs.
+2. **Merge.** For every group with 2 or more of the plugin's skills in one folder, Opus writes one skill named after the tool (`google-chat`). It keeps every working step and every error message, each error as its own section; the description names the errors and ends with the old names (`Was: google-chat-send-message-no-threads, ...`), so a session that looks for an old name or error still finds it. A merged text that drops more than a tenth of the old commands is not saved.
+3. **Archive first.** Before the merged skill is written, the old folders move together into one folder in the plugin's archive (`archive/merged-<name>-<date>-<n>/`). A line in `tidy-log.jsonl` says what went into what, when, and where the old folders are. `undo-merge <name>` in `/self-learn:manage` brings them back.
+4. **Shorten.** A skill of the plugin longer than 6,000 characters is shortened by Opus, by repeats only. The shorter text must keep every command, or it is not saved. The old text is copied to the archive first.
+5. **Report.** One line, such as `tidy-up: merged 4 Google Chat skills into google-chat; merged 3 Gradle skills into gradle`, shown under `TIDY-UP` in `/self-learn:manage` and under `TIDY-UPS` in `runs`.
+
+What it never does:
+
+- **Merge or edit a skill the plugin did not write.** When such a skill is in a group (your `build-matrix` next to the plugin's `build-matrix-final-release-tags`), you get a proposal to fold the plugin's skill into yours. The plugin's skill stays until you decide.
+- **Move knowledge between places.** Skills of different projects are never merged, and a project's skill is never merged with a global one: a merge happens inside one project's folder, or inside the global folder, whose skills are all for every project already.
+
+A failed model run is tried again a day later, not a week. `tidy --dry-run` in `/self-learn:manage` shows what would be merged without changing anything; `tidy` runs it now.
+
 ### Broken twice: a check instead of more text
 
 A saved habit or a skill step can be clear and still be ignored: "run the tests before every commit" is saved, and Claude commits without tests again. Rewriting the text does not help then. So Haiku also reports when Claude broke a saved habit or skipped what a skill says, and the task went wrong because of it. Each break is counted once per session (in `habits.json` for a habit, in `.learned` for a skill). At the second session with a break, the text is left alone and an **automatic check** is offered instead: Haiku's idea for a hook, test or script that would catch it, such as a `PreToolUse` hook that blocks `git commit` until the tests ran. The offer waits in `/self-learn:manage`; it is offered once. The plugin never adds a hook by itself: Claude shows you the exact hook and adds it only after you say yes. These offers are not announced when a session starts.
@@ -146,16 +171,19 @@ A saved habit or a skill step can be clear and still be ignored: "run the tests 
 
 The plugin keeps two kinds of files apart:
 
-- **Its own bookkeeping**, in the plugin's data folder: how far each session was read, every habit still being counted, the items waiting for your answer, and a log of the model runs with their cost. Claude never loads these files, so they cost no context.
+- **Its own bookkeeping**, in the plugin's data folder: how far each session was read, every habit still being counted, the items waiting for your answer, a log of the model runs with their cost, and the tidy-up's state (`tidy.json`) and log of merges (`tidy-log.jsonl`). Claude never loads these files, so they cost no context.
 - **What it learned**, in places Claude Code already loads by itself: project memory, `~/.claude/rules/`, and the skills folders. This is why the plugin needs no hook to load what it learned: Claude Code does it.
 
 Two reviews can run at once (two sessions closing together), so every change to a bookkeeping file holds a short lock.
 
 **Code map**
 
-- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`), and `learn` and `history` for `/self-learn:learn`
+- `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`, `tidy`, `undo-merge`), and `learn` and `history` for `/self-learn:learn`
 - `scripts/lib/review.js`: one review: reads the new lines, asks the models, saves what they found
-- `scripts/lib/model.js`: the `claude -p` runs: Haiku finds, Opus writes and checks skills
+- `scripts/lib/model.js`: the `claude -p` runs: Haiku finds and groups, Opus writes, checks, merges and shortens skills
+- `scripts/lib/reach.js`: every skill a session can load (user, project, managed, plugins), marked ours or not
+- `scripts/lib/tidy.js`: the weekly tidy-up: group, merge, shorten, report, undo
+- `scripts/lib/pending.js`: the items that wait for your answer
 - `scripts/lib/habits.js`: counts habits and saves the ones seen often enough
 - `scripts/lib/skills.js`: writes, moves, archives and marks skills
 - `scripts/lib/store.js`: the bookkeeping files, with the lock, and the log of model runs
@@ -163,14 +191,14 @@ Two reviews can run at once (two sessions closing together), so every change to 
 - `scripts/lib/transcript.js`: reads the session's saved conversation
 - `evals/`: prompt tests (see below)
 
-**Prompt tests.** `evals/cases/*.yaml` hold cases for the prompts: a one-time request does not become a habit, an error followed by a working way gives a skill, a repeat updates the known skill, a broken rule gets a check offered, a skipped or contradicting step gets the skill simplified. `node evals/run.js --check` checks that the cases are well formed and costs nothing; the plugin tests run it. `node evals/run.js` runs every case through `claude -p` with your login and prints what each run cost (about $0.03 for all 8 at list prices); `node evals/run.js <case-name>` runs one.
+**Prompt tests.** `evals/cases/*.yaml` hold cases for the prompts: a one-time request does not become a habit, an error followed by a working way gives a skill, a repeat updates the known skill, the same tool with a new error updates that tool's skill, a twin of a hand-made or plugin skill is not written (a proposal instead), a broken rule gets a check offered, a skipped or contradicting step gets the skill simplified, and the tidy-up groups twins by tool. `node evals/run.js --check` checks that the cases are well formed and costs nothing; the plugin tests run it. `node evals/run.js` runs every case through `claude -p` with your login and prints what each run cost (about $0.06 for all 12 at list prices); `node evals/run.js <case-name>` runs one.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `/self-learn:learn` | Saves how a task was done in this session as a skill, now. Claude writes it with the whole session in view, checks the existing skills first so that one kind of task keeps one skill, shows you the result and asks what is wrong. Say what to save after the command, or just "save this as a skill" |
-| `/self-learn:manage` | Lists the habits (saved ones and those still being counted) and the skills written by the plugin. It also shows, read-only, what else Claude's memory holds for the project: the notes Claude saved by itself and lines you added by hand. On request it removes one, makes one apply to every project, or approves and drops the items that wait for an answer. After a skill is removed, Claude reads the skills that are left and points out lines that still rely on it |
+| `/self-learn:manage` | Lists the habits (saved ones and those still being counted), the skills written by the plugin, and the last tidy-up. Runs the tidy-up on request (`tidy --dry-run` first) and undoes a merge. It also shows, read-only, what else Claude's memory holds for the project: the notes Claude saved by itself and lines you added by hand. On request it removes one, makes one apply to every project, or approves and drops the items that wait for an answer. After a skill is removed, Claude reads the skills that are left and points out lines that still rely on it |
 
 Nothing is announced when the background review learns something. `/self-learn:manage` is how you look.
 
@@ -197,7 +225,7 @@ Claude Code asks for these when you install the plugin. To change them later, ty
 - **The review sends conversation text to Claude**, the same way your session does: it runs `claude -p` with your login. Nothing else leaves your machine.
 - **Learned text is plain text on your machine**, and you can edit all of it: the project's `MEMORY.md` and the `habit-*.md` notes next to it, `~/.claude/rules/habits.md`, and each `SKILL.md`.
 - **A skill is written by a model from a conversation.** It can be wrong. The writer is told to keep only what the conversation shows worked and to replace passwords and keys with placeholders, but read a skill before you rely on it for something risky.
-- **Skill descriptions share a small space.** Claude Code gives the descriptions of all skills 1% of its context and drops the descriptions of the least used skills first when they do not fit. This is why descriptions are kept short and unused skills are archived.
+- **Skill descriptions share a small space.** Claude Code gives the descriptions of all skills 1% of its context and drops the descriptions of the least used skills first when they do not fit. This is why there is one skill per tool, twins are merged, and unused skills are archived.
 - **A session that never closes** is reviewed once it was quiet for an hour and another session starts in the same project.
 - **Memory turned off.** If Claude Code's memory is off for a project, a habit of that project is still counted but not saved there. It is saved for all projects once a second project shows it.
 - **A broken review never blocks your work.** Every hook exits quietly on its own errors. A failed model run is tried again at the next session start, three times at most.

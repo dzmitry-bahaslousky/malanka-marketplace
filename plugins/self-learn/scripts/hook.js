@@ -24,6 +24,10 @@
 //   remove <id|name>      remove a habit (H3) or archive a skill (its name)
 //   global <id|name>      make a habit or a skill apply to every project
 //   runs [days]           what the model runs of the last days cost
+//   tidy [--dry-run|--wait]  merge twin skills now (normally once a week, by
+//                         itself); --dry-run only says what it would do;
+//                         without --wait it runs in the background
+//   undo-merge <name>     undo the last merge into that skill
 //
 // Run by Claude (the /self-learn:learn skill), with the skill on standard input:
 //   learn <session-id> <name> [global]   save a skill the user asked for
@@ -44,6 +48,8 @@ const habits = require('./lib/habits');
 const skills = require('./lib/skills');
 const model = require('./lib/model');
 const transcript = require('./lib/transcript');
+const tidy = require('./lib/tidy');
+const pending = require('./lib/pending');
 const { review, unfinished, forgetOldProgress, applyPending, emptyPending } = require('./lib/review');
 
 function option(name) {
@@ -109,9 +115,10 @@ function onStart(event) {
   // Two things wait for the user: archiving a skill that a session showed
   // to be outdated, and a habit that says the opposite of a saved line. An
   // offered automatic check also waits, but is not announced at the start:
-  // it shows in /self-learn:manage only, so starts stay quiet.
+  // it shows in /self-learn:manage only, so starts stay quiet. So does a
+  // proposal to change a skill that self-learn did not write.
   if (event.source !== 'startup') return;
-  const items = store.read('pending.json', emptyPending()).items.filter(item => item.type !== 'enforce');
+  const items = store.read('pending.json', emptyPending()).items.filter(item => item.type !== 'enforce' && item.type !== 'propose');
   const waiting = items.length;
   if (!waiting) return;
   const output = {
@@ -213,8 +220,12 @@ function onList() {
       say(`      checked ${checks.length} time${checks.length === 1 ? '' : 's'}: ${counts.map(([word, n]) => `${word} ${n}`).join(', ')}`);
       say(`      last check ${day(last.at)}: ${VERDICT_WORDS.find(([key]) => key === last.verdict)[1]}, ${last.action === 'rewrite' ? 'rewritten' : 'kept'}. ${last.reason}`);
     }
+    if ((skill.meta.formerNames || []).length) say(`      was: ${skill.meta.formerNames.join(', ')}`);
     say(`      ${path.join(skill.dir, 'SKILL.md')}`);
   }
+  const others = skills.known(here, process.env.CLAUDE_PROJECT_DIR || process.cwd()).filter(skill => !skill.ours);
+  if (others.length) say(`\nOTHER SKILLS IN REACH: ${others.length} (written by hand or from plugins; self-learn never changes them)`);
+  sayTidy();
   const waiting = store.read('pending.json', emptyPending()).items;
   if (waiting.length) {
     say('\nWAITING FOR AN ANSWER');
@@ -228,7 +239,23 @@ function onList() {
         say(`  ${item.id}  automatic check for ${item.what}: broken in ${item.sessions} sessions`);
         say(`      idea: ${item.check || '(none given)'}`);
       }
+      else if (item.type === 'propose') say(`  ${item.id}  proposal for skill "${item.name}" (${item.where}, not written by self-learn): ${item.add}`);
     }
+  }
+}
+
+// The last tidy-up, when the next one is due, and the merges that can be
+// undone.
+function sayTidy() {
+  const state = tidy.state();
+  const merges = tidy.readLog().filter(entry => entry.type === 'merge').slice(-5);
+  if (!state.last && !merges.length) return;
+  say('\nTIDY-UP (merges twin skills once a week)');
+  if (state.last) say(`  last ${day(state.last.at)}: ${state.last.line}`);
+  if (state.lastRun) say(`  next after ${day(state.retryAt || state.lastRun + tidy.WEEK_MS)}`);
+  for (const entry of merges) {
+    say(`  ${day(entry.at)}  ${entry.from.join(', ')} -> ${entry.into} (${entry.place})`);
+    say(`      old folders: ${entry.archive}   undo: undo-merge ${entry.into}`);
   }
 }
 
@@ -245,6 +272,7 @@ function onShow(id) {
   const item = store.read('pending.json', emptyPending()).items.find(entry => entry.id.toLowerCase() === String(id).toLowerCase());
   if (!item) return fail(`nothing waits under "${id}"`);
   if (item.type === 'habit') return say(`${item.id}  habit: ${item.text}${item.conflict ? `\nsays the opposite of: ${item.conflict}` : ''}`);
+  if (item.type === 'propose') return say(applyPending(item, Date.now()));
   if (item.type === 'enforce') {
     const skill = findSkill(item.name);
     return say(`${item.id}  automatic check for ${item.what}\nbroken in ${item.sessions} sessions; last time: ${item.broke}\nidea: ${item.check || '(none given)'}${skill ? `\nfile: ${path.join(skill.dir, 'SKILL.md')}` : ''}`);
@@ -261,6 +289,7 @@ function onApprove(id) {
 function onReject(id) {
   const taken = takePending(id);
   if (!taken.length) return fail(`nothing waits under "${id}"`);
+  pending.drop(taken);
   say(`dropped: ${taken.map(item => item.id).join(', ')}`);
 }
 
@@ -397,7 +426,8 @@ function onRuns(daysArg) {
   const since = Date.now() - days * 24 * 60 * 60 * 1000;
   const runs = store.readRuns().filter(run => (run.at || 0) >= since);
   const reviews = runs.filter(run => run.kind === 'review');
-  const calls = runs.filter(run => run.kind !== 'review');
+  const tidies = runs.filter(run => run.kind === 'tidy');
+  const calls = runs.filter(run => run.kind !== 'review' && run.kind !== 'tidy');
   say(`MODEL RUNS, last ${days} day${days === 1 ? '' : 's'}`);
   if (!calls.length) return say('  none recorded (runs are recorded from version 0.3.0 on)');
   const total = list => {
@@ -427,6 +457,29 @@ function onRuns(daysArg) {
     const what = [run.habits ? `${run.habits} habit sighting${run.habits === 1 ? '' : 's'}` : '', ...(run.skills || []).map(name => `skill ${name}`), ...checks].filter(Boolean).join(', ') || 'nothing learned';
     say(`  ${new Date(run.at).toISOString().slice(0, 16).replace('T', ' ')}  ${run.project || '?'}  ${String(run.session || '').slice(0, 8)}  ${run.ok ? what : `a model run failed; ${what}`}`);
   }
+  if (tidies.length) {
+    say('\nTIDY-UPS');
+    for (const run of tidies.slice(-5).reverse()) say(`  ${new Date(run.at).toISOString().slice(0, 16).replace('T', ' ')}  ${run.line}`);
+  }
+}
+
+// ---- the tidy-up on request ----
+
+function onTidy(flags) {
+  if (!flags.includes('--dry-run') && !flags.includes('--wait')) {
+    inBackground(['tidy', '--wait']);
+    return say('tidy-up started in the background; it can take some minutes. Run "list" afterwards to see its report.');
+  }
+  const folder = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const result = tidy.runNow(places.project(folder), folder, settings(), Date.now(), { dryRun: flags.includes('--dry-run') });
+  say(result.line);
+  if (!result.ok) process.exitCode = 1;
+}
+
+function onUndoMerge(name) {
+  const lines = tidy.undo(String(name || ''), Date.now());
+  if (!lines) return fail(`no merge into "${name}" to undo`);
+  for (const line of lines) say(line);
 }
 
 function fail(message) {
@@ -444,6 +497,8 @@ async function main() {
   if (mode === 'remove') return onRemove(rest[0]);
   if (mode === 'global') return onGlobal(rest[0]);
   if (mode === 'runs') return onRuns(rest[0]);
+  if (mode === 'tidy') return onTidy(rest);
+  if (mode === 'undo-merge') return onUndoMerge(rest[0]);
   if (mode === 'history') return onHistory(rest.join(' ').trim());
   if (mode === 'learn') return onLearn(String(rest[0] || ''), rest[1], rest[2], await readStdin());
   if (mode === 'review') return void review(String(rest[0] || ''), rest[1], settings());
