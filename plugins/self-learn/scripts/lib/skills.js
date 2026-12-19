@@ -115,13 +115,50 @@ function rememberRoot(proj) {
   });
 }
 
-// A name that is free both in the project and globally. A global skill wins
-// over a project skill of the same name, so a clash would hide one of them.
-function freeName(wanted, dirs) {
-  const base = cleanName(wanted) || 'skill';
-  for (let n = 1; ; n++) {
-    const name = n === 1 ? base : `${base}-${n}`;
-    if (!dirs.some(dir => fs.existsSync(path.join(dir, name)))) return name;
+// Claude Code resolves skills that share a name by level: enterprise
+// (managed) over personal (~/.claude/skills), personal over project. A
+// skill of ours with a name another skill already has would hide that skill,
+// or be hidden by it. So a name we give must differ from every skill name
+// visible at any level: managed, user, every project self-learn knows, and
+// the bare names of plugin skills ("mermaid:render" counts as "render").
+// exceptDirs: skills that are about to go away (merged or renamed ones).
+function takenNames(proj, exceptDirs = []) {
+  const roots = Object.values(store.read('roots.json', {})).map(root => root.skillsDir);
+  const except = new Set(exceptDirs.map(dir => path.resolve(dir)));
+  const names = new Set();
+  for (const item of reach.inReach(proj || null, proj ? proj.top : undefined, roots)) {
+    if (except.has(path.resolve(item.dir))) continue;
+    names.add(cleanName(reach.bareName(item.name)));
+    names.add(cleanName(path.basename(item.dir)));
+  }
+  return names;
+}
+
+// The name of the project whose skills folder this is, or '' for the
+// global folder.
+const projectOf = home => (path.resolve(home) === path.resolve(globalSkillsDir()) ? '' : path.basename(path.dirname(path.dirname(home))));
+
+// A free name for a skill. The rule when the wanted name is taken:
+//   a project skill gets the project's name in front: "cbs-gitlab-mr";
+//   a global skill (or a project one whose prefixed name is taken too)
+//   gets a number: "gitlab-mr-2".
+// So when the global folder and a project both have a GitLab skill, the
+// global one is "gitlab-mr" and the project one "cbs-gitlab-mr".
+//   taken    names in use at any level (takenNames)
+//   dirs     folders where an existing folder of that name also counts
+//   project  the project's name for a project skill, '' for a global one
+function freeName(wanted, { taken = new Set(), dirs = [], project = '' } = {}) {
+  let base = cleanName(wanted) || 'skill';
+  const free = name => !taken.has(name) && !dirs.some(dir => fs.existsSync(path.join(dir, name)));
+  if (free(base)) return base;
+  const prefix = cleanName(project);
+  if (prefix && !base.startsWith(`${prefix}-`)) {
+    base = cleanName(`${prefix}-${base}`);
+    if (free(base)) return base;
+  }
+  for (let n = 2; ; n++) {
+    const name = `${base}-${n}`;
+    if (free(name)) return name;
   }
 }
 
@@ -162,8 +199,9 @@ function moveDir(from, to) {
 // Write a new skill: into the project, or into the global folder when it is
 // about a tool that is the same everywhere. Returns its folder.
 function create(proj, wantedName, description, body, now, everywhere = false, verified = '') {
-  const name = freeName(wantedName, [proj.skillsDir, globalSkillsDir()]);
-  const dir = path.join(everywhere ? globalSkillsDir() : proj.skillsDir, name);
+  const home = everywhere ? globalSkillsDir() : proj.skillsDir;
+  const name = freeName(wantedName, { taken: takenNames(proj), dirs: [proj.skillsDir, globalSkillsDir()], project: projectOf(home) });
+  const dir = path.join(home, name);
   writeSkill(dir, description, body, {
     plugin: 'self-learn', created: now, updated: now, lastUsed: 0, uses: 0, projects: [proj.key], verified: verified || NOT_VERIFIED,
   });
@@ -187,16 +225,17 @@ function update(skill, proj, description, body, now, change = {}) {
   let current = read(skill.dir);
   if (change.name) current = rename(current, change.name, proj);
   if (current.global || (projects.length < 2 && !change.everywhere)) return current.dir;
-  return makeGlobal(current);
+  return makeGlobal(current, proj);
 }
 
 // Give the skill another name, in the folder it is in. Nothing happens when
-// the name is taken: a second skill must not be hidden behind the first.
+// another skill at any level has that name: a skill must not hide another
+// one or be hidden by it.
 function rename(skill, wanted, proj) {
   const name = cleanName(wanted);
   const home = path.dirname(skill.dir);
   if (!name || name === skill.name) return skill;
-  if (freeName(name, [home, globalSkillsDir()]) !== name) return skill;
+  if (freeName(name, { taken: takenNames(proj, [skill.dir]), dirs: [home, globalSkillsDir()] }) !== name) return skill;
   const target = path.join(home, name);
   moveDir(skill.dir, target);
   // The name in the file must match the folder.
@@ -205,9 +244,11 @@ function rename(skill, wanted, proj) {
   return read(target);
 }
 
-function makeGlobal(skill) {
+// Move a project skill of ours to the global folder. Its name must be free
+// at every level, or it gets a number (see freeName).
+function makeGlobal(skill, proj = null) {
   if (skill.global) return skill.dir;
-  const name = freeName(skill.name, [globalSkillsDir()]);
+  const name = freeName(skill.name, { taken: takenNames(proj, [skill.dir]), dirs: [globalSkillsDir()] });
   const target = path.join(globalSkillsDir(), name);
   moveDir(skill.dir, target);
   // The name in the file must match the folder.
@@ -277,17 +318,19 @@ const unique = list => [...new Set(list.filter(Boolean))];
 // Merge two or more skills of ours that live in one folder (one project's,
 // or the global one) into one skill there. The old folders are moved
 // together into one archive folder first, so the merge can be undone.
-// written: { name, description, body, verified }.
+// written: { name, description, body, verified }. taken: the names in use
+// at any level, from the tidy-up's plan; by default they are looked up here.
 // Returns { dir, name, archive }.
-function merge(members, written, now) {
+function merge(members, written, now, taken = null) {
   const home = path.dirname(members[0] ? members[0].dir : '');
   const fresh = members.map(skill => read(skill.dir));
   if (fresh.length < 2 || fresh.some(skill => !skill || path.dirname(skill.dir) !== home)) {
     throw new Error('a merge needs 2 or more skills of self-learn in one folder');
   }
+  const names = taken || takenNames(null, fresh.map(skill => skill.dir));
   const archived = path.join(store.file('archive'), `merged-${cleanName(written.name) || 'skill'}-${stamp(now)}`);
   for (const skill of fresh) moveDir(skill.dir, path.join(archived, skill.name));
-  const name = freeName(written.name, [home, globalSkillsDir()]);
+  const name = freeName(written.name, { taken: names, dirs: [home, globalSkillsDir()], project: projectOf(home) });
   const dir = path.join(home, name);
   const proofs = [written.verified, ...fresh.map(skill => skill.meta.verified)].filter(line => line && line !== NOT_VERIFIED);
   const from = fresh.map(skill => skill.name);
@@ -365,5 +408,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, read, listAll, visibleIn, known, merge, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
+  cleanName, cleanDescription, freeName, takenNames, projectOf, read, listAll, visibleIn, known, merge, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
 };

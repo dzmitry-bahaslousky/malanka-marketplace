@@ -1176,3 +1176,89 @@ test('the prompt test cases are well formed', () => {
   assert.strictEqual(result.status, 0, result.stdout + result.stderr);
   assert.ok(/\d+ cases are well formed/.test(result.stdout));
 });
+
+// ---- a merged, new or renamed skill never takes a name another skill has ----
+
+const mrBody = chatBody('glab mr merge --when-pipeline-succeeds', 'pipeline failed');
+const MR_MERGE_ANSWER = `NAME: gitlab-mr
+VERIFIED: not verified
+DESCRIPTION: GitLab merge requests with glab
+BODY:
+## When to use
+Any GitLab merge request.
+
+## Steps
+1. \`glab mr merge --when-pipeline-succeeds\`
+
+## How to verify
+The merge request is merged.`;
+
+test('personal over project: a project merge whose tool name the global merge takes gets the project name in front', () => {
+  const env = setup();
+  const cbs = project(env, 'cbs');
+  knowProject(env, cbs);
+  skillFolder(userSkills(env), 'gitlab-mr-merge-and-ci-retry', 'Merge an MR, retry CI', mrBody, {});
+  skillFolder(userSkills(env), 'fix-sonar-gate-failure-in-mr-pipeline', 'Sonar gate in MR pipeline', mrBody, {});
+  skillFolder(projectSkills(cbs), 'gitlab-mr-update-via-glab-api', 'Update an MR via the glab API', mrBody, { projects: [cbs.key] });
+  skillFolder(projectSkills(cbs), 'fetch-gitlab-mr-for-review', 'Fetch an MR for review', mrBody, { projects: [cbs.key] });
+  fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'gitlab-mr', tool: 'GitLab merge requests', skills: [
+    'gitlab-mr-merge-and-ci-retry', 'fix-sonar-gate-failure-in-mr-pipeline', 'gitlab-mr-update-via-glab-api', 'fetch-gitlab-mr-for-review'] }] }));
+  fs.writeFileSync(env.merge, MR_MERGE_ANSWER);
+  fs.rmSync(path.join(env.data, 'tidy.json'));
+  const options = { cwd: cbs.dir, env: { CLAUDE_PROJECT_DIR: cbs.dir } };
+
+  const dry = run(env, ['tidy', '--dry-run'], options).stdout;
+  assert.ok(dry.includes('would merge gitlab-mr-merge-and-ci-retry, fix-sonar-gate-failure-in-mr-pipeline into gitlab-mr (all projects)\n'), dry);
+  assert.ok(dry.includes('would merge gitlab-mr-update-via-glab-api, fetch-gitlab-mr-for-review into cbs-gitlab-mr (project cbs): "gitlab-mr" is taken by another skill'), dry);
+
+  const result = run(env, ['tidy', '--wait'], options);
+  assert.ok(result.stdout.includes('into gitlab-mr') && result.stdout.includes('into cbs-gitlab-mr'), result.stdout + result.stderr);
+  assert.ok(read(path.join(userSkills(env), 'gitlab-mr', 'SKILL.md')).startsWith('---\nname: gitlab-mr\n'));
+  assert.ok(read(path.join(skillDir(cbs, 'cbs-gitlab-mr'), 'SKILL.md')).startsWith('---\nname: cbs-gitlab-mr\n'), 'the model said gitlab-mr; the checked name wins');
+  assert.ok(!fs.existsSync(skillDir(cbs, 'gitlab-mr')), 'no project skill hidden behind the personal one');
+});
+
+test('a merge never takes the name of an existing skill at any level, nor the bare name of a plugin skill', () => {
+  const env = setup();
+  const cbs = project(env, 'cbs');
+  const shop = project(env, 'shop');
+  knowProject(env, cbs);
+  knowProject(env, shop);
+  // A hand-made skill in another project self-learn knows, and a plugin skill.
+  skillFolder(projectSkills(shop), 'atlassian', 'My Jira notes', 'by hand');
+  installPlugin(env, 'gradle', 'gradle', 'Run Gradle builds');
+  skillFolder(userSkills(env), 'atlassian-mcp-via-project-folder', 'Atlassian MCP', mrBody, {});
+  skillFolder(userSkills(env), 'confluence-draft-page-edits', 'Confluence drafts', mrBody, {});
+  skillFolder(projectSkills(cbs), 'run-gradle-check-and-fix-violations', 'Gradle check', mrBody, { projects: [cbs.key] });
+  skillFolder(projectSkills(cbs), 'run-gradle-integration-tests', 'Gradle integration tests', mrBody, { projects: [cbs.key] });
+  fs.writeFileSync(env.group, JSON.stringify({ groups: [
+    { name: 'atlassian', tool: 'Jira and Confluence', skills: ['atlassian-mcp-via-project-folder', 'confluence-draft-page-edits'] },
+    { name: 'gradle', tool: 'Gradle', skills: ['run-gradle-check-and-fix-violations', 'run-gradle-integration-tests'] },
+  ] }));
+  const dry = run(env, ['tidy', '--dry-run'], { cwd: cbs.dir, env: { CLAUDE_PROJECT_DIR: cbs.dir } }).stdout;
+  assert.ok(dry.includes('into atlassian-2 (all projects): "atlassian" is taken by another skill'), dry);
+  assert.ok(dry.includes('into cbs-gradle (project cbs): "gradle" is taken by another skill'), dry);
+});
+
+test('a review never creates or renames a skill to a name another skill has', () => {
+  const env = setup();
+  const cbs = project(env, 'cbs');
+  const shop = project(env, 'shop');
+  knowProject(env, shop);
+  skillFolder(projectSkills(shop), 'deploy-docs', 'Deploy the docs site', 'ours', { projects: [shop.key] });
+  installPlugin(env, 'gradle', 'gradle', 'Run Gradle builds');
+
+  // A new skill whose name a skill of another project has.
+  answer(env, { habits: [], skills: [{ update: null, name: 'deploy-docs', about: 'x' }] });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  run(env, ['review', 's1', session(cbs, 's1', three)]);
+  assert.ok(fs.existsSync(path.join(skillDir(cbs, 'cbs-deploy-docs'), '.learned')));
+  assert.ok(!fs.existsSync(skillDir(cbs, 'deploy-docs')));
+
+  // A rename to a plugin skill's bare name does not happen.
+  answer(env, { habits: [], skills: [{ update: 'cbs-deploy-docs', name: '', about: 'y' }] });
+  fs.writeFileSync(env.write, `NAME: gradle\n${SKILL_ANSWER}`);
+  run(env, ['review', 's2', session(cbs, 's2', three)]);
+  assert.ok(fs.existsSync(skillDir(cbs, 'cbs-deploy-docs')));
+  assert.ok(!fs.existsSync(skillDir(cbs, 'gradle')));
+});

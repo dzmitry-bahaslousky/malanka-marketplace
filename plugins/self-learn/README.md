@@ -148,8 +148,8 @@ Each check is kept in the skill's `.learned` file (the last 10), so the next che
 
 At most once a week, at the end of a normal review, the plugin tidies its own skills:
 
-1. **Group.** Haiku is shown every skill in reach (the plugin's own and the others, marked) and groups them by tool or system. One cheap run. When the plugin has fewer than 2 skills, nothing runs.
-2. **Merge.** For every group with 2 or more of the plugin's skills in one folder, Opus writes one skill named after the tool (`google-chat`). It keeps every working step and every error message, each error as its own section; the description names the errors and ends with the old names (`Was: google-chat-send-message-no-threads, ...`), so a session that looks for an old name or error still finds it. A merged text that drops more than a tenth of the old commands is not saved.
+1. **Group.** Haiku is shown every skill in reach (the plugin's own and the others, marked) and groups them by tool or system. One cheap run. When the plugin has fewer than 2 skills, nothing runs. A skill the plugin did not write joins a group only when it does the same job with the tool: a style guide for chat messages or a meeting-prep process that reads a chat is not a twin of the Google Chat how-tos, so it gets no proposal.
+2. **Merge.** For every group with 2 or more of the plugin's skills in one folder, Opus writes one skill named after the tool (`google-chat`); see [Names](#names-never-shadow-another-skill) for a name that is taken. It keeps every working step and every error message, each error as its own section; the description names the errors and ends with the old names (`Was: google-chat-send-message-no-threads, ...`), so a session that looks for an old name or error still finds it. A merged text that drops more than a tenth of the old commands is not saved.
 3. **Archive first.** Before the merged skill is written, the old folders move together into one folder in the plugin's archive (`archive/merged-<name>-<date>-<n>/`). A line in `tidy-log.jsonl` says what went into what, when, and where the old folders are. `undo-merge <name>` in `/self-learn:manage` brings them back.
 4. **Shorten.** A skill of the plugin longer than 6,000 characters is shortened by Opus, by repeats only. The shorter text must keep every command, or it is not saved. The old text is copied to the archive first.
 5. **Report.** One line, such as `tidy-up: merged 4 Google Chat skills into google-chat; merged 3 Gradle skills into gradle`, shown under `TIDY-UP` in `/self-learn:manage` and under `TIDY-UPS` in `runs`.
@@ -158,6 +158,17 @@ What it never does:
 
 - **Merge or edit a skill the plugin did not write.** When such a skill is in a group (your `build-matrix` next to the plugin's `build-matrix-final-release-tags`), you get a proposal to fold the plugin's skill into yours. The plugin's skill stays until you decide.
 - **Move knowledge between places.** Skills of different projects are never merged, and a project's skill is never merged with a global one: a merge happens inside one project's folder, or inside the global folder, whose skills are all for every project already.
+
+#### Names never shadow another skill
+
+When two skills share a name, Claude Code runs one and hides the other: managed over personal (`~/.claude/skills`), personal over project. A project's merged `gitlab-mr` next to a personal `gitlab-mr` would never run in that project, and its knowledge would be lost there. So a name the plugin gives (to a merged skill, a new skill, a renamed one, or one moved to all projects) must differ from every skill name at every level: managed, personal, every project the plugin knows, and the bare names of plugin skills (`mermaid:render` counts as `render`). When it is taken:
+
+- A project skill gets the project's name in front: `cbs-gitlab-mr`.
+- A global skill gets a number: `atlassian-2`. So does a project skill whose prefixed name is taken too.
+- Global merges are named first. When the global folder and a project both have GitLab twins, the global skill is `gitlab-mr` and the project one `cbs-gitlab-mr`.
+- A rename to a taken name does not happen; the skill keeps its name.
+
+`tidy --dry-run` shows the final names and says when the tool's name was taken.
 
 A failed model run is tried again a day later, not a week. `tidy --dry-run` in `/self-learn:manage` shows what would be merged without changing anything; `tidy` runs it now.
 
@@ -191,7 +202,7 @@ Two reviews can run at once (two sessions closing together), so every change to 
 - `scripts/lib/transcript.js`: reads the session's saved conversation
 - `evals/`: prompt tests (see below)
 
-**Prompt tests.** `evals/cases/*.yaml` hold cases for the prompts: a one-time request does not become a habit, an error followed by a working way gives a skill, a repeat updates the known skill, the same tool with a new error updates that tool's skill, a twin of a hand-made or plugin skill is not written (a proposal instead), a broken rule gets a check offered, a skipped or contradicting step gets the skill simplified, and the tidy-up groups twins by tool. `node evals/run.js --check` checks that the cases are well formed and costs nothing; the plugin tests run it. `node evals/run.js` runs every case through `claude -p` with your login and prints what each run cost (about $0.06 for all 12 at list prices); `node evals/run.js <case-name>` runs one.
+**Prompt tests.** `evals/cases/*.yaml` hold cases for the prompts: a one-time request does not become a habit, an error followed by a working way gives a skill, a repeat updates the known skill, the same tool with a new error updates that tool's skill, a twin of a hand-made or plugin skill is not written (a proposal instead), a broken rule gets a check offered, a skipped or contradicting step gets the skill simplified, the tidy-up groups twins by tool, and it groups a skill the plugin did not write only when that skill does the same job. `node evals/run.js --check` checks that the cases are well formed and costs nothing; the plugin tests run it. `node evals/run.js` runs every case through `claude -p` with your login and prints what each run cost (about $0.06 for all 13 at list prices); `node evals/run.js <case-name>` runs one.
 
 ## Commands
 

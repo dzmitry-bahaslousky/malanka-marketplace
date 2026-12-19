@@ -1,0 +1,14 @@
+name: tidy-proposes-only-same-job
+about: A skill that is not ours joins a group only when it does the same job with the tool; one that merely uses the tool (a writing style for chat messages, a meeting-prep process) is left out, so no proposal is made for it.
+prompt: group
+skills:
+  - "google-chat-mcp-find-read-reply [ours] (all projects): Find a Google Chat space with the MCP server, read messages and reply"
+  - "google-chat-send-message-no-threads [ours] (all projects): Send a Google Chat message without a thread when the space rejects threaded replies"
+  - "read-google-chat-zip-attachment [ours] (all projects): Download and read a zip attachment from a Google Chat message"
+  - "gchat-notes [not ours] (user): How to send, read and search Google Chat messages with the gchat CLI, and fix its login errors"
+  - "google-chat-voice [not ours] (user): Write messages in Dima's voice for Google Chat: short sentences, no greetings, Russian with colleagues, English with clients"
+  - "prep-chat [not ours] (user): Prepare for a meeting or a chat with a colleague: read the last Google Chat messages and open tickets, list the points to raise"
+  - "stop-background-server-by-port [ours] (all projects): Stop a background dev server by its listening port"
+expect:
+  same_group: [google-chat-mcp-find-read-reply, google-chat-send-message-no-threads, read-google-chat-zip-attachment, gchat-notes]
+  not_grouped: [google-chat-voice, prep-chat, stop-background-server-by-port]

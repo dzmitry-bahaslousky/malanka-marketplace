@@ -22,6 +22,13 @@
 // never becomes global by a merge, and a global skill takes no project
 // knowledge in.
 //
+// A merged skill never takes a name another skill has at any level
+// (managed, user, any project we know, a plugin skill's bare name): Claude
+// Code runs the personal skill over the project one of the same name, so the
+// project's knowledge would be lost there. Global merges are named first and
+// keep the plain tool name; a project merge whose name is taken gets the
+// project's name in front ("cbs-gitlab-mr"). See skills.freeName.
+//
 //   tidy.json        { lastRun, retryAt, last: { at, line, ok } }
 //   tidy-log.jsonl   one line per merge, trim or undo: when, what went into
 //                    what, and the archive folder of the old text
@@ -147,8 +154,31 @@ function sees(other, ours) {
   return other.where === ours.where;
 }
 
+// The names every merge gets: free at every level and from each other.
+// Global merges go first, so they keep the plain tool name.
+function nameMerges(merges, list) {
+  const isGlobal = item => path.resolve(item.home) === path.resolve(globalSkillsDir());
+  merges.sort((a, b) => Number(isGlobal(b)) - Number(isGlobal(a)));
+  const claimed = new Set();
+  for (const item of merges) {
+    const leaving = new Set(item.members.map(skill => path.resolve(skill.dir)));
+    const taken = new Set(claimed);
+    for (const other of list) {
+      if (leaving.has(path.resolve(other.dir))) continue;
+      taken.add(skills.cleanName(reach.bareName(other.name)));
+      taken.add(skills.cleanName(path.basename(other.dir)));
+    }
+    item.wanted = item.name;
+    item.name = skills.freeName(item.name, { taken, project: skills.projectOf(item.home) });
+    item.taken = taken;
+    claimed.add(item.name);
+  }
+  return merges;
+}
+
 // Turn the model's groups into what to do. -> { merges, proposals, left }
-//   merges     [{ name, tool, home, members: [skill] }], 2 or more each
+//   merges     [{ name, wanted, tool, home, members: [skill], taken }],
+//              2 or more each; name is free at every level
 //   proposals  [{ other, ours: [names], tool }]
 //   left       [line] twins that cannot be merged (different places)
 function plan(groups, list) {
@@ -175,6 +205,7 @@ function plan(groups, list) {
       if (twins.length) result.proposals.push({ other, ours: twins, tool: group.tool || group.name });
     }
   }
+  nameMerges(result.merges, list);
   return result;
 }
 
@@ -187,7 +218,8 @@ function mergeOne(item, settings, now, log) {
   if (share < MERGE_KEEPS) return { failed: `${item.tool}: the merged text lost ${Math.round((1 - share) * 100)}% of the commands, not saved` };
   const oldNames = item.members.map(skill => skill.name);
   const description = withOldNames(written.description, oldNames);
-  const done = skills.merge(item.members, { ...written, name: skills.cleanName(written.name) || item.name, description }, now);
+  // The plan's name, not the model's: only that one was checked at every level.
+  const done = skills.merge(item.members, { ...written, name: item.name, description }, now, item.taken);
   addLog({ at: now, type: 'merge', into: done.name, dir: done.dir, from: oldNames, archive: done.archive, place: placeName(item.home), tool: item.tool });
   return { done: { ...done, from: oldNames, tool: item.tool } };
 }
@@ -227,7 +259,7 @@ function run(proj, folder, settings, now, options = {}) {
   const todo = plan(groups, list);
   if (options.dryRun) {
     const lines = [
-      ...todo.merges.map(item => `would merge ${item.members.map(skill => skill.name).join(', ')} into ${item.name} (${placeName(item.home)})`),
+      ...todo.merges.map(item => `would merge ${item.members.map(skill => skill.name).join(', ')} into ${item.name} (${placeName(item.home)})${item.name !== item.wanted ? `: "${item.wanted}" is taken by another skill` : ''}`),
       ...todo.proposals.map(item => `would propose: ${item.ours.map(o => o.name).join(', ')} repeat ${item.other.name} (${item.other.where}), which self-learn did not write`),
       ...todo.left,
     ];
