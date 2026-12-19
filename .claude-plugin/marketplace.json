@@ -194,6 +194,28 @@
       },
       "category": "development",
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/java-core"
+    },
+    {
+      "name": "playwright",
+      "source": "./plugins/playwright",
+      "description": "A real browser for Claude through Microsoft's Playwright CLI — open and read pages, click, fill forms, screenshots, PDFs, console and network checks, with little token cost",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/playwright"
+    },
+    {
+      "name": "playwright-mcp",
+      "source": "./plugins/playwright-mcp",
+      "description": "Microsoft's Playwright MCP server — browser tools for long, exploratory sessions where Claude keeps the page open and reacts step by step",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/playwright-mcp"
     }
   ]
 }

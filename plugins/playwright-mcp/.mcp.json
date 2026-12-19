@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"],
+      "env": {
+        "PLAYWRIGHT_MCP_HEADLESS": "${user_config.headless}",
+        "PLAYWRIGHT_MCP_BROWSER": "${user_config.browser}",
+        "PLAYWRIGHT_MCP_CAPS": "${user_config.caps}",
+        "PLAYWRIGHT_MCP_ISOLATED": "${user_config.isolated}"
+      }
+    }
+  }
+}

@@ -36,6 +36,8 @@ Then install the plugins you want:
 | [hindsight](plugins/hindsight) | Shared long-term memory on your own Hindsight server: Claude recalls what you and your other agents told it, loads your standing rules at session start, and saves what is worth keeping when a session ends | `/plugin install hindsight@malanka-marketplace` |
 | [skill-finder](plugins/skill-finder) | Finds a ready-made skill (SKILL.md) or MCP server for your task in the findskills.org catalog; one search per request, shows each result with its findskills.org link and author | `/plugin install skill-finder@malanka-marketplace` |
 | [java-core](plugins/java-core) | Base plugin for every Java project: `conventions` (readable, well-structured Java code; loads on `.java` files) and `setup` (run with `/java-core:setup`: detects the build, Java version and test stack, checks the JDK, writes a Java section into the project's `CLAUDE.md`) | `/plugin install java-core@malanka-marketplace` |
+| [playwright](plugins/playwright) | A real browser through Microsoft's Playwright CLI: Claude opens and reads pages or your local app, clicks, fills forms, takes screenshots and PDFs, checks console and network; costs tokens only when used | `/plugin install playwright@malanka-marketplace` |
+| [playwright-mcp](plugins/playwright-mcp) | Microsoft's Playwright MCP server: browser tools for long, exploratory sessions; settings for headless, browser, extra tools and a kept or isolated profile | `/plugin install playwright-mcp@malanka-marketplace` |
 
 ## Adding Plugins to This Marketplace
 
