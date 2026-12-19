@@ -1,0 +1,10 @@
+{
+  "name": "playwright",
+  "version": "0.1.0",
+  "description": "Browser for Claude Code through Microsoft's Playwright CLI: open pages, read them, click, fill forms, take screenshots and PDFs, check console and network, with little token cost",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["playwright", "browser", "web", "automation", "testing", "cli"]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "playwright-mcp",
+  "version": "0.1.0",
+  "description": "Microsoft's Playwright MCP server for Claude Code: browser tools for long, exploratory sessions where Claude keeps the page open and reacts to it step by step",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["playwright", "browser", "web", "automation", "mcp"],
+  "userConfig": {
+    "headless": {
+      "type": "boolean",
+      "title": "Headless",
+      "description": "Run the browser without a window. Turn off to watch Claude work in a visible window (needs a display).",
+      "default": true
+    },
+    "browser": {
+      "type": "string",
+      "title": "Browser",
+      "description": "chromium (Playwright's own build, installed with `npx @playwright/mcp@latest install-browser chrome-for-testing`), chrome or msedge (your installed browser), firefox or webkit.",
+      "default": "chromium"
+    },
+    "caps": {
+      "type": "string",
+      "title": "Extra tools",
+      "description": "Comma-separated extra tool groups: vision (click by screen coordinates), pdf (save page as PDF), devtools (tracing, video, highlights). Empty keeps only the standard tools.",
+      "default": ""
+    },
+    "isolated": {
+      "type": "boolean",
+      "title": "Isolated profile",
+      "description": "Keep the browser profile in memory, so nothing is saved between sessions. Off: logins and cookies are kept in ~/.cache/ms-playwright-mcp.",
+      "default": false
+    }
+  }
+}
