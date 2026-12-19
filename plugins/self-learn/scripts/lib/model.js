@@ -181,7 +181,7 @@ Group the skills by the tool or system they are about: one chat tool, one ticket
 - A skill can be in one group only.
 - "name": the name for the merged skill: the tool or system, lowercase words joined by dashes, at most four words, such as "google-chat", "gitlab-mr", "gradle".
 - "tool": the tool or system in plain words.
-- Include skills marked "not ours" in a group when they are about the same tool: they are never changed, but the user is told about the twin.
+- A skill marked "not ours" joins a group only when it does the same job with that tool as the skills in the group: it is also a how-to for using, setting up or fixing that tool. A skill that only uses or mentions the tool for another job is not a twin; leave it out. Not twins of Google Chat how-tos: a guide to the writing style of chat messages, a process for preparing a meeting that reads a chat. Not twins of GitLab merge-request how-tos: a code-review checklist, a release process that opens a merge request. When unsure, leave a "not ours" skill out: the user is asked to act on every twin, so a wrong one is noise.
 
 Most skill sets have a few groups. An empty list is a fine answer.
 
@@ -192,7 +192,7 @@ const MERGE_INSTRUCTIONS = `You merge several skills of Claude Code, an AI codin
 
 Answer in exactly this form:
 
-NAME: the NAME you were given, unless it clearly does not name the tool.
+NAME: the NAME you were given, unchanged.
 VERIFIED: one line: the proofs the skills give (their VERIFIED lines), shortened, or "not verified".
 DESCRIPTION: one line, at most 400 characters. Name the tool and when to use the skill. List the short error messages the skills cover, and end with "Was: " and the old skill names, so a session that searched for an old name or error still finds it.
 BODY:
