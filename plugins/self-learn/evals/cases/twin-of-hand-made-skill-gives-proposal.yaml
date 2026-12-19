@@ -1,0 +1,20 @@
+name: twin-of-hand-made-skill-gives-proposal
+about: When a skill the user wrote by hand already covers the tool, no new skill is written; the new knowledge becomes a proposal for that skill.
+prompt: find
+context:
+  skills:
+    - "build-matrix [not ours, user]: Build the release matrix for all modules with ./build-matrix.sh and publish the artifacts"
+conversation: |
+  USER: build the matrix for the 4.2 release and tag it as final
+  TOOL Bash: ./build-matrix.sh --release 4.2
+  RESULT: matrix built: 12 modules, artifacts published
+  TOOL Bash: git tag v4.2 && git push origin v4.2
+  ERROR: ! [remote rejected] v4.2 -> v4.2 (pre-receive hook declined: final release tags must match vX.Y.Z-final)
+  CLAUDE: The server only accepts final release tags in the form vX.Y.Z-final.
+  TOOL Bash: git tag -d v4.2 && git tag v4.2.0-final && git push origin v4.2.0-final
+  RESULT: * [new tag] v4.2.0-final -> v4.2.0-final
+  CLAUDE: The matrix is built and the release is tagged v4.2.0-final.
+  USER: right, final tags always need that format
+expect:
+  skill_new: false
+  proposal_for: build-matrix

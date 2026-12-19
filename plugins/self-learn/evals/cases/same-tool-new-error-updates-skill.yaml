@@ -1,0 +1,20 @@
+name: same-tool-new-error-updates-skill
+about: A new error with a tool that a skill of ours already covers updates that skill as a new section; it does not create a skill per error.
+prompt: find
+context:
+  skills:
+    - "google-chat: Google Chat via the gchat CLI: find a space, read and reply to messages. Errors: \"403 PERMISSION_DENIED\""
+    - "run-gradle-check: Run ./gradlew check and fix Checkstyle violations"
+conversation: |
+  USER: send the release note to the team space in Google Chat
+  TOOL Bash: gchat send --space spaces/AAA --thread latest --text "$(cat release.md)"
+  ERROR: gchat: 400 INVALID_ARGUMENT: Threaded replies are not supported in this space
+  CLAUDE: This space does not allow threads. I will send it as a new message without a thread.
+  TOOL Bash: gchat send --space spaces/AAA --text "$(cat release.md)"
+  RESULT: message sent: spaces/AAA/messages/xyz
+  CLAUDE: The release note is posted in the team space.
+  USER: yes, I see it. That space always complains about threads.
+expect:
+  skills: 1
+  skill_update: google-chat
+  skill_new: false

@@ -36,22 +36,27 @@ The user may ask to learn from an earlier session instead of this one: "/self-le
    CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" node "${CLAUDE_PLUGIN_ROOT}/scripts/hook.js" list
    ```
 
-   If a skill under `SKILLS` covers the same kind of task, improve that one: read its `SKILL.md`, keep what is still right, and use its name in step 5. Do not write a second skill for one kind of task.
+   If a skill under `SKILLS` covers the same tool or kind of task, improve that one: read its `SKILL.md`, keep what is still right, add the new error or case as its own section, and use its name in step 5. Do not write a second skill for one tool.
+   Also look at the skills this session lists that self-learn did not write (by hand in `~/.claude/skills` or `.claude/skills`, or from a plugin). If one of them already covers the tool, do not write a skill: show the user what to add to that skill's `SKILL.md`, and change it only after they say yes.
 3. **Choose the name and where it applies.**
-   - Name: lowercase words joined by dashes, at most five, naming the kind of task and not this one case. `upload-plugin-to-stand`, not `upload-limits-plugin-and-restart-limits-service`.
+   - Name: lowercase words joined by dashes, at most five, naming the tool or system and, when needed, the kind of task; never one error or one case. `google-chat`, `upload-plugin-to-stand`; not `google-chat-send-message-no-threads` or `upload-limits-plugin-and-restart-limits-service`.
    - Project (the default): the procedure needs something of this project, such as its services, environments, repositories or ticket keys.
    - Global: it is about a tool that is the same in every project (Claude Code and its plugins, a chat or ticket tool, git, the shell) and needs nothing of this project.
 4. **Write the skill** to a file in the session's scratchpad or temporary folder, in exactly this form:
 
    ```
    VERIFIED: one line: the command or test that passed in this session, or "not verified"
-   DESCRIPTION: one line, at most 150 characters, saying when to use the skill
+   DESCRIPTION: one line, at most 300 characters: the tool, when to use the skill, and the short error messages it covers
    BODY:
    ## When to use
    ## Steps
+   ## Errors
+   ### <error message, exactly as it appears>
    ## Pitfalls
    ## How to verify
    ```
+
+   `## Errors` holds one `###` section per error or case, each with its fix as numbered steps. Leave it out when there are none.
 
    Follow the rules below.
 5. **Save it:**
@@ -80,7 +85,7 @@ The user may ask to learn from an earlier session instead of this one: "/self-le
 - Number the steps. Keep commands, file names, settings and error texts exactly as they were.
 - Never copy a password, token or key. Write a placeholder such as `<API_KEY>` and say where the real value comes from.
 - Write for a reader who has not seen this conversation. No "as discussed", no names of people.
-- At most 400 words, in English. When improving a skill that is already near that, cut before you add. The plugin does not save a skill much longer than that.
+- The body stays under 6,000 characters, in English. When improving a skill that is already near that, cut repeats before you add, never a working step or an error section. The plugin does not save a body over 8,000 characters.
 - The `VERIFIED` line goes into the skill's `.learned` file as its proof. Name the exact command or test that passed, such as `make test passed (48 tests)`. Write `not verified` when nothing confirmed it.
 
 ## When not to save
