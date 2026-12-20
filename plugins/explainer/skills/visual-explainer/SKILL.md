@@ -198,7 +198,8 @@ labelled as a guess; general background is fine when well established ("usually"
 that make the story smoother but are not in the source. Before sending, find each fact of steps 3–4
 in the source sentence by sentence. In chat the same five parts are short bold-labelled blocks; an
 analysis that has several dependent steps gets a page, with "proved" and "not proved" as their own
-visible blocks before the sources.
+visible blocks before the sources. When the reader has to answer someone about the analysis, end
+with a short summary and a draft reply that the page supports.
 
 ## 6. Page: think before any HTML (silent)
 
@@ -308,6 +309,7 @@ in `:root`, and because the kit reads the same variables, every kit diagram take
   the same colour for the same state in the diagram, the demo and the prose.
 - Never: emoji as icons; decorative gradients; a grid of identical shadowed cards as the answer to
   every section; cream + a lone rust accent; Inter or system fonts alone; drop shadow on everything.
+- Give the page rhythm: sections that look different from each other, and one inverse (dark) band.
 - Use the width: prose stays ~65ch, but figures, demos and tables take the full column, and a
   section may put a small diagram beside its text on a wide screen.
 - **Phone is a first-class reader** (many readers open the page on one). A stepped diagram that matters

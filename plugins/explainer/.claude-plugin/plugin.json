@@ -1,6 +1,6 @@
 {
   "name": "explainer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Visual explainer pages on command — explain any thing or a colleague's analysis of a task essence first (why it exists, what it gives, all its parts, then one case), as a short chat answer or one offline HTML page with self-playing step-by-step diagrams and demos that works on a phone and in Safari",
   "author": {
     "name": "Dzmitry Bahaslouski",
