@@ -76,7 +76,7 @@
       "name": "explainer",
       "source": "./plugins/explainer",
       "description": "One visual-explainer skill, run only by command: explains any thing or a task analysis essence first, as a chat answer or one offline HTML page with self-playing step-by-step diagrams and demos (phone and Safari)",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"

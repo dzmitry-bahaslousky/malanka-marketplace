@@ -24,6 +24,8 @@ node --test "plugins/*/test/*.test.js"
 4. Add a row with `/plugin install <name>@malanka-marketplace` to the plugin table in `README.md`.
 5. Bump `version` in `plugin.json` when files that ship behaviour change: `SKILL.md`, hooks, scripts, agents, commands, the manifest. Docs-only changes (README, design notes) keep the current version.
 6. Run the validator.
+7. Change only what the task names. A new plugin touches its own folder, its catalogue entry and its README row. Hooks, other plugins' files and their versions stay as they are unless the task names them. A hook runs on every prompt, so adding one is a product decision for Dima: propose it, do not ship it inside a skill change.
+8. This repo is public. Examples and test data never come from a customer's or employer's system: leave such a file out and say so in the report. Name any new file over 200 KB before committing.
 
 Read a plugin's current behaviour from its own README and code. Old design notes are history.
 
@@ -53,3 +55,4 @@ Claude Code often fails quietly on these: a plugin is skipped, a skill never loa
 | Skill `description` says *when* to use the skill | It is the only part always in context, so it decides whether the skill ever loads | validator checks it exists; wording is on you |
 | Agent `tools` is a comma-separated string, not a YAML list | Lists are rejected | validator |
 | No personal paths (`/Users/<name>`, `/home/<name>`) in shipped files | They break on every other machine | validator |
+| A command-only skill has `disable-model-invocation: true`, and its description says it runs only on `/plugin:skill` | Without the flag the model may load it on its own; the description is what people read in the skill list | nobody: check it in review |
