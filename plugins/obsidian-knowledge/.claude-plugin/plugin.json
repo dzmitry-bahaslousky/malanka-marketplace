@@ -1,0 +1,10 @@
+{
+  "name": "obsidian-knowledge",
+  "version": "0.1.0",
+  "description": "Use an Obsidian vault as long-term knowledge: look there before answering what code and chat don't explain, and keep only what will be needed again",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["obsidian", "knowledge", "notes", "vault"]
+}
