@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up a Java project for Claude Code — find its build tool, Java version, frameworks, test stack and code checkers, check the local JDK and build wrapper, and write a "Java" section with the build and test commands into the project's CLAUDE.md. Runs only when the user calls it with /java-core:setup; never starts on its own.
+description: Set up a Java project for Claude Code — find its build tool, Java version, frameworks, test stack and code checkers, check the local JDK and build wrapper, write a "Java" section with the build and test commands into the project's CLAUDE.md, and offer the java-spring plugin for a Spring project. Runs only when the user calls it with /java-core:setup; never starts on its own.
 disable-model-invocation: true
 ---
 
@@ -11,7 +11,7 @@ The `conventions` skill holds the rules for every Java project. What differs fro
 ## What this skill never does
 
 - Never write or change a file before the user agrees to the exact text.
-- Never install a JDK, Maven, Gradle or anything else. Report what is missing and how to get it.
+- Never install a JDK, Maven, Gradle or anything else. Report what is missing and how to get it. The one exception is the framework plugin in step 4, and only after a clear yes.
 - Never read `.env` files, `application-*.properties`/`.yml` values or other files with secrets. Look at file names and build files only.
 - Never run a full build or the whole test suite. The checks below run only `--version` commands.
 
@@ -85,6 +85,21 @@ Show the user:
 3. The exact section text, and where it goes in `CLAUDE.md` (a new file, a new section, or the lines that change).
 
 Then ask, in the user's language, whether to write it. Write the section only after a clear yes. When the project has no `CLAUDE.md`, create one that holds only this section.
+
+### 4. Offer the framework plugin
+
+Do this step only when step 1 found Spring: Spring Boot, or Spring Framework without Boot (`spring-context`, `spring-webmvc`). Other frameworks have no plugin yet: skip the step.
+
+1. Check whether `java-spring@malanka-marketplace` is already on for this project: run `claude plugin list --json` and look for its `id` with `"enabled": true`. When it is on, say so in one line and stop here.
+2. Otherwise tell the user, in one line, that this is a Spring project and the `java-spring` plugin adds the Spring rules (how Spring works, REST controllers, HTTP clients, tests). Propose installing it for this project only, and show the command:
+
+   ```bash
+   claude plugin install java-spring@malanka-marketplace --scope local
+   ```
+
+   `--scope local` switches it on in `.claude/settings.local.json`, which is for this machine only and is not committed.
+3. Ask separately from the `CLAUDE.md` question. Run the command only after a clear yes; on a no, change nothing. When the command fails (for example, the marketplace has no `java-spring` yet), show its message and suggest `/plugin marketplace update malanka-marketplace`, then trying again.
+4. After installing, tell the user it takes effect in a new session.
 
 ## After writing
 

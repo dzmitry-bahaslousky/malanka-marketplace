@@ -1,6 +1,6 @@
 {
   "name": "java-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Base plugin for every Java project: shared conventions for readable, well-structured Java code, and a setup skill that detects a project's build, Java version and test stack and writes them into its CLAUDE.md",
   "author": {
     "name": "Dzmitry Bahaslouski",
