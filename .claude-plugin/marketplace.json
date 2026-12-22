@@ -175,6 +175,16 @@
       "category": "productivity"
     },
     {
+      "name": "obsidian-knowledge",
+      "source": "./plugins/obsidian-knowledge",
+      "description": "Use an Obsidian vault as long-term knowledge: look there before answering what code and chat don't explain, and keep only what will be needed again",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "productivity"
+    },
+    {
       "name": "skill-finder",
       "source": "./plugins/skill-finder",
       "description": "Finds a ready-made agent skill (SKILL.md) or MCP server for your task in the findskills.org catalog and shows the matches with links and authors",
