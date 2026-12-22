@@ -196,6 +196,17 @@
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/java-core"
     },
     {
+      "name": "java-spring",
+      "source": "./plugins/java-spring",
+      "description": "Spring and Spring Boot conventions for any version: how Spring works (proxies, singletons, auto-configuration, configuration) and the rules that follow, plus REST controllers, HTTP clients and tests, each linked to the official docs",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/java-spring"
+    },
+    {
       "name": "playwright",
       "source": "./plugins/playwright",
       "description": "A real browser for Claude through Microsoft's Playwright CLI — open and read pages, click, fill forms, screenshots, PDFs, console and network checks, with little token cost",
