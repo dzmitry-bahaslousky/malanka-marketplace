@@ -1,0 +1,10 @@
+{
+  "name": "java-spring",
+  "version": "0.1.0",
+  "description": "Spring and Spring Boot conventions for any version: how Spring works (proxies, singletons, auto-configuration, configuration) and the rules that follow, plus REST controllers, HTTP clients and tests, each linked to the official docs",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["java", "spring", "spring-boot", "conventions", "jpa"]
+}
