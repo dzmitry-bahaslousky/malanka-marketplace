@@ -28,16 +28,17 @@ pw snapshot                                       # refs change after the page c
 pw close                                          # always close when done
 ```
 
-- **`--browser chromium`** uses Playwright's own Chromium. Without it the CLI looks for Google Chrome at `/opt/google/chrome` and fails where Chrome is not installed. Use `--browser chrome` or `msedge` only when the user wants their installed browser.
+- **`--browser chromium`** uses Playwright's own Chromium. Without it the CLI looks for Google Chrome at `/opt/google/chrome` and fails where Chrome is not installed. Use `--browser chrome` or `msedge` when the user wants their installed browser, or when Playwright's Chromium is missing (section 3).
 - **Headless by default.** Add `--headed` only when the user wants to watch, and only on a machine with a display.
-- **Snapshot, not screenshot,** to understand a page: it is text, cheap, and gives refs. Take a screenshot only when the look matters (layout, colours, images) or the user asks for one.
+- **Snapshot, not screenshot,** to understand a page: it is text, cheap, and gives refs. Take a screenshot only when the look matters (layout, colours, images) or the user asks for one. On WSL, a screenshot taken right after `open` can show no text, because the page fonts have not loaded yet: wait a few seconds or take a second snapshot first.
 - **Large pages:** `pw find "<text>"` returns only the matching parts of the snapshot. Each action saves the full snapshot to `.playwright-cli/` in the current folder; read that file only when you need it.
 - **Two browsers at once:** `pw -s=<name> <command>` keeps separate named sessions.
 - **Keep logins:** `open --persistent` keeps a profile between runs; `state-save` / `state-load` store and restore cookies and local storage in a file.
 
 ## 3. When it fails
 
-- **`Browser ... is not installed` or `Chromium distribution 'chrome' is not found`:** add `--browser chromium`. If Chromium is missing too, run the install command the error prints (for example `pw install-browser chromium`). The download is about 130 MB and goes to `~/.cache/ms-playwright`.
+- **`Browser "chrome-for-testing" is not installed`:** Playwright's own Chromium is missing. If Google Chrome is installed (`command -v google-chrome`), open with `--browser chrome`: no download needed.
+- **`Chromium distribution 'chrome' is not found`:** add `--browser chromium`. If neither browser is there, run the install command the error prints (for example `pw install-browser chromium`). The download is about 130 MB and goes to `~/.cache/ms-playwright`.
 - **`error while loading shared libraries: libcups.so.2` (or another `.so`) on Linux:** system libraries are missing. `pw install-browser --with-deps chromium` installs them but needs sudo, so ask the user before running it. Without sudo, unpack the libraries into a folder and set `LD_LIBRARY_PATH` to it.
 - **`Missing X server` or `$DISPLAY`:** a headed browser on a machine without a display. Open again without `--headed`.
 - **`The browser 'default' is not open`:** run `open` first. The browser closes itself after an hour without commands.
