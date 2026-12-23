@@ -40,6 +40,7 @@ Then install the plugins you want:
 | [java-spring](plugins/java-spring) | Spring and Spring Boot conventions for any version, built on `java-core`: `conventions` loads on Spring code with five facts about how Spring works and the rules that follow, and opens a short file only when the code needs it (REST controllers, HTTP clients, tests); every rule links to the official docs | `/plugin install java-spring@malanka-marketplace` |
 | [playwright](plugins/playwright) | A real browser through Microsoft's Playwright CLI: Claude opens and reads pages or your local app, clicks, fills forms, takes screenshots and PDFs, checks console and network; costs tokens only when used | `/plugin install playwright@malanka-marketplace` |
 | [playwright-mcp](plugins/playwright-mcp) | Microsoft's Playwright MCP server: browser tools for long, exploratory sessions; settings for headless, browser, extra tools and a kept or isolated profile | `/plugin install playwright-mcp@malanka-marketplace` |
+| [impeccable](https://github.com/pbakaus/impeccable) | Frontend design skill by Paul Bakaus, linked from its own repo: `/impeccable audit`, `critique`, `polish` and other commands for websites and app UI. Its hooks check UI files after edits and download a checker program from the author's GitHub on first use | `/plugin install impeccable@malanka-marketplace` |
 
 ## Adding Plugins to This Marketplace
 
