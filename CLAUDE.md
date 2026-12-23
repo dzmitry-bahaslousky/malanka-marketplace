@@ -26,6 +26,7 @@ node --test "plugins/*/test/*.test.js"
 6. Run the validator.
 7. Change only what the task names. A new plugin touches its own folder, its catalogue entry and its README row. Hooks, other plugins' files and their versions stay as they are unless the task names them. A hook runs on every prompt, so adding one is a product decision for Dima: propose it, do not ship it inside a skill change.
 8. This repo is public. Examples and test data never come from a customer's or employer's system: leave such a file out and say so in the report. Name any new file over 200 KB before committing.
+9. Write every file of a plugin in English: skills, descriptions, templates, README, examples and test data. To make a skill load on requests in other languages, write "in any language" in its description instead of adding translated phrases. Claude still answers in the user's language. Some older plugins have Russian text; translate it only when the task names that plugin.
 
 Read a plugin's current behaviour from its own README and code. Old design notes are history.
 
