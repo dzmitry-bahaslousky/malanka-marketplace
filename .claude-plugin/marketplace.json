@@ -237,6 +237,21 @@
       },
       "category": "development",
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/playwright-mcp"
+    },
+    {
+      "name": "impeccable",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "path": "plugin",
+        "ref": "skill-v4.13.20"
+      },
+      "description": "Frontend design skill by Paul Bakaus: design, critique, audit, polish and animate websites and app UI with 24 commands, plus hooks that check edited UI files for design mistakes",
+      "author": {
+        "name": "Paul Bakaus"
+      },
+      "category": "design",
+      "homepage": "https://impeccable.style"
     }
   ]
 }
