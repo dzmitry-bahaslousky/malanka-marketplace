@@ -228,6 +228,17 @@
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/api-design"
     },
     {
+      "name": "framing",
+      "source": "./plugins/framing",
+      "description": "Frame an idea before building it: clarify asks a few questions about why and what result, write records the idea as a one-page intent.md",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "productivity",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/framing"
+    },
+    {
       "name": "playwright",
       "source": "./plugins/playwright",
       "description": "A real browser for Claude through Microsoft's Playwright CLI — open and read pages, click, fill forms, screenshots, PDFs, console and network checks, with little token cost",

@@ -1,0 +1,10 @@
+{
+  "name": "framing",
+  "version": "0.1.0",
+  "description": "Frame an idea before building it: clarify asks a few questions about why and what result, write records the idea as a one-page intent.md",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["idea", "intent", "requirements", "questions", "planning"]
+}
