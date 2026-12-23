@@ -1,0 +1,231 @@
+openapi: 3.1.0
+info:
+  title: Library API
+  version: "1.0"
+  description: Readers, books and loans of a city library.
+servers:
+  - url: https://api.library.example/v1
+security:
+  - oauth: [library]
+paths:
+  /readers:
+    get:
+      operationId: searchReaders
+      summary: Search readers
+      parameters:
+        - { name: passportNumber, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Readers found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    maxItems: 20
+                    items: { $ref: "#/components/schemas/Reader" }
+        "404": { description: No reader matches }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /readers/{readerId}:
+    parameters:
+      - { name: readerId, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getReader
+      summary: Read a reader
+      responses:
+        "200":
+          description: The reader
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reader" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    patch:
+      operationId: updateReader
+      summary: Update a reader. Set status to CLOSED to close the reader's card
+      requestBody:
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                address: { type: string }
+                status: { type: string, enum: [ACTIVE, CLOSED] }
+      responses:
+        "200":
+          description: The updated reader
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reader" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /books:
+    get:
+      operationId: listBooks
+      summary: List all books of the library
+      responses:
+        "200":
+          description: All books
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Book" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    post:
+      operationId: addBook
+      summary: Add a book to the catalogue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, genreCode]
+              properties:
+                title: { type: string, maxLength: 300 }
+                genreCode: { type: integer, description: Internal code of the genre }
+      responses:
+        "201":
+          description: Book added
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Book" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /loans:
+    get:
+      operationId: listLoans
+      summary: List loans
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200":
+          description: Loans
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Loan" }
+                  next: { type: string }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    post:
+      operationId: createLoan
+      summary: Lend a book and charge the deposit to the reader's card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bookId, period]
+              properties:
+                bookId: { type: string }
+                period: { type: integer, description: Days }
+      responses:
+        "201":
+          description: Loan created
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Loan" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "409": { description: The book is already lent }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /loans/{loanId}:
+    parameters:
+      - { name: loanId, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: deleteLoan
+      summary: Erase a loan from the history
+      responses:
+        "204": { description: Erased }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+components:
+  securitySchemes:
+    oauth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.library.example/authorize
+          tokenUrl: https://auth.library.example/token
+          scopes:
+            library: Work with the library
+  schemas:
+    Reader:
+      type: object
+      required: [id, name, status]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        address: { type: string }
+        status: { type: string, enum: [ACTIVE, CLOSED] }
+    Book:
+      type: object
+      required: [id, title, genreCode]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        genreCode: { type: integer }
+    Loan:
+      type: object
+      required: [id, bookId, period, dueDate, deposit]
+      properties:
+        id: { type: string }
+        bookId: { type: string }
+        period:
+          type: object
+          properties:
+            value: { type: integer }
+            unit: { type: string, enum: [DAY] }
+        dueDate: { type: string, format: date }
+        deposit: { type: number }
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              pointer: { type: string }
+              detail: { type: string }
+  responses:
+    InvalidRequest:
+      description: Every problem found in the request, each with its place
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: No such item
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ServerError:
+      description: Unexpected error
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            title: Internal error
+            status: 500
+            detail: "PSQLException: connection to db-loans-01:5432 refused"
