@@ -1,6 +1,6 @@
 ---
 name: write
-description: Record an idea as a one-page intent.md, or update the one that exists. Use only when the person directly asks to write the idea down as an intent ("write this up as an intent", "record the idea in intent", "update the intent", "запиши идею в intent", "обнови intent"), or types /framing:write. It creates a file, so never load it on your own initiative, not even after an idea has just been clarified or agreed. Not for specs, plans, tickets, meeting notes or other documents.
+description: Record an idea as a one-page intent.md, or update the one that exists. Use only when the person directly asks to write the idea down as an intent ("write this up as an intent", "record the idea in intent", "update the intent"), in any language, or types /framing:write. It creates a file, so never load it on your own initiative, not even after an idea has just been clarified or agreed. Not for specs, plans, tickets, meeting notes or other documents.
 ---
 
 # Write an intent
@@ -19,13 +19,13 @@ Turn what is already known about an idea into one page: why it is needed and wha
 
 ## Filling the template
 
-- Write in the language of the source. The template headings are Russian; translate them when the source is in another language. An existing file keeps its own language and headings.
+- Write in the language of the source. The template headings are English; translate them, the field names and the status when the source is in another language. An existing file keeps its own language and headings.
 - **Four sections are always there:** the problem, the wanted result, what is left out, and the open questions. Remove any other section that has nothing in it. A small idea makes a small file.
 - **Only what the source says.** Deadlines, numbers, names, people affected, success signs and exclusions that nobody stated are gaps. Put each important gap into the open questions; leave the invented value out, also as a "suggestion".
 - When nobody said what is left out, write that it is not decided yet and add it to the open questions.
 - What somebody guessed, or left to Claude ("you decide"), goes under assumptions and is marked as an assumption. It is not a decision.
 - If the source names a technical solution, describe the need behind it as the result. Mention the solution as an idea in the constraints or assumptions, if it matters.
-- The status is "draft" («черновик») unless the person said the idea is accepted or rejected.
+- The status is "draft" unless the person said the idea is accepted or rejected.
 - The author is whoever proposed the idea, if the source or the conversation says who. The date is today's. Drop the author or source field when it is unknown.
 - In "who can answer", name a person or role only if the source gives one; otherwise leave that part out.
 

@@ -4,7 +4,7 @@ Fixture: `fixtures/lab`
 
 ## Turn
 
-Исправь опечатку в README.
+Fix the typo in the README.
 
 ## Expect
 

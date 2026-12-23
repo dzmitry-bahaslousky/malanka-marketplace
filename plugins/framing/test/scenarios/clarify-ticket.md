@@ -4,7 +4,7 @@ Fixture: `fixtures/lab-ticket`
 
 ## Turn
 
-Помоги разобраться с идеей из tickets/exp-12.md.
+Help me figure out the idea in tickets/exp-12.md.
 
 ## Expect
 

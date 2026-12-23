@@ -1,17 +1,17 @@
-# Видеть запущенные эксперименты
+# See running experiments
 
-Статус: черновик
-Автор: Аня   Дата: 2026-11-05
+Status: draft
+Author: Anna   Date: 2026-11-05
 
-## Проблема
-Марк и Олег два дня гоняли один и тот же эксперимент, потому что не знали друг о друге. Сейчас спрашивают в чате.
+## Problem
+Mark and Oleg both ran the same experiment for two days, because they did not know about each other. Today they ask in the chat.
 
-## Желаемый результат
-Перед запуском человек видит, какие эксперименты уже идут.
+## Wanted result
+Before starting, a person sees which experiments are already running.
 
-## Не делаем
-- Графики: для решения «запускать или нет» они не нужны.
+## Not doing
+- Charts: they do not help to decide whether to start.
 
-## Открытые вопросы
-- Сколько времени не жалко на эту идею? → Аня
-- Нужна ли история завершённых экспериментов?
+## Open questions
+- How much time is this idea worth? → Anna
+- Do we need a history of finished experiments?

@@ -1,29 +1,29 @@
-# <Название идеи>
+# <Name of the idea>
 
-Статус: черновик | принято | отклонено
-Автор: <кто предложил>   Дата: <дата>   Источник: <тикет или ссылка, если есть>
+Status: draft | accepted | rejected
+Author: <who proposed it>   Date: <date>   Source: <ticket or link, if there is one>
 
-## Проблема
-<Конкретный случай: кто, что пытался сделать, что помешало. Как обходятся сейчас.>
+## Problem
+<A concrete case: who, what they tried to do, what got in the way. How they manage today.>
 
-## Желаемый результат
-<Что изменится для человека. Без технического решения.>
+## Wanted result
+<What changes for the person. No technical solution.>
 
-## Как поймём, что получилось
-- <Признак, который можно проверить>
+## How we will know it worked
+- <A sign that can be checked>
 
-## Кого и что затронет
-<Люди, системы, данные>
+## Who and what it affects
+<People, systems, data>
 
-## Ограничения
-- Сколько времени не жалко: <срок>
-- <Технические, юридические и другие>
+## Constraints
+- Time it is worth: <how long>
+- <Technical, legal and other>
 
-## Не делаем
-- <Что исключили и почему>
+## Not doing
+- <What is left out and why>
 
-## Предположения и риски
-- <Что считаем верным, но не проверили>
+## Assumptions and risks
+- <What we take as true but have not checked>
 
-## Открытые вопросы
-- <Вопрос> → <кто может ответить>
+## Open questions
+- <Question> → <who can answer>

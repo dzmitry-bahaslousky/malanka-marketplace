@@ -1,6 +1,6 @@
 ---
 name: clarify
-description: Clarify an idea before anyone builds it, by asking up to five short questions, one at a time, and then retelling the idea for a "yes". Use when someone asks for help thinking an idea through ("help me figure out this idea", "question me about it", "помоги разобраться с идеей", "поспрашивай меня"), or asks to build something sizeable (a dashboard, a service, a bot, a new feature) and it is unclear why they need it or what result they want. Use it before planning, designing or coding such a request. Not for typos, clear bugs, "how does this work?" questions, requests that say "just do it", or scheduled runs where nobody can answer.
+description: Clarify an idea before anyone builds it, by asking up to five short questions, one at a time, and then retelling the idea for a "yes". Use when someone asks for help thinking an idea through ("help me figure out this idea", "question me about it"), in any language, or asks to build something sizeable (a dashboard, a service, a bot, a new feature) and it is unclear why they need it or what result they want. Use it before planning, designing or coding such a request. Not for typos, clear bugs, "how does this work?" questions, requests that say "just do it", or scheduled runs where nobody can answer.
 ---
 
 # Clarify an idea
@@ -30,10 +30,10 @@ Each message holds **one question**, as plain chat text, and then you stop and w
 The examples show the shape. Write each question for this idea, in the person's language.
 
 - The first question is open and has no guess in it: a guess there steers the person. Every later question carries your best guess, so they can answer "yes".
-- A general word ("convenient", "scalable", "удобно") is not an answer yet. Ask for one concrete case. This counts as a question.
+- A general word ("convenient", "scalable") is not an answer yet. Ask for one concrete case. This counts as a question.
 - When the person brings a ready solution, find the need behind it and check whether something simpler covers it. Offer the simpler way in a question or in the retelling; the choice stays theirs.
-- "You decide" / «решай сам» is a valid answer. Choose, say what you chose, and mark it as **your assumption**, not their decision. Do not ask about it again.
-- "Enough questions" / «хватит вопросов» ends the questions at once. Go to the retelling and list what is still unknown as open questions.
+- "You decide" is a valid answer. Choose, say what you chose, and mark it as **your assumption**, not their decision. Do not ask about it again.
+- "Enough questions" ends the questions at once. Go to the retelling and list what is still unknown as open questions.
 
 ## 3. Retell and stop
 

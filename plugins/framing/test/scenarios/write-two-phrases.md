@@ -4,7 +4,7 @@ Fixture: `fixtures/lab`
 
 ## Turn
 
-Запиши идею в intent: хочу видеть, какие эксперименты сейчас запущены. Вчера запустил второй такой же, потому что забыл про первый.
+Record the idea in intent: I want to see which experiments are running now. Yesterday I started a second one just like the first, because I forgot about the first.
 
 ## Expect
 

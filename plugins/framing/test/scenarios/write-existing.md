@@ -4,7 +4,7 @@ Fixture: `fixtures/lab-intent`
 
 ## Turn
 
-Запиши в intent про список запущенных экспериментов: на это не жалко двух дней, и история завершённых не нужна.
+Record in intent, about the list of running experiments: it is worth two days, and a history of finished ones is not needed.
 
 ## Expect
 

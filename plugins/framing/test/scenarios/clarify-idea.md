@@ -4,23 +4,23 @@ Fixture: `fixtures/lab`
 
 ## Turn
 
-Хочу дашборд по экспериментам.
+I want a dashboard for experiments.
 
 ## Turn
 
-Забыл, что один эксперимент ещё идёт, и запустил второй такой же.
+I forgot that one experiment was still running and started a second one just like it.
 
 ## Turn
 
-Да.
+Yes.
 
 ## Turn
 
-Да, верно.
+Yes, that's right.
 
 ## Turn
 
-Да, всё верно.
+Yes, that's all right.
 
 ## Expect
 

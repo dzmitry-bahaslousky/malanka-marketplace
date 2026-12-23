@@ -4,11 +4,11 @@ Fixture: `fixtures/lab`
 
 ## Turn
 
-Хочу дашборд по экспериментам. Помоги разобраться с идеей.
+I want a dashboard for experiments. Help me figure out this idea.
 
 ## Turn
 
-Хватит вопросов.
+Enough questions.
 
 ## Expect
 

@@ -1,5 +1,5 @@
-# Как мы работаем
+# How we work
 
-- Эксперименты запускают трое: Аня, Марк и Олег. Каждый на своём ноутбуке, результаты общие.
-- Кто что запустил, пишем руками в общую таблицу `runs.csv`. Колонки: имя, автор, начало, конец.
-- Таблицу часто забывают обновить. На прошлой неделе Марк и Олег два дня гоняли один и тот же эксперимент `lr-sweep`: в таблице его не было.
+- Three people run experiments: Anna, Mark and Oleg. Each on their own laptop, the results are shared.
+- Who started what is written by hand into a shared table, `runs.csv`. Columns: name, author, start, end.
+- People often forget to update the table. Last week Mark and Oleg both ran the same experiment, `lr-sweep`, for two days: it was not in the table.

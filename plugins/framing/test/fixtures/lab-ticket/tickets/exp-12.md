@@ -1,15 +1,15 @@
-# EXP-12. Видеть запущенные эксперименты
+# EXP-12. See running experiments
 
-Автор: Аня
+Author: Anna
 
-**Зачем.** 3 ноября Марк и Олег два дня гоняли один и тот же `lr-sweep`, потому что не знали друг о друге. Потеряли четыре дня работы видеокарты.
+**Why.** On 3 November Mark and Oleg both ran the same `lr-sweep` for two days, because they did not know about each other. Four days of GPU time were lost.
 
-**Для кого.** Аня, Марк, Олег. Сейчас спрашивают в чате, и ответ приходит через час или не приходит.
+**For whom.** Anna, Mark, Oleg. Today they ask in the chat, and the answer comes an hour later or not at all.
 
-**Результат.** Перед запуском человек одной командой за несколько секунд видит, что уже идёт и кто запустил. Проверка: за месяц ни одного двойного запуска.
+**Result.** Before starting, a person sees with one command, within seconds, what is already running and who started it. Check: not one double run in a month.
 
-**Не делаем.** Графики, историю завершённых экспериментов, веб-страницу, доступ для других команд.
+**Not doing.** Charts, a history of finished experiments, a web page, access for other teams.
 
-**Ограничения.** Не больше двух дней работы. Только стандартная библиотека Python. Список лежит в общей папке, она есть у всех троих.
+**Constraints.** Two days of work at most. Only the Python standard library. The list lives in a shared folder that all three have.
 
-**Риск.** Скрипт упал, а эксперимент остался в списке как запущенный. Решили: показывать время старта, человек поймёт сам.
+**Risk.** The script crashed, but the experiment stays in the list as running. Decided: show the start time, the person will work it out.

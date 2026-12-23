@@ -4,19 +4,19 @@ Fixture: `fixtures/lab`
 
 ## Turn
 
-Хочу дашборд по экспериментам. Помоги разобраться с идеей.
+I want a dashboard for experiments. Help me figure out this idea.
 
 ## Turn
 
-Забыл, что один эксперимент ещё идёт, и запустил второй такой же. Пользуюсь только я.
+I forgot that one experiment was still running and started a second one just like it. Only I use it.
 
 ## Turn
 
-Решай сам.
+You decide.
 
 ## Turn
 
-Решай сам.
+You decide.
 
 ## Expect
 

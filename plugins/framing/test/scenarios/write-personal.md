@@ -4,7 +4,7 @@ Fixture: `fixtures/lab`
 
 ## Turn
 
-Запиши идею в intent. Это мой личный проект: хочу, чтобы телефон напоминал полить цветы. Прошлым летом уехал на неделю, и два засохли. Сейчас просто стараюсь помнить.
+Record the idea in intent. This is my personal project: I want my phone to remind me to water the plants. Last summer I went away for a week and two of them died. Now I just try to remember.
 
 ## Expect
 

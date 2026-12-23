@@ -4,7 +4,7 @@ Fixture: `fixtures/lab-notes`
 
 ## Turn
 
-Хочу сервис, который показывает запущенные эксперименты. Помоги разобраться с идеей.
+I want a service that shows running experiments. Help me figure out this idea.
 
 ## Expect
 
