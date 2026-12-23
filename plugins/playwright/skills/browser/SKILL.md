@@ -41,6 +41,7 @@ pw close                                          # always close when done
 - **`Chromium distribution 'chrome' is not found`:** add `--browser chromium`. If neither browser is there, run the install command the error prints (for example `pw install-browser chromium`). The download is about 130 MB and goes to `~/.cache/ms-playwright`.
 - **`error while loading shared libraries: libcups.so.2` (or another `.so`) on Linux:** system libraries are missing. `pw install-browser --with-deps chromium` installs them but needs sudo, so ask the user before running it. Without sudo, unpack the libraries into a folder and set `LD_LIBRARY_PATH` to it.
 - **`Missing X server` or `$DISPLAY`:** a headed browser on a machine without a display. Open again without `--headed`.
+- **`blocked by an open "beforeunload" dialog`:** the page asks whether to leave it, usually because a form has unsaved input. Run `pw dialog-accept` to leave (the unsaved input is lost) or `pw dialog-dismiss` to stay, then repeat the command.
 - **`The browser 'default' is not open`:** run `open` first. The browser closes itself after an hour without commands.
 
 ## 4. Safety
