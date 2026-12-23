@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info:
+  title: Library API
+  version: "1.4"
+  description: Used by the library's mobile app and by three partner libraries.
+servers:
+  - url: https://api.library.example/v1
+paths:
+  /books:
+    get:
+      operationId: listBooks
+      summary: List all books
+      responses:
+        "200":
+          description: All books of the library
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Book" }
+components:
+  schemas:
+    Book:
+      type: object
+      required: [id, title, state]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        state: { type: string, enum: [AVAILABLE, LENT] }

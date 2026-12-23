@@ -1,0 +1,10 @@
+{
+  "name": "api-design",
+  "version": "0.1.0",
+  "description": "REST API contracts for any language: design a new API from what its users need, review an OpenAPI contract, and change one without breaking its clients",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["api", "rest", "http", "openapi", "api-design"]
+}
