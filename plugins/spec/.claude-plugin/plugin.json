@@ -1,0 +1,10 @@
+{
+  "name": "spec",
+  "version": "0.1.0",
+  "description": "Agree how one task should work before it is coded: write puts it on one page in spec/, and keeps costly choices with their reasons in decisions/",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["spec", "design", "decisions", "adr", "planning"]
+}
