@@ -252,6 +252,36 @@
       },
       "category": "design",
       "homepage": "https://impeccable.style"
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
+        "ref": "v2.15.0",
+        "sha": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5"
+      },
+      "description": "UI design system by product type: a searchable local database of styles, colour palettes, font pairings, charts and UX rules for web, mobile and desktop apps, plus skills for brand, banners and slides",
+      "author": {
+        "name": "nextlevelbuilder"
+      },
+      "category": "design",
+      "homepage": "https://uupm.cc"
+    },
+    {
+      "name": "taste-skill",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Leonxlnx/taste-skill.git",
+        "ref": "v2.6.0",
+        "sha": "7de35f0ae302b709f3d3e402d637288bd0298632"
+      },
+      "description": "Distinctive landing pages, portfolios and promo sites: takes the design direction from the brief, checks the page in a local browser, and includes a separate copywriting skill",
+      "author": {
+        "name": "leonxlnx"
+      },
+      "category": "design",
+      "homepage": "https://tasteskill.dev"
     }
   ]
 }
