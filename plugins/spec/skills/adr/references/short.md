@@ -13,4 +13,4 @@ Status: proposed | accepted | superseded by <NNNN>   Date: <date>
 <Which one and why. While the status is proposed: the recommendation and what it assumes.>
 
 ## What follows
-<What becomes easier, what becomes harder, when to look at this again.>
+<What becomes easier, what becomes harder, how we notice that the decision is not followed, when to look at this again.>

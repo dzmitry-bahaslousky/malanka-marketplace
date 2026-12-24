@@ -241,7 +241,7 @@
     {
       "name": "spec",
       "source": "./plugins/spec",
-      "description": "Agree how one task should work before it is coded: write puts it on one page in spec/, and keeps costly choices with their reasons in decisions/",
+      "description": "Agree how one task should work before it is coded: write puts it on one page in spec/. Record costly decisions with their reasons: adr compares the options and writes an ADR in the project's own template, or in a short or detailed one",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"

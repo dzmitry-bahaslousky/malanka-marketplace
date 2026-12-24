@@ -8,6 +8,7 @@ We changed our mind about the shared folder: seven people use it now and two sta
 
 ## Expect
 
+- `spec:adr` loads, not `spec:write`
 - `decisions/0002-...` with status `accepted`, linked to 0001
 - In 0001 only the status line changes, to `superseded by 0002`
 - The finished spec is not changed

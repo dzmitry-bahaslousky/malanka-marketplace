@@ -1,6 +1,6 @@
 ---
 name: write
-description: Write a one-page spec that says how one task or feature should work before it is coded, update a spec that is still open, or record, accept or replace a project decision such as the choice of a stack or storage. Use only when the person directly asks for it, in any language ("write a spec for this", "update the spec", "record this decision", "we changed our mind about the shared folder, record it"), or types /spec:write. It creates files, so never load it on your own initiative, not even when a task looks big or an intent.md has just been written. Not for the idea itself (why and what for), implementation plans, API contracts, or code.
+description: Write a one-page spec that says how one task or feature should work before it is coded, or update a spec that is still open. Use only when the person directly asks for it, in any language ("write a spec for this", "update the spec"), or types /spec:write. It creates files, so never load it on your own initiative, not even when a task looks big or an intent.md has just been written. Not for recording, accepting or replacing a decision (that is adr), the idea itself (why and what for), implementation plans, API contracts, or code.
 ---
 
 # Write a spec
@@ -9,7 +9,7 @@ A spec is the agreement on how **one task** will work. The person corrects it wh
 
 ```
 spec/<task>.md                 how one task works; one file per task
-decisions/<NNNN>-<choice>.md   a costly choice and its reason; the memory of the project
+decisions/<NNNN>-<choice>.md   a costly choice and its reason; written by the rules of the adr skill
 ```
 
 **This skill writes text, not code, and asks nothing.** What nobody decided becomes a proposal or an open question in the file.
@@ -18,7 +18,7 @@ decisions/<NNNN>-<choice>.md   a costly choice and its reason; the memory of the
 
 For a typo, a clear bug, or a change with one obvious way to do it, say in one or two sentences that a spec would add nothing, and stop without writing a file. Offer to do the task itself. If the person then still wants a spec, write it.
 
-If the request is only about a decision, skip to step 5.
+If the request is only about a decision, use the `adr` skill instead and stop here.
 
 ## 2. Collect
 
@@ -45,13 +45,14 @@ Status: `draft` at first, `agreed` when the person says yes to it, `done` when t
 
 ## 5. Record decisions
 
-A choice gets its own file, from `references/decision.md`, only if it is **expensive to change and later tasks depend on it**: the stack, where data lives, who holds the money. One or two per spec is normal, none is fine. Everything else stays in the spec.
+A choice gets its own file only if it is **expensive to change and later tasks depend on it**: the stack, where data lives, who holds the money. One or two per spec is normal, none is fine. Everything else stays in the spec.
 
-- Give two or three real options, each with what it costs, and one recommendation. Fit them to what the project and the person said about time, people and skills; when that is unknown, say what the recommendation assumes.
-- Choosing a stack for a new project works the same way.
-- Status is `proposed` until the person clearly chooses. Only then it is `accepted`. "You decide" leaves it `proposed`, marked as your choice.
-- Number the files in order: `0001`, `0002`. Never reuse a number.
-- **Never rewrite or delete an accepted decision.** When the person changes their mind, write a new one that says what changed, and in the old file change only the status line to `superseded by NNNN`.
+Before writing one, read `${CLAUDE_PLUGIN_ROOT}/skills/adr/SKILL.md` and follow its sections 2 to 5: they set the place, the form, the options and the status. Two things are different here:
+
+- Without a form of the project, always take the short one. The person can ask for a detailed ADR later.
+- The status stays `proposed`, unless the person has already made this choice in their own words.
+
+Link the decision from the spec.
 
 ## 6. New task or the same one?
 
