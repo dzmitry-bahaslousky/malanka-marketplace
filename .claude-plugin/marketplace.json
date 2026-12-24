@@ -239,6 +239,17 @@
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/framing"
     },
     {
+      "name": "spec",
+      "source": "./plugins/spec",
+      "description": "Agree how one task should work before it is coded: write puts it on one page in spec/, and keeps costly choices with their reasons in decisions/",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "productivity",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/spec"
+    },
+    {
       "name": "playwright",
       "source": "./plugins/playwright",
       "description": "A real browser for Claude through Microsoft's Playwright CLI — open and read pages, click, fill forms, screenshots, PDFs, console and network checks, with little token cost",
