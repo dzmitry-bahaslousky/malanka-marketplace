@@ -1,10 +1,10 @@
 {
   "name": "skill-finder",
-  "version": "0.1.0",
-  "description": "Finds a ready-made agent skill (SKILL.md) or MCP server for your task in the findskills.org catalog and shows the matches with links and authors",
+  "version": "0.2.0",
+  "description": "Suggests which plugins of your marketplace fit the current project and installs them after a yes; finds a ready-made agent skill (SKILL.md) or MCP server for a task in the findskills.org catalog",
   "author": {
     "name": "Dzmitry Bahaslouski",
     "email": "dzmitry.bahaslouski.jcs@gmail.com"
   },
-  "keywords": ["skills", "mcp", "search", "findskills", "catalog"]
+  "keywords": ["skills", "mcp", "search", "findskills", "catalog", "plugins", "project-setup"]
 }
