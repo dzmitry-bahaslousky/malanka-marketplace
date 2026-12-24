@@ -187,7 +187,7 @@
     {
       "name": "skill-finder",
       "source": "./plugins/skill-finder",
-      "description": "Finds a ready-made agent skill (SKILL.md) or MCP server for your task in the findskills.org catalog and shows the matches with links and authors",
+      "description": "Suggests which plugins of your marketplace fit the current project and installs them after a yes; finds a ready-made agent skill (SKILL.md) or MCP server for a task in the findskills.org catalog",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"

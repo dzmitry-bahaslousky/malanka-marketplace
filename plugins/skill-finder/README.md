@@ -1,8 +1,25 @@
 # skill-finder
 
-Finds a ready-made agent skill (SKILL.md) or MCP server for your task in the [findskills.org](https://findskills.org) catalog.
+Two ways to get the right tools for your work: `suggest` picks from your own plugin marketplace for the current project, `find` searches the public [findskills.org](https://findskills.org) catalog for one task.
 
 ## Skills
+
+### `suggest`
+
+Ask "which plugins fit this project?" in any language, or type `/skill-finder:suggest`. Claude looks at the project and names at most five plugins: what to install now, what to add later and when, and which technology no plugin covers. Each one comes with its reason: a file, an accepted decision or your own words.
+
+| Project | What it goes by |
+|---|---|
+| New, nothing agreed | Nothing to go by yet: only plugins that help to agree on the idea |
+| New, stack chosen | Accepted decisions and specs (`decisions/`, `spec/`, `intent/`). A decision that is still `proposed` does not count |
+| Existing | Build files, dependencies, migrations, code |
+| Changed since last time | The same; what is already on is not offered again |
+
+It installs only after you say yes, and only for this project on this machine (`--scope local`). It never starts by itself during ordinary work.
+
+The list of plugins comes from `claude plugin list --available --json`, so there is no table to keep up to date: a new plugin is judged by its description. `scripts/catalog.js` cuts that output down to one marketplace, `malanka-marketplace` unless you name another: `/skill-finder:suggest <marketplace>`. A plugin that was published recently appears after `/plugin marketplace update`. Needs `node`.
+
+To play the test scenarios: `test/run-scenario.sh <name>`, with the names in `test/scenarios/`. They start real Claude sessions, but install nothing.
 
 ### `find`
 
