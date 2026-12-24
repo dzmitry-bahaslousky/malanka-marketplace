@@ -39,6 +39,8 @@ The request is one line:
 curl -sS -G --max-time 20 -w "\n%{http_code}" --variable "%FINDSKILLS_API_KEY=" --expand-header "Authorization: Bearer {{FINDSKILLS_API_KEY:trim}}" --data-urlencode "q=anki flashcards" --data-urlencode "limit=5" https://findskills.org/api/v1/search | node "${CLAUDE_PLUGIN_ROOT}/skills/find/scripts/format.js"
 ```
 
+This command is all the skill may run without asking you: `allowed-tools` in its `SKILL.md` spells it out, with only the search words left open. Any other command goes through your normal permission prompt, including a lookup of one skill by its id. When you change the command, change the rule too; a test compares them.
+
 curl takes the key from the environment itself, so the command has no shell-specific parts. When `FINDSKILLS_API_KEY` is not set, the header goes out empty and the API answers as for a guest.
 
 ### On Windows

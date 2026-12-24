@@ -1,6 +1,6 @@
 {
   "name": "skill-finder",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Suggests which plugins of your marketplace fit the current project and installs them after a yes; finds a ready-made agent skill (SKILL.md) or MCP server for a task in the findskills.org catalog",
   "author": {
     "name": "Dzmitry Bahaslouski",
