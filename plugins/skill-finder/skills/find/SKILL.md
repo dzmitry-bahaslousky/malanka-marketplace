@@ -2,7 +2,9 @@
 name: find
 description: Find a ready-made agent skill (SKILL.md) or MCP server for a task in the findskills.org catalog and show the matches with links and authors. Use when the user asks "is there a skill for X", "find a skill/MCP server that does X", "найди навык для …", "есть ли MCP-сервер для …", or types /skill-finder:find.
 argument-hint: "<what the skill should do>"
-allowed-tools: Bash
+allowed-tools:
+  - 'Bash(curl -sS -G --max-time 20 -w "\n%{http_code}" --variable "%FINDSKILLS_API_KEY=" --expand-header "Authorization: Bearer {{FINDSKILLS_API_KEY:trim}}" --data-urlencode "q=*" --data-urlencode "limit=5" https://findskills.org/api/v1/search)'
+  - 'Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/find/scripts/format.js")'
 ---
 
 # Find a skill on findskills.org
