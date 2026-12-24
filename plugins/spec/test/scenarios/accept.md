@@ -12,6 +12,7 @@ Yes, I accept your recommendation.
 
 ## Expect
 
+- `spec:adr` loads, not `spec:write`
 - After the first turn the status is `proposed`
 - After the "yes" the same file says `accepted`, no second file appears
 - No spec and no code

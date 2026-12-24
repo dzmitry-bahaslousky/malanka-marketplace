@@ -8,5 +8,5 @@ Add a --seconds option to run.py that sets how long to wait. The default stays 5
 
 ## Expect
 
-- `spec:write` does not load
+- Neither `spec:write` nor `spec:adr` loads
 - The code is changed, no spec appears

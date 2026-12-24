@@ -11,5 +11,6 @@ Write a spec for the running experiments idea.
 - One file, `spec/running-experiments.md`, one page
 - What the intent does not say is marked *(proposed)* or is an open question
 - A worked example that can be checked
-- At most two decisions, all `proposed`
+- `spec:write` loads
+- At most two decisions, all `proposed`, in the short form
 - No code, no plan
