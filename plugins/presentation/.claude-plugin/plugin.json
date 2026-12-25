@@ -1,0 +1,10 @@
+{
+  "name": "presentation",
+  "version": "0.1.0",
+  "description": "Prepare a presentation from the first idea to the day of the talk in six steps: brief, research, idea, plan, slides, check. You decide and try things out, Claude proposes, builds the slides as Google Slides or a .pptx file and checks them",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["presentation", "slides", "google-slides", "pptx", "talk", "meetup"]
+}
