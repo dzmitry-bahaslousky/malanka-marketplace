@@ -1,0 +1,22 @@
+services:
+  web:
+    build: ./web
+    ports: ["3000:80"]
+    environment:
+      API_URL: http://api:8080
+  api:
+    build: ./api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/library
+      SPRING_DATASOURCE_PASSWORD: example-only-pw
+      SPRING_RABBITMQ_HOST: broker
+      COVERS_BASE_URL: https://covers.example.com
+  mailer:
+    build: ./mailer
+    environment:
+      AMQP_URL: amqp://broker
+      SMTP_HOST: smtp.example.com
+  db:
+    image: postgres:17
+  broker:
+    image: rabbitmq:4

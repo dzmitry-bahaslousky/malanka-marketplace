@@ -1,0 +1,10 @@
+{
+  "name": "architecture",
+  "version": "0.1.0",
+  "description": "Show how a software system is built: c4 collects its parts and links from the code and from you, writes them as a Structurizr model after your yes, and renders C4 diagrams as SVG or PNG",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["architecture", "c4", "structurizr", "diagrams", "documentation"]
+}
