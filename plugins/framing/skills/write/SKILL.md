@@ -1,13 +1,18 @@
 ---
 name: write
-description: Record an idea as a one-page intent.md, or update the one that exists. Use only when the person directly asks to write the idea down as an intent ("write this up as an intent", "record the idea in intent", "update the intent"), in any language, or types /framing:write. It creates a file, so never load it on your own initiative, not even after an idea has just been clarified or agreed. Not for specs, plans, tickets, meeting notes or other documents.
+description: Record an idea as a one-page intent.md, or update the one that exists. Load it in two cases, in any language, typed or spoken, with no command needed. (1) The person asks to write the idea down ("write this up as an intent", "let's record this idea so it isn't lost", "update the intent") or agrees to your offer to do so. (2) An idea for something to build has been talked through, the why and the wanted result are now clear, and no intent file covers it - then only offer to record it and wait for a "yes". Do not load it for small fixes, plain questions, an idea that is still vague (that is clarify), or after the person refused the offer. Not for specs, plans, tickets, meeting notes or other documents.
 ---
 
 # Write an intent
 
 Turn what is already known about an idea into one page: why it is needed and what result it should bring, without the technical solution.
 
-**This skill asks nothing.** Work from what you have. A gap goes into the open questions of the file, never into a question to the person and never into an invented answer.
+## Offer or write
+
+- **They asked for it, or agreed to an offer:** write the file, following the steps below.
+- **Nobody asked yet, but the idea has become clear:** answer what they said first, then end with one short question: write this down as an intent, a one-page file with the why and the result? Create nothing until they say "yes". One offer per idea: after a "no", or when they move on, do not raise it again.
+
+**While writing, ask nothing.** Work from what you have. A gap goes into the open questions of the file, never into a question to the person and never into an invented answer.
 
 ## Steps
 
