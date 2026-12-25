@@ -32,7 +32,7 @@ Write the files in the language of the person, headings too. Only the names and 
 - slides: open | done
 - check: open | done | skipped
 
-Slides: <link, once the presentation exists>
+Slides: <once they exist: the link, or slides.pptx>
 
 ## Brief
 - Topic: <and the parts that were chosen>
@@ -40,6 +40,7 @@ Slides: <link, once the presentation exists>
 - Speaker: <the name as it should stand on the title slide>
 - Length: <minutes for the talk> + <minutes for questions>
 - Template: <file or link, or "none">
+- Format: <Google Slides, or .pptx file; only what the person chose, leave the line out until then>
 - Language and style: <...>
 - Own experience: <what the person has really done with it, in their words, or "none yet">
 

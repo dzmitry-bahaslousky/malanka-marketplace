@@ -13,7 +13,7 @@ Six steps lead from a topic to a talk that is ready to give:
 | 2. `research` | Sources that were read, a list of interesting topics | What to take, what to try out |
 | 3. `idea` | One main message and what the listener gets | What the talk is about |
 | 4. `plan` | One thought and the minutes for every slide | What stays, what goes |
-| 5. `slides` | A presentation they can edit by hand | How it looks |
+| 5. `slides` | A presentation they can edit by hand | Google Slides or a file, how it looks |
 | 6. `check` | Time, readability, a fallback for the demo | Whether it is ready |
 
 **The result of a step is fixed. The way to it depends on the talk.** The person studies the material, tries things out and decides: they will stand in front of people and answer questions. You search, propose, build and point at weak spots.
@@ -45,6 +45,7 @@ Read what is there first: the request and the notes, files and links they named.
 
 - Ask for everything that is missing **in one short message**, four questions at most, each with your best guess, so that "yes" is an answer. Leave out a question that would not change the talk.
 - **A word you cannot place** (a rare abbreviation, something that looks misheard or mistyped): quote it as they wrote it and ask what it means, first of all the questions. You may name a guess, but do not work on with it.
+- If they say that they want Google Slides or a `.pptx` file, write it into `Format`. If they do not, do not ask here: the `slides` step does, when it knows what is possible.
 - "You decide" is an answer: choose, and list it under `Assumptions`.
 
 Only when topic, audience and length are known, create the talk folder and `plan.md` by `${CLAUDE_PLUGIN_ROOT}/skills/brief/references/plan-file.md`. Before that write no files.

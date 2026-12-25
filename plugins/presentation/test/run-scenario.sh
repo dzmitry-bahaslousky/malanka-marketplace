@@ -5,6 +5,7 @@
 # No MCP servers or claude.ai connectors are loaded (--strict-mcp-config), so a run cannot reach a real Google Drive.
 # A scenario may allow more tools ("Allow: `WebSearch,WebFetch`") or need the pptx skill ("Needs: pptx"):
 # then PPTX_PLUGIN names the folder of the document-skills plugin.
+# "Needs: google" loads fake-google.py: the tools are listed, every call is refused, nothing leaves this machine.
 # Takes a few minutes; nothing outside a temp folder is meant to change.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -18,6 +19,10 @@ plugin=(--plugin-dir "$work/presentation" --add-dir "$work/presentation/skills")
 if grep -q '^Needs: pptx' "$scenario"; then
   : "${PPTX_PLUGIN:?this scenario needs PPTX_PLUGIN, the folder of the document-skills plugin}"
   plugin+=(--plugin-dir "$PPTX_PLUGIN" --add-dir "$PPTX_PLUGIN/skills/pptx")
+fi
+if grep -q '^Needs: google' "$scenario"; then
+  cp "$here/fake-google.py" "$work/"
+  plugin+=(--mcp-config "{\"mcpServers\":{\"google\":{\"command\":\"python3\",\"args\":[\"-I\",\"$work/fake-google.py\"]}}}")
 fi
 allow="$(sed -n 's/^Allow: `\(.*\)`$/\1/p' "$scenario")"
 [ -n "$allow" ] && plugin+=(--allowedTools "$allow")
