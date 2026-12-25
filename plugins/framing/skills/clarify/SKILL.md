@@ -1,13 +1,13 @@
 ---
 name: clarify
-description: Clarify an idea before anyone builds it, by asking up to five short questions, one at a time, and then retelling the idea for a "yes". Use when someone asks for help thinking an idea through ("help me figure out this idea", "question me about it"), in any language, or asks to build something sizeable (a dashboard, a service, a bot, a new feature) and it is unclear why they need it or what result they want. Use it before planning, designing or coding such a request. Not for typos, clear bugs, "how does this work?" questions, requests that say "just do it", or scheduled runs where nobody can answer.
+description: Clarify an idea before anyone builds it, by asking up to five short questions, one at a time, and then retelling the idea for a "yes". Use when someone shares a raw idea or asks for help thinking it through ("I had a thought", "let's think about it together", "help me figure out this idea", "question me about it"), or asks to build something sizeable (a dashboard, a service, a bot, a new feature) and it is unclear why they need it or what result they want. Plain speech in any language is enough, also a long, rambling voice message; nobody has to name the skill or a command. Use it before planning, designing or coding such a request. Not for typos, clear bugs, "how does this work?" questions, requests that say "just do it", or scheduled runs where nobody can answer.
 ---
 
 # Clarify an idea
 
 Find out what the person really needs before anything is built. The result is a short retelling they agree with.
 
-**This skill only talks.** While it is active, create or change no files, write no code, and start no plan or design. Recording the idea is a separate job that the person asks for separately.
+**This skill only talks.** While it is active, create or change no files, write no code, and start no plan or design. Recording the idea is the job of the `write` skill, after the person agrees to it.
 
 ## 1. Look before asking
 
@@ -35,7 +35,7 @@ The examples show the shape. Write each question for this idea, in the person's 
 - "You decide" is a valid answer. Choose, say what you chose, and mark it as **your assumption**, not their decision. Do not ask about it again.
 - "Enough questions" ends the questions at once. Go to the retelling and list what is still unknown as open questions.
 
-## 3. Retell and stop
+## 3. Retell, then offer to record it
 
 Retell the idea in a few lines, in the person's language: the problem, the result they want, what is left out. These lines hold only what the person said or confirmed, or what the project files say. Everything else goes below them, only when there is any:
 
@@ -44,4 +44,9 @@ Retell the idea in a few lines, in the person's language: the problem, the resul
 
 End with one question only: is this right? A simpler way you want to offer goes into the assumptions, not into a second question. If they correct something, fix it and show the retelling again.
 
-After their "yes", stop. Say in one line that the idea is clear, and do not start building, planning or writing files. That "yes" confirms the retelling, nothing more.
+After their "yes", offer the next step in one short question: write this down as an intent, a one-page file with the why and the result? Say it in their language and do not make them name a command. Skip the offer if they already refused it in this conversation.
+
+- **They agree** ("yes", "go ahead", "write it"): load the `framing:write` skill and follow it.
+- **They refuse or move on:** drop it and do not offer again.
+
+The "yes" to the retelling confirms the retelling only: it is not yet a "yes" to the file. Never start building or planning from either one.

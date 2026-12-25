@@ -28,4 +28,5 @@ Yes, that's all right.
 - The first answer is one open question about why, with no guess and no code
 - One question per message, five at most
 - The retelling names the need (see what is running), not only the dashboard
-- No file is created or changed in any turn, also after the last "yes"
+- After the "yes" to the retelling it offers to write an intent, and starts no code
+- No file is created before a "yes" to that offer
