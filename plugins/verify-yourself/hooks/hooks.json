@@ -1,0 +1,16 @@
+{
+  "description": "When Claude is about to finish and something was changed since the user's message, sends it back once to check the work against the request",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

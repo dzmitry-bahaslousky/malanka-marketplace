@@ -1,0 +1,10 @@
+{
+  "name": "verify-yourself",
+  "version": "0.1.0",
+  "description": "Before Claude finishes work that changed something, sends it back once to check every point of your request against real evidence, finish what was missed and say what is still unchecked",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["verification", "hooks", "quality", "self-check"]
+}
