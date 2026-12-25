@@ -250,6 +250,17 @@
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/spec"
     },
     {
+      "name": "presentation",
+      "source": "./plugins/presentation",
+      "description": "Prepare a presentation from the first idea to the day of the talk in six steps: brief, research, idea, plan, slides, check. You decide and try things out, Claude proposes, builds the slides in Google Slides and checks them",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "productivity",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/presentation"
+    },
+    {
       "name": "playwright",
       "source": "./plugins/playwright",
       "description": "A real browser for Claude through Microsoft's Playwright CLI — open and read pages, click, fill forms, screenshots, PDFs, console and network checks, with little token cost",
