@@ -33,6 +33,7 @@ Read a plugin's current behaviour from its own README and code. Old design notes
 ## Branches, pull requests, merging
 
 - Bring every change to `main` through a pull request. Push normally and keep history as it is.
+- Name new branches `feature/<name>`.
 - Assign each pull request to @dzmitry-bahaslousky.
 - Write the commit message in the style of `git log`: what changed, then the plugin and new version in brackets.
 - Merge only when all checks are green, including "Validate marketplace". When a check fails, stop and report it with a log excerpt.
