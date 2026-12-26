@@ -23,6 +23,8 @@ The API is small and strict. Without a key: 30 requests a minute and 200 results
 
 ## Steps
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead.
+
 1. Turn the task into 1–4 short English keywords (the catalog matches names, tags, authors and descriptions; it is not semantic). Example: "make an Anki card from a web page" → `anki flashcards`. The query must be 2–200 characters. Drop quotes (`"` and `'`) from it.
 
 2. Run the search: one command, one line. The key, if the user has one, comes only from the environment variable `FINDSKILLS_API_KEY`; never ask the user to paste it into the chat, never print it, never write it anywhere. curl reads it itself (`--variable`, curl 8.3+) and sends `Authorization: Bearer <key>`; when the variable is not set the header goes out empty and the API treats the call as a guest one.

@@ -1,6 +1,6 @@
 {
   "name": "session-memory",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Keeps short notes for every Claude Code session and tells Claude which earlier sessions exist when you start again in the same folder — your requests, the files edited, and a summary of what was decided and what failed. Claude reads the notes of the session your task needs",
   "author": {
     "name": "Dzmitry Bahaslouski",

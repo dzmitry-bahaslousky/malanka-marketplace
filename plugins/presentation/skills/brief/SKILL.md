@@ -31,6 +31,8 @@ List `talks/*/plan.md` in the current folder. If the request is about one of the
 
 ## Collect the brief
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead.
+
 Read what is there first: the request and the notes, files and links they named. Done when these are known:
 
 | | What | If nobody said |

@@ -64,3 +64,7 @@ Then ask Claude, for example:
 - "Create a notebook called 'Q3 Research' and add https://example.com/paper"
 - "Generate an audio overview of my research notebook"
 - "Make flashcards from my notes notebook"
+
+## In Codex
+
+Works in Codex as well. Settings go to `~/.config/malanka-marketplace/google.json`, see [Codex](../../README.md#codex).

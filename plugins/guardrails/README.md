@@ -157,3 +157,7 @@ Node.js 18 or newer on your `PATH`. Without it the hooks do not run and nothing 
 ## Credits
 
 The ideas come from the guardrail hooks in [ECC](https://github.com/affaan-m/ecc) (MIT): GateGuard, config protection and the `--no-verify` blocker. This plugin is a smaller, language-neutral rewrite and shares no code with it.
+
+## In Codex
+
+Works in Codex with the same `.claude/guardrails.json`. A patch is checked file by file and answered once; one protected file stops the whole patch. Allow the hooks once with `/hooks`: until then nothing is checked. Settings go to `~/.config/malanka-marketplace/guardrails.json`, see [Codex](../../README.md#codex).

@@ -72,3 +72,10 @@ test('command line: reads stdin, takes the marketplace name, returns the exit co
   assert.match(ok.stdout, /- a: About a/);
   assert.strictEqual(spawnSync(process.execPath, [SCRIPT], { input, encoding: 'utf8' }).status, 1);
 });
+
+test('reads the list of Codex, which names an installed plugin pluginId', () => {
+  const { code, text } = run({ installed: [{ pluginId: `git@${M}`, name: 'git', marketplaceName: M, installed: true, enabled: true }], available: [available('java-core')] });
+  assert.strictEqual(code, 0);
+  assert.match(text, /^Already on for this project: git$/m);
+  assert.match(text, /^- java-core: About java-core$/m);
+});

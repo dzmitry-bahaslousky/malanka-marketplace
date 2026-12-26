@@ -1,0 +1,6 @@
+{
+  "name": "playwright-mcp",
+  "version": "0.2.0",
+  "description": "Microsoft's Playwright MCP server for Claude Code: browser tools for long, exploratory sessions where Claude keeps the page open and reacts to it step by step",
+  "mcpServers": "./codex.mcp.json"
+}

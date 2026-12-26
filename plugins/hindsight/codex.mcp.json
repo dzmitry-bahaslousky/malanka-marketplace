@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "hindsight": {
+      "command": "node",
+      "args": [
+        "scripts/codex-mcp.js",
+        "hindsight"
+      ],
+      "cwd": "."
+    }
+  }
+}

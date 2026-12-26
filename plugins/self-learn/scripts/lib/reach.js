@@ -73,9 +73,18 @@ function entry(dir, where, prefix = '') {
   };
 }
 
+function realPath(dir) {
+  try {
+    return fs.realpathSync(dir);
+  } catch (_) {
+    return path.resolve(dir);
+  }
+}
+
 function subfolders(dir) {
   try {
-    return fs.readdirSync(dir, { withFileTypes: true }).filter(item => item.isDirectory()).map(item => path.join(dir, item.name));
+    // A link counts too: a skill of Codex is a link here (see share.js).
+    return fs.readdirSync(dir, { withFileTypes: true }).filter(item => item.isDirectory() || item.isSymbolicLink()).map(item => path.join(dir, item.name));
   } catch (_) {
     return [];
   }
@@ -165,7 +174,7 @@ function inReach(proj, folder, extraProjectDirs = []) {
   for (const plugin of plugins(proj)) lists.push(pluginSkills(plugin));
   const seen = new Set();
   return lists.flat().filter(item => {
-    const key = path.resolve(item.dir);
+    const key = realPath(item.dir);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

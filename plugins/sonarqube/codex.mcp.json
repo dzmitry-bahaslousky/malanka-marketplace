@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sonarqube": {
+      "command": "node",
+      "args": [
+        "scripts/codex-mcp.js",
+        "sonarqube"
+      ],
+      "cwd": "."
+    }
+  }
+}

@@ -6,6 +6,7 @@
  * Makes no network calls, writes no files, has no dependencies.
  *
  * CLI: claude plugin list --available --json | node catalog.js [marketplace]
+ *      codex plugin list --marketplace <name> --available --json | node catalog.js <name>
  *
  * catalog(raw, { marketplace, cwd }) -> { code, text }
  *   code 0: list printed, 1: bad input or an unknown marketplace.
@@ -37,7 +38,8 @@ function catalog(raw, { marketplace = DEFAULT_MARKETPLACE, cwd = process.cwd() }
 
   const suffix = `@${marketplace}`;
   const installed = data.installed
-    .filter(p => String(p.id).endsWith(suffix))
+    .map(p => ({ ...p, id: String(p.id || p.pluginId) })) // Codex calls it pluginId
+    .filter(p => p.id.endsWith(suffix))
     .map(p => ({ ...p, name: p.id.slice(0, -suffix.length) }));
   const available = data.available.filter(p => p.marketplaceName === marketplace);
 

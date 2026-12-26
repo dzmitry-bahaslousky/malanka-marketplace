@@ -50,6 +50,51 @@ Then install the plugins you want:
 | [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | UI design system by product type, linked from its own repo: finds a style, palette, font pairing and UX rules in a local database for web, mobile and desktop apps; also has skills for brand, banners and slides. Its search scripts need Python 3 | `/plugin install ui-ux-pro-max@malanka-marketplace` |
 | [taste-skill](https://github.com/Leonxlnx/taste-skill) | Distinctive landing pages, portfolios and promo sites, linked from its own repo; includes a copywriting skill. Its scripts need Node 22+ and Chrome, Edge or Chromium. While the design skill is in use, a hook runs when Claude stops and checks builds made with the skill's older full kit | `/plugin install taste-skill@malanka-marketplace` |
 
+## Codex
+
+All plugins also work in OpenAI Codex, from the same files. Add the marketplace once, then install what you need:
+
+```bash
+codex plugin marketplace add dzmitry-bahaslousky/malanka-marketplace
+codex plugin add git@malanka-marketplace
+```
+
+Call a skill with `$`, for example `$git:commit`, not with `/git:commit`.
+
+### What the two tools share
+
+| What | How |
+|---|---|
+| Your own skills and a project's skills | `self-learn` links `.claude/skills` and `.agents/skills` to each other at each start, so each tool sees the skills of the other from the next session on. It only makes links, and only when both tools are on the machine. Setting: `share_skills` |
+| Learned skills and habits | One store for both. In Codex the habits and the project's Claude memory are shown at the start |
+| Session notes | One folder for both: a session of one tool can be found and continued in the other (`session-memory`) |
+| Long-term memory | The same Hindsight bank (`hindsight`) |
+| Guardrails of a project | The same `.claude/guardrails.json` |
+| Project instructions | Not by these plugins. To let Codex read `CLAUDE.md`, put `project_doc_fallback_filenames = ["CLAUDE.md"]` into `~/.codex/config.toml` |
+
+### Hooks need your approval
+
+Codex runs a plugin's hooks only after you allow them: open `/hooks` once after installing, and again after an update that changes them. Until then the plugin's automatic part is silently off. This concerns `anki`, `learn`, `guardrails`, `verify-yourself`, `session-memory`, `self-learn`, `hindsight` and `impeccable`. Unattended runs with `codex exec` use the same approval; `--dangerously-bypass-hook-trust` skips it for one run.
+
+### Settings
+
+Codex has no settings for plugins. Write them to `~/.config/malanka-marketplace/<plugin>.json`, with the option names of the plugin's README:
+
+```bash
+mkdir -p ~/.config/malanka-marketplace
+(umask 077; cat > ~/.config/malanka-marketplace/sonarqube.json) <<'EOF'
+{"url": "https://sonar.example.com", "token": "<your token>"}
+EOF
+```
+
+What is missing there comes from the settings you gave Claude Code, except secrets, and then from the defaults. `hindsight` reads its own file only, so that each tool has its own key and name. `anki` and `learn` have one switch each and no file: turn their hook off in `/hooks`.
+
+### Other differences
+
+- Codex does not load the agents of a plugin. `git:review` and `database-core` follow the agent's instructions themselves, in the same session.
+- Background summaries and reviews of a Codex session run through Codex, with the model set there.
+- `skill-finder:suggest` installs for the user, not for one project: Codex has no project scope.
+
 ## Adding Plugins to This Marketplace
 
 ### Option 1: Plugins in Same Repository (Recommended for Small Collections)

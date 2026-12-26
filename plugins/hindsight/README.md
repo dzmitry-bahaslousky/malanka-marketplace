@@ -26,6 +26,10 @@ EOF
 
 Restart Claude Code afterwards. Until `api_url` is set the plugin does nothing.
 
+## In Codex
+
+The same plugin works in Codex, with the upstream runtime's own Codex files. It reads `~/.config/malanka-marketplace/hindsight.json` only, with the options below, and keeps the token there: make the file readable for you alone (`chmod 600`). Give Codex its own key and `agent_name`, and the same `bank_id`, to share one memory. Allow the hooks once with `/hooks`. The config is written to `coding-agent-codex.json` in the same data folder.
+
 ## Options
 
 | Option | What it does | Default |

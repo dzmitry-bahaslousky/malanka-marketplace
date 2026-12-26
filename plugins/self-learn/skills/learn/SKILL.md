@@ -7,6 +7,8 @@ description: Save how a task was done in this session as a skill, now, so later 
 
 The self-learn plugin writes skills by itself after a session closes, when it notices a working way that was found after a failure. This skill is for the moment the user already knows: this is worth keeping. You write the skill, with the whole session in view, and the plugin stores it like every other learned skill: marked as its own, counted when used, archived when unused for long.
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead. Leave the other variables in the commands as they are, also as arguments: they are empty there, and the program finds the values itself. It saves outside the project, so a command that changes something may need the user's approval. Claude Code and Codex share what is learned.
+
 ## Session start: learn from a past session
 
 The user may ask to learn from an earlier session instead of this one: "/self-learn:learn from yesterday's deploy session", "learn from session 3f2a", "go through my last sessions". Do it once, on request; nothing runs by itself.

@@ -132,6 +132,8 @@ If you can't access the tracker, don't stop. Tell the user which connector or CL
 
 ## 5. Start the agent
 
+Outside Claude Code plugin agents are not available. There, read `../../agents/code-reviewer.md` and do the review by it yourself, or give a sub-agent that file's text if the user asked for one. Then show the report as in step 6. The rest of this section is for Claude Code.
+
 Start the `git:code-reviewer` agent in the background. Give it everything below in the prompt. It cannot ask the user anything, so leave nothing for it to guess:
 
 - **Repository folder**: absolute path (the temporary clone, if you made one)

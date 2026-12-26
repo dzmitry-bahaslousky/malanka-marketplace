@@ -50,3 +50,7 @@ VERIFY_YOURSELF=off claude -p "..."
 - `scripts/lib/state.js`: remembers which message was checked
 
 Ideas came from [taskmaster](https://github.com/blader/taskmaster) (go through the request point by point), [jev-belay](https://github.com/valentynkit/jev-belay) (stay silent without changes, send back once) and the [verification-before-completion](https://github.com/obra/superpowers/blob/main/skills/verification-before-completion/SKILL.md) skill (evidence before claims).
+
+## In Codex
+
+Works in Codex as well. Allow the hook once with `/hooks`.

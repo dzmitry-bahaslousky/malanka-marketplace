@@ -144,3 +144,29 @@ test('ignores an unknown part', () => {
   const { r } = run('nonsense', { api_url: 'http://x' });
   assert.strictEqual(r.status, 0);
 });
+
+test('in Codex: options from the settings file, the Codex entry files, its own config', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hindsight-codex-'));
+  const dir = path.join(root, '.config', 'malanka-marketplace');
+  fs.mkdirSync(dir, { recursive: true });
+  const plugin = path.join(__dirname, '..');
+  const start = (part, input) => spawnSync('node', [RUN, part], {
+    input, encoding: 'utf8', timeout: 30000,
+    env: { PATH: process.env.PATH, HOME: root, PLUGIN_ROOT: plugin, PLUGIN_DATA: '/x/hindsight-market' },
+  });
+  assert.match(start('mcp', '').stderr, /api_url is not set; add it to .*hindsight\.json/);
+  fs.writeFileSync(path.join(dir, 'hindsight.json'), JSON.stringify({ api_url: 'http://127.0.0.1:9', api_token: 'hs_secret', agent_name: 'codex' }));
+  const result = start('prompt', JSON.stringify({ session_id: 's', cwd: root, prompt: 'hello there', hook_event_name: 'UserPromptSubmit' }));
+  assert.strictEqual(result.status, 0);
+  const text = fs.readFileSync(path.join(root, '.claude', 'plugins', 'data', 'hindsight-market', 'coding-agent-codex.json'), 'utf8');
+  assert.match(text, /"agent:codex"/);
+  assert.match(text, /"mcpServerName": "hindsight"/);
+  assert.doesNotMatch(text, /hs_secret/);
+});
+
+test('the runtime has every entry file, for both tools', async () => {
+  const { ENTRIES, CODEX_ENTRIES } = await load();
+  for (const file of [...Object.values(ENTRIES), ...Object.values(CODEX_ENTRIES)]) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'runtime', file)), file);
+  }
+});

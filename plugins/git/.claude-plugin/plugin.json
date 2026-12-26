@@ -1,6 +1,6 @@
 {
   "name": "git",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Git commits that explain why, made without a preview and checked for secrets, plus background code review of branches, PRs and MRs",
   "author": {
     "name": "Dzmitry Bahaslouski",

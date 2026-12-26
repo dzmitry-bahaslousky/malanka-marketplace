@@ -49,6 +49,8 @@ Compare the JDK's major version with the project's Java version. When they diffe
 
 ### 3. Propose the CLAUDE.md section
 
+In Codex the file is `AGENTS.md`: use it wherever this skill says `CLAUDE.md`, unless the project already keeps its rules in `CLAUDE.md`.
+
 Read the project's `CLAUDE.md` if it exists. When it already has a Java section, propose only the lines that are missing or no longer true, and keep everything else.
 
 Fill in this template with what step 1 found. Leave out a line whose fact is unknown or does not apply.

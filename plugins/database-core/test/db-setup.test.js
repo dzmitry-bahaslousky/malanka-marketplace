@@ -142,6 +142,6 @@ test('descriptions are one line and do not start with [', () => {
 test('plugin.json has no dependencies field and the planned version', () => {
   const manifest = JSON.parse(read('.claude-plugin/plugin.json'));
   assert.strictEqual(manifest.name, 'database-core');
-  assert.strictEqual(manifest.version, '0.1.0');
+  assert.strictEqual(manifest.version, '0.1.1');
   assert.ok(!('dependencies' in manifest));
 });
