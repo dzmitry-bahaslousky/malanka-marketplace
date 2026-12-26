@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Claude Code plugin marketplace. `.claude-plugin/marketplace.json` lists the plugins; each one lives in `plugins/<name>/`.
+Claude Code plugin marketplace. `.claude-plugin/marketplace.json` lists the plugins; each one lives in `plugins/<name>/`. `.agents/plugins/marketplace.json` lists the ones that also work in Codex, from the same files.
 
 ## Validate
 
@@ -21,6 +21,7 @@ node --test "plugins/*/test/*.test.js"
 1. Create `plugins/<name>/.claude-plugin/plugin.json` with `name` and `version` `0.1.0`. Pick a name that no folder in `plugins/` or entry in `marketplace.json` uses yet. A plugin keeps `0.1.0` until its first release.
 2. Add skills (`skills/<skill>/SKILL.md`), agents (`agents/*.md`), commands (`commands/*.md`), hooks (`hooks/hooks.json`) or MCP servers (`.mcp.json`) as needed.
 3. Add an entry to `.claude-plugin/marketplace.json` with `"source": "./plugins/<name>"`. Later, edit `marketplace.json` only when that entry changes.
+   A plugin with skills only also gets an entry in `.agents/plugins/marketplace.json` (Codex).
 4. Add a row with `/plugin install <name>@malanka-marketplace` to the plugin table in `README.md`.
 5. Bump `version` in `plugin.json` when files that ship behaviour change: `SKILL.md`, hooks, scripts, agents, commands, the manifest. Docs-only changes (README, design notes) keep the current version.
 6. Run the validator.
@@ -58,3 +59,5 @@ Claude Code often fails quietly on these: a plugin is skipped, a skill never loa
 | Agent `tools` is a comma-separated string, not a YAML list | Lists are rejected | validator |
 | No personal paths (`/Users/<name>`, `/home/<name>`) in shipped files | They break on every other machine | validator |
 | A command-only skill has `disable-model-invocation: true`, and its description says it runs only on `/plugin:skill` | Without the flag the model may load it on its own; the description is what people read in the skill list | nobody: check it in review |
+| A command-only skill also has `agents/openai.yaml` with `policy: allow_implicit_invocation: false` | Codex does not read `disable-model-invocation` | validator, for plugins in the Codex catalogue |
+| A skill that uses `${CLAUDE_PLUGIN_ROOT}` says which folder to use outside Claude Code | Codex leaves the variable empty, so the path points nowhere | validator, for plugins in the Codex catalogue |

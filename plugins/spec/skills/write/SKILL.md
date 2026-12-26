@@ -32,6 +32,8 @@ A spec covers what can be built and checked in one go. When the idea is bigger (
 
 ## 4. Write the spec
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead.
+
 Fill in `references/spec.md`. Name the file after the task; when there is an intent file, use the same name if the spec covers all of it.
 
 - **One page,** about 50 lines at most. Cut words, then details that the code will show anyway.

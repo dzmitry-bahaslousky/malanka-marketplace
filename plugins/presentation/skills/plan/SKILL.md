@@ -7,7 +7,7 @@ description: Agree a talk slide by slide as text before any slide is made - one 
 
 The result is a plan the person has said "yes" to. Changing a line in it takes seconds, rebuilding a finished slide does not. This skill makes no slides.
 
-Read `plan.md` of the talk. If there is none, collect the brief with the `brief` skill first; when the request already answers it, both happen in one turn. The format is in `${CLAUDE_PLUGIN_ROOT}/skills/brief/references/plan-file.md`.
+Read `plan.md` of the talk. If there is none, collect the brief with the `brief` skill first; when the request already answers it, both happen in one turn. The format is in `${CLAUDE_PLUGIN_ROOT}/skills/brief/references/plan-file.md`. Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead.
 
 ## 1. The message
 

@@ -50,6 +50,25 @@ Then install the plugins you want:
 | [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | UI design system by product type, linked from its own repo: finds a style, palette, font pairing and UX rules in a local database for web, mobile and desktop apps; also has skills for brand, banners and slides. Its search scripts need Python 3 | `/plugin install ui-ux-pro-max@malanka-marketplace` |
 | [taste-skill](https://github.com/Leonxlnx/taste-skill) | Distinctive landing pages, portfolios and promo sites, linked from its own repo; includes a copywriting skill. Its scripts need Node 22+ and Chrome, Edge or Chromium. While the design skill is in use, a hook runs when Claude stops and checks builds made with the skill's older full kit | `/plugin install taste-skill@malanka-marketplace` |
 
+## Codex
+
+18 of these plugins also work in OpenAI Codex, from the same files. Add the marketplace once, then install what you need:
+
+```bash
+codex plugin marketplace add dzmitry-bahaslousky/malanka-marketplace
+codex plugin add git@malanka-marketplace
+```
+
+Available: `note-taker`, `git`, `yt-dlp`, `mermaid`, `explainer`, `database-core`, `database-postgres`, `linux`, `obsidian-knowledge`, `skill-finder`, `java-core`, `java-spring`, `api-design`, `framing`, `spec`, `architecture`, `presentation`, `playwright`.
+
+What is different in Codex:
+
+- Call a skill with `$`, for example `$git:commit`, not with `/git:commit`.
+- Agents of a plugin are not loaded. `database-core` follows its `sql-reviewer` instructions itself; `git:review` is not adapted yet.
+- `skill-finder:suggest` works with the plugins of Claude Code only; `skill-finder:find` works in both.
+
+The other plugins need hooks, MCP servers or plugin settings and are for Claude Code only for now.
+
 ## Adding Plugins to This Marketplace
 
 ### Option 1: Plugins in Same Repository (Recommended for Small Collections)

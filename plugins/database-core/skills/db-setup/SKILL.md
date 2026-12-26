@@ -15,6 +15,8 @@ Find out which database the project uses, show the evidence, and offer the match
 
 ## Steps
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead.
+
 1. Run the detector on the project root:
 
    ```bash
@@ -38,7 +40,7 @@ Find out which database the project uses, show the evidence, and offer the match
 4. Only if the user says yes, run:
 
    ```bash
-   claude plugin install database-postgres@malanka-marketplace
+   claude plugin install database-postgres@malanka-marketplace   # in Codex: codex plugin add database-postgres@malanka-marketplace
    ```
 
    Report the result. If the command fails, show its output and stop. Do not retry silently.

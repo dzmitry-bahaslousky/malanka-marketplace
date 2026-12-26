@@ -9,6 +9,8 @@ allowed-tools: Bash(claude plugin list *), Bash(node *catalog.js*)
 
 A short list of plugins that fit this project, each with the reason, then an installation only after the user agrees. Every enabled plugin takes room in each session, so a short exact list beats a complete one.
 
+This skill reads and changes the plugins of Claude Code. Outside Claude Code, for example in Codex, say so and stop.
+
 ## 1. See what there is
 
 Run from the project root:
