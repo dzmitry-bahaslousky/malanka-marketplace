@@ -127,7 +127,7 @@
     {
       "name": "guardrails",
       "source": "./plugins/guardrails",
-      "description": "Checks that run before Claude acts and can say no — refuses git check bypasses and edits to files your project protects, and makes Claude look around before a first edit or a destructive command",
+      "description": "Checks that run before Claude acts and can say no — refuses git check bypasses and edits to files your project protects, makes Claude look around before a first edit or a destructive command, and follows your project's own rules, such as \"fix the code, not the test\"",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
