@@ -1,6 +1,6 @@
 ---
 name: design
-description: Design the architecture of a software system, or of a new part of one - find what must not go wrong, compare real options from the simplest one up, decide, and check the design against failures. For monoliths as well as distributed systems. Use when the person asks, in any language, how to build or structure a system or feature that has several parts, where to put module or service boundaries, how to keep data consistent across steps or systems, deliver events reliably, survive a slow or failing dependency, choose where data lives, or whether something should be added at all ("do we need Redis, Kafka, a queue, a separate service?"), even when the question is short or comes from a slow page; also for an architecture kata. Not for explaining a term, fixing a bug, coding inside a settled design, designing classes, screens or one API contract, drawing diagrams of an existing system (that is c4), or only recording a decision already made.
+description: Design the architecture of a system or a new part of one - compare options from the simplest up, decide, check against failures. Use when the person asks, in any language, how to build or split a system, keep data consistent, survive failures, or whether they need a queue, cache or separate service ("do we need Redis?"). Not for explaining terms, fixing bugs, API contracts, or drawing an existing system (use c4).
 ---
 
 # Architecture design
