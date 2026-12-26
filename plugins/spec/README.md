@@ -48,3 +48,11 @@ The plugin works alone. With `framing` it continues from `intent.md`; an API con
 ## Testing the skills
 
 `test/scenarios/` holds eighteen short tasks with what Claude should do, on invented projects. Run one with `test/run-scenario.sh <name>`, and add `--without` to compare with Claude without the plugin.
+
+`evals/` holds three cases that grade themselves: a spec from an intent, a typo that needs no spec, and a code change where the skill must stay out. Run them after changing a skill, from this folder:
+
+```bash
+claude plugin eval . --scaffold --allow-tools Write Edit --ablation none --max-cost-usd 3 --no-publish
+```
+
+Each case runs three times, because Claude's answers vary. The runs count against your plan's limits or your API bill, about $1.10 at list prices. Leave out `--ablation none` to compare with Claude without the plugin, at about twice the cost.
