@@ -1,5 +1,5 @@
 {
-  "description": "Checks Claude's tool calls before they run: refuses git check bypasses and edits to protected files, and makes Claude look around before a first edit or a destructive command",
+  "description": "Checks Claude's tool calls before they run: refuses git check bypasses and edits to protected files, makes Claude look around before a first edit or a destructive command, and applies the project's own rules. At the end names what the rules watch",
   "hooks": {
     "PreToolUse": [
       {
@@ -39,6 +39,16 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" reset || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" finish || true"
           }
         ]
       }

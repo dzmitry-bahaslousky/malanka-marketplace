@@ -1,7 +1,7 @@
 {
   "name": "guardrails",
-  "version": "0.1.0",
-  "description": "Checks that run before Claude acts and can say no — refuses git check bypasses and edits to files your project protects, and makes Claude look around before a first edit or a destructive command. Works the same in any language",
+  "version": "0.2.0",
+  "description": "Checks that run before Claude acts and can say no: refuses git check bypasses, makes Claude look around before a first edit or a destructive command, and follows your project's own rules, such as \"fix the code, not the test\". Works the same in any language",
   "author": {
     "name": "Dzmitry Bahaslouski",
     "email": "dzmitry.bahaslouski.jcs@gmail.com"
@@ -30,6 +30,12 @@
       "type": "boolean",
       "title": "Look before the first edit",
       "description": "Stop the first edit of each file in a session until Claude has searched for what refers to it. Adds one extra step per file. Sensitive files are always checked.",
+      "default": true
+    },
+    "rules": {
+      "type": "boolean",
+      "title": "Follow the project's rules",
+      "description": "Apply the rules in the project's .claude/guardrails.json, and name what they watch at the end of the work. Does nothing until a project has rules or lists protected files.",
       "default": true
     }
   }
