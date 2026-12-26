@@ -262,7 +262,7 @@
     {
       "name": "architecture",
       "source": "./plugins/architecture",
-      "description": "Show how a software system is built: c4 collects its parts and links from the code and from you, writes them as a Structurizr model after your yes, and renders C4 diagrams as SVG or PNG",
+      "description": "Design a software system and show how it is built: design compares options from the simplest one up, decides, and checks the result against failures; c4 collects the parts and links of a system, writes them as a Structurizr model after your yes, and renders C4 diagrams as SVG or PNG",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
