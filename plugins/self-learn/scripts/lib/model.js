@@ -1,6 +1,6 @@
 'use strict';
 
-// The two model runs. Both run Claude Code itself once ("claude -p": answer
+// The model runs. Each runs Claude Code itself once ("claude -p": answer
 // one prompt and exit), so they use the user's own login.
 //
 //   find()        a small model reads a piece of the conversation and says
@@ -19,6 +19,8 @@
 const os = require('os');
 const { spawnSync } = require('child_process');
 const store = require('./store');
+const { inCodex } = require('./codex-settings');
+const { askCodex } = require('./codex-ask');
 
 // Set for the helper run. Our own hooks exit at once when they see it:
 // otherwise the helper's session would be reviewed too.
@@ -246,6 +248,7 @@ function unwrap(output) {
 
 // kind: 'find' or 'write', for the log of runs.
 function run(kind, model, instructions, input, timeoutMs, options = {}) {
+  if (inCodex() && !options.bin) return runInCodex(kind, model, instructions, input, timeoutMs, options);
   const bin = options.bin || process.env.SELF_LEARN_CLAUDE_BIN || 'claude';
   const args = [
     '-p',
@@ -284,6 +287,23 @@ function run(kind, model, instructions, input, timeoutMs, options = {}) {
     ...options.log,
   });
   return answer.text;
+}
+
+// A session in Codex is reviewed through Codex. The names of the Claude models
+// mean nothing there: the user's own model does all the work, and thinks longer
+// where a strong model is asked for.
+function runInCodex(kind, model, instructions, input, timeoutMs, options) {
+  const started = Date.now();
+  const own = /^(haiku|sonnet|opus|fable|claude)/i.test(model) ? '' : model;
+  const text = askCodex(instructions, input, {
+    bin: process.env.SELF_LEARN_CODEX_BIN || 'codex', model: own, effort: model === 'haiku' ? 'low' : 'medium', timeoutMs, childFlag: CHILD_FLAG,
+  });
+  store.logRun({
+    at: started, kind, model: own || 'codex', ok: Boolean(text), ms: Date.now() - started,
+    chars: input.length, cost: null, tokensIn: null, tokensOut: null,
+    ...options.log,
+  });
+  return text;
 }
 
 function section(title, lines) {

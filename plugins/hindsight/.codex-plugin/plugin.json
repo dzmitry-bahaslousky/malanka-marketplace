@@ -1,0 +1,6 @@
+{
+  "name": "hindsight",
+  "version": "0.3.0",
+  "description": "Shared long-term memory on your own Hindsight server: Claude recalls what you and your other agents told it, loads your standing rules at session start, and saves what is worth keeping when a session ends",
+  "mcpServers": "./codex.mcp.json"
+}

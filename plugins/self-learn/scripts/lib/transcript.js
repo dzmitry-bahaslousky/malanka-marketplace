@@ -3,9 +3,11 @@
 // Reads the session's saved conversation (the transcript: one JSON record per
 // line) and turns the part that was not reviewed yet into plain text for the
 // models. Claude Code does not document this format, so every field is read
-// defensively: a record we do not understand is skipped, never fatal.
+// defensively: a record we do not understand is skipped, never fatal. A line of a
+// Codex session is turned into the same records first.
 
 const fs = require('fs');
+const { fromCodex } = require('./codex-session');
 
 // Text the program put into a "user" record: command output, reminders,
 // notices. It is not something the user asked for.
@@ -44,6 +46,11 @@ function isJson(line) {
 function parse(lines) {
   const records = [];
   for (const line of lines) {
+    const converted = fromCodex(line);
+    if (converted) {
+      records.push(...converted);
+      continue;
+    }
     // Cheap filter first: most lines of a long transcript are neither.
     if (!line.includes('"type":"user"') && !line.includes('"type":"assistant"')) continue;
     try {

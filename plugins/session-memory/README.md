@@ -142,3 +142,7 @@ Node.js 18 or newer, and `git` for matching notes across worktrees (without git,
 ```bash
 node --test "plugins/session-memory/test/*.test.js"
 ```
+
+## In Codex
+
+Works in Codex too, and both tools keep their notes in one folder: a new session in either is told about the earlier sessions of both. A note from Codex is marked `Codex` in the list. Summaries of a Codex session are written through Codex. Reads of notes are counted in Claude Code only. Settings go to `~/.config/malanka-marketplace/session-memory.json`, see [Codex](../../README.md#codex).

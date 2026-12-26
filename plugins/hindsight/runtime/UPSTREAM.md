@@ -8,7 +8,7 @@ These files are copied unchanged from the npm package
 |---|---|
 | Version | 0.9.1 |
 | npm integrity | `sha512-sy0bT3SmDUp5QwZJkVVkV46cJfPJR2g0R6yS3XkJazxDDaR3dYiEPNGpRszTgIP/zjFc/uN0d+NsH5ZlqQKjIw==` |
-| Files | `dist/claude-hook.js`, `claude-sessionstart-hook.js`, `claude-stop-hook.js`, `mcp-server.js`, `deepen.js`, `survey-supervisor.js`, `hindsight-seed.js`, `status.js` |
+| Files | `dist/claude-hook.js`, `claude-sessionstart-hook.js`, `claude-stop-hook.js`, `codex-hook.js`, `codex-sessionstart-hook.js`, `codex-stop-hook.js`, `mcp-server.js`, `deepen.js`, `survey-supervisor.js`, `hindsight-seed.js`, `status.js` |
 
 `package.json` here is not upstream's: it only marks the files as ES modules.
 The skill in `../skills/hindsight-coding-agent` is upstream's `skill/hindsight-coding-agent/SKILL.md`, unchanged.

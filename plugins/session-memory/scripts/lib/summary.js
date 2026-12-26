@@ -2,10 +2,12 @@
 
 // Asks a small model to write what the plain lists cannot hold: what was
 // decided, what failed and why, what is next. It runs Claude Code itself once
-// ("claude -p": answer one prompt and exit), so it uses the user's own login.
+// ("claude -p": answer one prompt and exit), so it uses the user's own login. For
+// a session in Codex it runs Codex the same way.
 
 const os = require('os');
 const { spawnSync } = require('child_process');
+const { askCodex } = require('./codex-ask');
 
 // Set for the helper run. Our own hooks exit at once when they see it:
 // otherwise the helper's session would write notes about itself, and a summary
@@ -46,9 +48,22 @@ function buildInput(conversation, earlierSummary) {
   return parts.join('\n\n');
 }
 
+// A real summary has the headings. Anything else is an error message or a
+// refusal, and must not be saved as if it were notes.
+function checked(text) {
+  if (!text.includes('### Goal') || !text.includes('### Next step')) return '';
+  return text.slice(0, MAX_SUMMARY_CHARS);
+}
+
 // Returns the summary text, or '' when it could not be made. Never throws.
 function summarize(conversation, earlierSummary, options = {}) {
   if (!conversation.trim()) return '';
+  if (options.codex) {
+    const answer = askCodex(INSTRUCTIONS, buildInput(conversation, earlierSummary), {
+      bin: process.env.SESSION_MEMORY_CODEX_BIN || 'codex', timeoutMs: options.timeoutMs || TIMEOUT_MS, childFlag: CHILD_FLAG,
+    });
+    return checked(answer);
+  }
   const bin = options.bin || process.env.SESSION_MEMORY_CLAUDE_BIN || 'claude';
   const args = [
     '-p',
@@ -71,11 +86,7 @@ function summarize(conversation, earlierSummary, options = {}) {
       stdio: ['pipe', 'pipe', 'ignore'],
     });
     if (result.error || result.status !== 0) return '';
-    const text = String(result.stdout || '').trim();
-    // A real summary has the headings. Anything else is an error message or a
-    // refusal, and must not be saved as if it were notes.
-    if (!text.includes('### Goal') || !text.includes('### Next step')) return '';
-    return text.slice(0, MAX_SUMMARY_CHARS);
+    return checked(String(result.stdout || '').trim());
   } catch (_) {
     return '';
   }

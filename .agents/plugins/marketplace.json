@@ -29,6 +29,18 @@
       "category": "Productivity"
     },
     {
+      "name": "anki",
+      "source": {
+        "source": "local",
+        "path": "./plugins/anki"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "yt-dlp",
       "source": {
         "source": "local",
@@ -45,6 +57,18 @@
       "source": {
         "source": "local",
         "path": "./plugins/mermaid"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "learn",
+      "source": {
+        "source": "local",
+        "path": "./plugins/learn"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -89,10 +113,94 @@
       "category": "Productivity"
     },
     {
+      "name": "google",
+      "source": {
+        "source": "local",
+        "path": "./plugins/google"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "linux",
       "source": {
         "source": "local",
         "path": "./plugins/linux"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "guardrails",
+      "source": {
+        "source": "local",
+        "path": "./plugins/guardrails"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "verify-yourself",
+      "source": {
+        "source": "local",
+        "path": "./plugins/verify-yourself"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "session-memory",
+      "source": {
+        "source": "local",
+        "path": "./plugins/session-memory"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "self-learn",
+      "source": {
+        "source": "local",
+        "path": "./plugins/self-learn"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "sonarqube",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sonarqube"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "hindsight",
+      "source": {
+        "source": "local",
+        "path": "./plugins/hindsight"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -213,6 +321,60 @@
       "source": {
         "source": "local",
         "path": "./plugins/playwright"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "playwright-mcp",
+      "source": {
+        "source": "local",
+        "path": "./plugins/playwright-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "impeccable",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "path": "plugin",
+        "ref": "skill-v4.13.20"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
+        "ref": "v2.15.0",
+        "sha": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "taste-skill",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Leonxlnx/taste-skill.git",
+        "ref": "v2.6.0",
+        "sha": "7de35f0ae302b709f3d3e402d637288bd0298632"
       },
       "policy": {
         "installation": "AVAILABLE",

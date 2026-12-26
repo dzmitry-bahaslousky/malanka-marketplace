@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "googlechat": {
+      "command": "node",
+      "args": [
+        "scripts/codex-mcp.js",
+        "googlechat"
+      ],
+      "cwd": "."
+    }
+  }
+}

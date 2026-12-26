@@ -47,3 +47,7 @@ come into Claude's context, while the CLI only shows output when it runs.
 - Each start checks npm for a new version: a second or two, and it needs the network.
 - This plugin's `.mcp.json` starts the server for everyone who installs it. Install only where
   you want the browser tools.
+
+## In Codex
+
+Works in Codex as well. Settings go to `~/.config/malanka-marketplace/playwright-mcp.json`, see [Codex](../../README.md#codex). Screenshots and page snapshots go to a `playwright-mcp-<user id>` folder in the system's temporary folder, because Codex does not tell the server which project it works for.

@@ -7,6 +7,8 @@ description: Show what the self-learn plugin has learned — the habits it count
 
 The self-learn plugin reviews each session after it closes. It saves habits (preferences the user repeated) and writes skills (how a recurring task is done). This skill shows them and changes them on request.
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead. Leave the other variables in the commands as they are, also as arguments: they are empty there, and the program finds the values itself. It saves outside the project, so a command that changes something may need the user's approval. Claude Code and Codex share what is learned.
+
 ## Steps
 
 1. **List everything:**
@@ -39,6 +41,7 @@ The self-learn plugin reviews each session after it closes. It saves habits (pre
    | see a `proposal for skill` item in full, with the file to change | `show P2` |
    | see what the tidy-up would merge, without changing anything (one cheap model run, under a minute) | `tidy --dry-run` |
    | run the tidy-up now instead of waiting for the week | `tidy` (starts in the background; run `list` after a few minutes for its report) |
+   | link the skills of Claude Code and Codex to each other now; it also happens by itself at each start | `share` |
    | undo a merge: the old skills come back, the merged one goes to the archive | `undo-merge <merged-skill-name>` |
 
    For a habit that says the opposite of another line, show the user both texts and ask which one holds. A new session in that project gets a note about such a habit at its start, so you may arrive here with the user's answer already given:

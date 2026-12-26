@@ -1,6 +1,6 @@
 {
   "name": "self-learn",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Claude gets better with every session: after a session closes, a background review saves the habits you repeated and writes skills for the problems you solved, so the next session already knows them",
   "author": {
     "name": "Dzmitry Bahaslouski",
@@ -55,6 +55,12 @@
       "title": "Model that writes skills (default opus)",
       "description": "The model name passed to Claude Code for writing a skill, for example opus or sonnet. Finding habits and deciding whether a skill is needed always uses the small Haiku model. Default: opus.",
       "default": "opus"
+    },
+    "share_skills": {
+      "type": "boolean",
+      "title": "Share skills between Claude Code and Codex",
+      "description": "When both tools are used on this machine, link your own and the project's skills from .claude/skills to .agents/skills and back, so each tool sees the skills of the other. Only links are made; no skill is copied, moved or changed. Turn off to keep the two apart.",
+      "default": true
     }
   }
 }

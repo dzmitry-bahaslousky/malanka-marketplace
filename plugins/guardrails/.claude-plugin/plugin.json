@@ -1,6 +1,6 @@
 {
   "name": "guardrails",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Checks that run before Claude acts and can say no: refuses git check bypasses, makes Claude look around before a first edit or a destructive command, and follows your project's own rules, such as \"fix the code, not the test\". Works the same in any language",
   "author": {
     "name": "Dzmitry Bahaslouski",

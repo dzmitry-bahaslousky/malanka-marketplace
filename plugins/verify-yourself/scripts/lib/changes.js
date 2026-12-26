@@ -25,7 +25,7 @@ const CHANGING = [
   /^(systemctl|service)\b.*\b(start|stop|restart|enable|disable|reload)\b/,
   /^crontab\s+(-r|-e|-(?=\s|$)|[^-\s])/,
   /^(docker|podman|kubectl|helm|terraform)\s+(compose\s+)?(up|down|run|rm|rmi|build|push|apply|delete|create|scale|install|upgrade|uninstall|destroy)\b/,
-  /^claude\s+(plugin|mcp)\s+(\w+\s+)?(install|uninstall|update|add|remove|enable|disable)\b/,
+  /^(claude|codex)\s+(plugin|mcp)\s+(\w+\s+)?(install|uninstall|update|add|remove|enable|disable)\b/,
 ];
 
 // Of those, the ones whose arguments are paths: harmless on scratch files.

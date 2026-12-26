@@ -2,11 +2,13 @@
 
 // Finds what Claude changed since the user's last message, from the session's
 // transcript (one JSON record per line). The format is Claude Code's own and
-// not documented, so an unknown record is skipped, never an error.
+// not documented, so an unknown record is skipped, never an error. A session of
+// Codex is turned into the same records first.
 
 const fs = require('fs');
 const path = require('path');
 const { describeChange } = require('./changes');
+const { asClaude } = require('./codex-session');
 
 function parse(text) {
   const records = [];
@@ -74,7 +76,7 @@ function helperRecords(transcriptPath, since) {
 }
 
 function readWork(transcriptPath) {
-  const records = parse(fs.readFileSync(transcriptPath, 'utf8'));
+  const records = parse(asClaude(fs.readFileSync(transcriptPath, 'utf8')));
   let at = records.length - 1;
   while (at >= 0 && !isRequest(records[at])) at--;
   if (at < 0) return { requestId: '', changes: [] };

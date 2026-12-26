@@ -3,9 +3,10 @@
 // Reads the session's saved conversation (the transcript: one JSON record per
 // line) and pulls out what the notes need. Claude Code does not document this
 // format, so every field is read defensively: a record we do not understand is
-// skipped, never fatal.
+// skipped, never fatal. A session of Codex is turned into the same records first.
 
 const fs = require('fs');
+const { asClaude } = require('./codex-session');
 
 const MAX_REQUESTS = 10;
 const MAX_REQUEST_CHARS = 200;
@@ -140,7 +141,7 @@ function conversationText(text, maxChars) {
 
 function readTranscript(file) {
   try {
-    return fs.readFileSync(file, 'utf8');
+    return asClaude(fs.readFileSync(file, 'utf8'));
   } catch (_) {
     return '';
   }

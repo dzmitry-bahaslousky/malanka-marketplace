@@ -8,14 +8,20 @@
 // CLAUDE_PLUGIN_OPTION_<KEY>, and .mcp.json passes the same names to the MCP server.
 // Everything except the token is written to a config file in the plugin's data folder;
 // the token is passed only as an environment variable and never written to disk.
+//
+// Codex runs the same hooks. It has no plugin settings, so there the options come from
+// ~/.config/malanka-marketplace/hindsight.json (see lib/codex-settings.js), and the
+// runtime's own Codex entry files are started: they read Codex's session format.
 
 import { mkdirSync, writeFileSync, readFileSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RUNTIME = join(HERE, "..", "runtime");
+const { prepare, settingsFile } = createRequire(import.meta.url)("./lib/codex-settings.js");
 
 export const ENTRIES = {
   sessionstart: "claude-sessionstart-hook.js",
@@ -24,9 +30,18 @@ export const ENTRIES = {
   mcp: "mcp-server.js",
 };
 
+export const CODEX_ENTRIES = {
+  sessionstart: "codex-sessionstart-hook.js",
+  prompt: "codex-hook.js",
+  stop: "codex-stop-hook.js",
+  mcp: "mcp-server.js",
+};
+
 // The plugin's MCP server is registered by Claude Code as "plugin:hindsight:hindsight",
 // so its tools are named mcp__plugin_hindsight_hindsight__<tool>.
 export const MCP_SERVER_NAME = "plugin_hindsight_hindsight";
+// In Codex they are named mcp__hindsight__<tool>.
+export const CODEX_MCP_SERVER_NAME = "hindsight";
 
 export const AUTO_INJECT_MODES = ["recall", "reflect", "pages", "none"];
 
@@ -48,13 +63,13 @@ function bool(value, fallback) {
 }
 
 /** Builds the runtime config (without the token) from the plugin options. */
-export function buildConfig(env) {
+export function buildConfig(env, codex = false) {
   const apiUrl = opt(env, "api_url");
   const autoInject = opt(env, "auto_inject");
   const cfg = {
     serverMode: "self-hosted",
     apiUrl,
-    mcpServerName: MCP_SERVER_NAME,
+    mcpServerName: codex ? CODEX_MCP_SERVER_NAME : MCP_SERVER_NAME,
     autoInject: AUTO_INJECT_MODES.includes(autoInject) ? autoInject : "recall",
     retainSessions: bool(opt(env, "retain_sessions"), true),
     // Safe defaults: never rewrite the bank's own settings (missions), never spend model
@@ -125,22 +140,26 @@ function writeConfig(path, cfg) {
 
 async function main() {
   const part = process.argv[2];
-  const entry = ENTRIES[part];
+  // Codex gets no options from Claude Code's settings here: the key is not among them,
+  // and each tool should have its own key and agent name.
+  const codex = prepare({ ownOnly: true });
+  const entry = (codex ? CODEX_ENTRIES : ENTRIES)[part];
   if (!entry) {
     process.stderr.write(`hindsight plugin: unknown part "${part}"\n`);
     return;
   }
   const env = process.env;
-  const cfg = buildConfig(env);
+  const cfg = buildConfig(env, codex);
   if (!cfg.apiUrl) {
     // Not configured yet: stay silent so a fresh install never blocks a session.
-    if (part === "mcp") process.stderr.write("hindsight plugin: api_url is not set; run `claude plugin configure hindsight@malanka-marketplace`\n");
+    const how = codex ? `add it to ${settingsFile("hindsight", env)}` : "run `claude plugin configure hindsight@malanka-marketplace`";
+    if (part === "mcp") process.stderr.write(`hindsight plugin: api_url is not set; ${how}\n`);
     return;
   }
-  const configPath = join(dataDir(env), "coding-agent.json");
+  const configPath = join(dataDir(env), codex ? "coding-agent-codex.json" : "coding-agent.json");
   writeConfig(configPath, cfg);
   env.HINDSIGHT_CONFIG = configPath;
-  env.HINDSIGHT_MCP_HARNESS = "claude-code";
+  env.HINDSIGHT_MCP_HARNESS = codex ? "codex" : "claude-code";
   const token = opt(env, "api_token");
   if (token) env.HINDSIGHT_API_TOKEN = token;
   // Upstream entry files start only when they are the script node was started with

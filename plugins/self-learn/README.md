@@ -246,3 +246,17 @@ Claude Code asks for these when you install the plugin. To change them later, ty
 
 - Node.js 18 or newer
 - Claude Code with hooks, skills and memory
+
+## Claude Code and Codex together
+
+Both tools learn into one store: a habit or skill learned in one is there in the other. At each start, and after each review, the plugin also links skills between the tools, so each sees what the other has:
+
+| Skills in | get a link in |
+|---|---|
+| `~/.claude/skills` | `~/.agents/skills` (Codex) |
+| `~/.agents/skills`, `~/.codex/skills` | `~/.claude/skills` |
+| `.claude/skills` and `.agents/skills` of a project | each other; the links are kept out of git through `.git/info/exclude` |
+
+A name that exists on both sides is left alone, and no skill is copied or changed. A new link is seen from the next session on. Nothing is linked on a machine without `~/.codex`. Turn it off with `share_skills`. A skill that Claude Code starts on command only (`disable-model-invocation`) can start by itself in Codex, unless it has an `agents/openai.yaml`.
+
+In Codex the plugin also shows the habits and the project's `MEMORY.md` at the start, because Codex does not load them itself. A Codex session is reviewed through Codex with your model there; `skill_model` is used only when it is not a Claude model. Settings go to `~/.config/malanka-marketplace/self-learn.json`, see [Codex](../../README.md#codex).
