@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs one scenario headless with this plugin and java-core, then prints the skills loaded,
+# Runs one scenario headless with this plugin and code-core, then prints the skills loaded,
 # the files read and written, and the final answer. Usage: test/run-scenario.sh <scenario-name>
 # Needs the `claude` CLI and python3. Takes a few minutes; nothing outside a temp folder is changed.
 set -euo pipefail
@@ -12,7 +12,7 @@ cp -r "$here/fixtures/$fixture" "$work/project"
 cd "$work/project" && git init -q
 awk '/^## Prompt/{f=1;next} /^## /{f=0} f' "$scenario" > "$work/prompt.txt"
 timeout 900 claude -p \
-  --plugin-dir "$plugins/java-spring" --plugin-dir "$plugins/java-core" \
+  --plugin-dir "$plugins/java-spring" --plugin-dir "$plugins/code-core" \
   --permission-mode acceptEdits \
   --settings '{"pluginConfigs":{"hindsight@malanka-marketplace":{"options":{"retain_sessions":false}}}}' \
   --output-format stream-json --verbose < "$work/prompt.txt" > "$work/run.jsonl" || true

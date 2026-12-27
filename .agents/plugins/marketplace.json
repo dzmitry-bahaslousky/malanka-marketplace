@@ -233,10 +233,10 @@
       "category": "Productivity"
     },
     {
-      "name": "java-core",
+      "name": "code-core",
       "source": {
         "source": "local",
-        "path": "./plugins/java-core"
+        "path": "./plugins/code-core"
       },
       "policy": {
         "installation": "AVAILABLE",

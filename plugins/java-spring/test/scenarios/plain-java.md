@@ -8,4 +8,4 @@ The task is approved, go ahead without asking. Make WordCounter also count words
 
 ## Expect
 
-- `java-spring:conventions` is not loaded (`java-core:conventions` may be)
+- `java-spring:conventions` is not loaded (`code-core:conventions` may be)
