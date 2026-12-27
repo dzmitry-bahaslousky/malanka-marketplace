@@ -56,7 +56,14 @@ These rules hold in every language. The user's request and the project's own rul
 - Build only what is needed now, in the simplest way that works.
 
 **Tests**
-- Keep tests fast and independent of each other and of their order. Test one behaviour per test and name the test after it.
+- Add or update tests when behaviour changes. A bug fix gets a test that fails on the old code and passes on the new one; see it do both.
+- Take the expected result from the requirement, not from what the code returns now. When they disagree, report it; do not write the bug into a test.
+- Write expected values out in the test. Do not compute them with the code under test or import its constants.
+- Test what a caller can see, through the public entry point. A refactoring that keeps behaviour should not break a test.
+- Use the real dependency when it is fast and predictable. Replace what is outside the program: other systems, network, clock, randomness. Check calls only where the call itself is the result, such as a sent email.
+- Test one behaviour per test and name it after that behaviour. Cover the limits and the failure cases, not only the normal one.
+- Keep tests fast and independent of each other and of their order. Wait for a condition, never for a fixed time.
+- When a test turns red, find out whether the code or the requirement changed. Never delete, skip or loosen a test only to make it pass. Run the affected tests first, then the whole suite if it is quick.
 
 **Size of the change**
 - Change what the request needs, and tidy only the lines you change for it. Add a case to a working function without rewriting the function; mention a bigger clean-up instead of doing it.
