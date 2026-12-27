@@ -7,6 +7,8 @@ description: Write a detailed handoff note for the current session so a later se
 
 Write a handoff for a reader who has not seen this conversation: a later Claude session that starts with an empty context. The session-memory plugin stores it in this session's notes file. Later sessions in this folder see a few lines about it (the description, the keys, what is left open) and read the file when their task is related.
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead. Leave the other variables in the commands as they are, also as arguments: they are empty there, and the program finds the values itself. The notes folder is outside the project, so the command may need the user's approval.
+
 ## Steps
 
 1. **Write the handoff** in Markdown with the sections below. Use only what this conversation shows.

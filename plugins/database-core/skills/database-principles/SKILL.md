@@ -40,4 +40,4 @@ Rules that hold for any SQL database. For engine-specific patterns, load the eng
 
 ## Review
 
-To review schemas, migrations or queries, use the `sql-reviewer` agent in this plugin. It ranks findings and proposes fixes without running them.
+To review schemas, migrations or queries, use the `sql-reviewer` agent in this plugin. It ranks findings and proposes fixes without running them. Outside Claude Code plugin agents are not available: read `../../agents/sql-reviewer.md` and do the review by it yourself.

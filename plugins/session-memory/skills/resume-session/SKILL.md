@@ -7,6 +7,8 @@ description: Read the notes of an earlier session in this folder and brief the u
 
 The session-memory plugin keeps one notes file per session. A new session is shown a list of the recent sessions of its folder and loads none of them. Use this skill when the user wants to continue one of them, wants to see what earlier sessions did, or when the list is not there (the "Show earlier sessions to Claude" setting is off, or the session is older than the list shows).
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead. Leave the other variables in the commands as they are, also as arguments: they are empty there, and the program finds the values itself. The notes of Claude Code and Codex sessions are in one place, so a session of either can be continued in the other. The current session's id is `$CODEX_THREAD_ID`.
+
 ## Steps
 
 1. **List the notes** for this folder:

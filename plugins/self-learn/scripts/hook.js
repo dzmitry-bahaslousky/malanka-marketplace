@@ -3,7 +3,7 @@
 
 // Entry point for self-learn. Usage: node hook.js <mode>
 //
-// Run by Claude Code (hooks), with the event as JSON on standard input:
+// Run by Claude Code or Codex (hooks), with the event as JSON on standard input:
 //   end          the session is closing: start its review in a separate
 //                program and return at once, because Claude Code gives a
 //                closing hook about a second and a review takes much longer
@@ -28,6 +28,8 @@
 //                         itself); --dry-run only says what it would do;
 //                         without --wait it runs in the background
 //   undo-merge <name>     undo the last merge into that skill
+//   share                 link the skills of Claude Code and Codex to each other
+//                         now (normally by itself, at each start and review)
 //
 // Run by Claude (the /self-learn:learn skill), with the skill on standard input:
 //   learn <session-id> <name> [global]   save a skill the user asked for
@@ -50,7 +52,14 @@ const model = require('./lib/model');
 const transcript = require('./lib/transcript');
 const tidy = require('./lib/tidy');
 const pending = require('./lib/pending');
-const { review, unfinished, forgetOldProgress, applyPending, emptyPending } = require('./lib/review');
+const { review, unfinished, sessionOf, forgetOldProgress, applyPending, emptyPending } = require('./lib/review');
+const { share } = require('./lib/share');
+const { prepare, codexHome } = require('./lib/codex-settings');
+const { sessionInfo } = require('./lib/codex-session');
+
+// In Codex: the settings, and the data folder that Claude Code uses, so what one
+// tool learned the other knows too.
+const CODEX = prepare();
 
 function option(name) {
   return process.env[`CLAUDE_PLUGIN_OPTION_${name}`];
@@ -90,8 +99,6 @@ function inBackground(args) {
   child.unref();
 }
 
-const sessionOf = file => path.basename(file, '.jsonl');
-
 function onEnd(event) {
   const { habits: wantHabits, skills: wantSkills } = settings();
   if (!wantHabits && !wantSkills) return;
@@ -104,12 +111,26 @@ function onStart(event) {
   const now = Date.now();
   const config = settings();
   const installed = store.installedAt(now);
+  const parts = [];
+  if (CODEX && event.source !== 'resume') parts.push(claudeMemory(places.project(event.cwd || process.cwd())));
+  const said = startTasks(event, now, config, installed);
+  shareHere(event.cwd); // after the archiving, so that no link is left without its skill
+  if (said.context) parts.push(said.context);
+  const output = said.message ? { systemMessage: said.message } : {};
+  const context = parts.filter(Boolean).join('\n\n');
+  if (context) output.hookSpecificOutput = { hookEventName: 'SessionStart', additionalContext: context };
+  if (Object.keys(output).length) process.stdout.write(JSON.stringify(output));
+}
+
+// -> { message: shown to the user, context: added to Claude's context }
+function startTasks(event, now, config, installed) {
   // A resumed session keeps its conversation; nothing new happened elsewhere.
-  if (event.source && event.source !== 'startup' && event.source !== 'clear') return;
+  if (event.source && event.source !== 'startup' && event.source !== 'clear') return {};
   skills.archiveUnused(config.archiveDays, now);
   forgetOldProgress(now);
   if ((config.habits || config.skills) && event.transcript_path) {
-    const files = unfinished(path.dirname(event.transcript_path), event.session_id, installed, now).map(item => item.file);
+    const files = transcriptFolders(event.transcript_path, now)
+      .flatMap(dir => unfinished(dir, event.session_id, installed, now)).slice(0, 3).map(item => item.file);
     if (files.length) inBackground(['catch-up', ...files]);
   }
   // Two things wait for the user: archiving a skill that a session showed
@@ -117,20 +138,49 @@ function onStart(event) {
   // offered automatic check also waits, but is not announced at the start:
   // it shows in /self-learn:manage only, so starts stay quiet. So does a
   // proposal to change a skill that self-learn did not write.
-  if (event.source !== 'startup') return;
+  if (event.source !== 'startup') return {};
   const items = store.read('pending.json', emptyPending()).items.filter(item => item.type !== 'enforce' && item.type !== 'propose');
   const waiting = items.length;
-  if (!waiting) return;
-  const output = {
-    // Shown to the user, not added to Claude's context.
-    systemMessage: `self-learn: ${waiting} learned ${waiting === 1 ? 'item waits' : 'items wait'} for your answer. Type /self-learn:manage to look.`,
-  };
+  if (!waiting) return {};
+  const message = `self-learn: ${waiting} learned ${waiting === 1 ? 'item waits' : 'items wait'} for your answer. Type ${CODEX ? '$' : '/'}self-learn:manage to look.`;
   const here = places.project(process.env.CLAUDE_PROJECT_DIR || event.cwd || process.cwd());
   const conflicts = items.filter(item => item.type === 'habit' && item.conflict && (item.scope === 'global' || item.project.key === here.key));
-  if (conflicts.length) {
-    output.hookSpecificOutput = { hookEventName: 'SessionStart', additionalContext: conflictNote(conflicts.slice(0, MAX_CONFLICTS_TOLD)) };
-  }
-  process.stdout.write(JSON.stringify(output));
+  return { message, context: conflicts.length ? conflictNote(conflicts.slice(0, MAX_CONFLICTS_TOLD)) : '' };
+}
+
+// Where unreviewed sessions of this tool are. Claude Code has one folder per
+// project, Codex one per day: there the last three days are looked at.
+function transcriptFolders(transcriptPath, now) {
+  if (!CODEX) return [path.dirname(transcriptPath)];
+  const day = ago => {
+    const date = new Date(now - ago * 24 * 60 * 60 * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return path.join(codexHome(process.env), 'sessions', String(date.getFullYear()), pad(date.getMonth() + 1), pad(date.getDate()));
+  };
+  return [0, 1, 2].map(day);
+}
+
+function shareHere(folder) {
+  if (option('SHARE_SKILLS') === 'false') return { added: [], removed: [] };
+  return share(places.project(folder || process.env.CLAUDE_PROJECT_DIR || process.cwd()));
+}
+
+// Claude Code loads the learned habits and the project's memory by itself. Codex
+// does not know these files, so in Codex this hook shows them.
+const MEMORY_MAX_CHARS = 8000;
+function claudeMemory(here) {
+  if (!settings().habits) return '';
+  const everywhere = habits.readText(places.habitsFile()).split('\n').filter(line => line.startsWith('- ')).join('\n');
+  const dir = places.memoryDir(here);
+  const file = dir ? path.join(dir, 'MEMORY.md') : '';
+  const project = file ? habits.readText(file).trim() : '';
+  if (!everywhere && !project) return '';
+  const text = [
+    'WHAT CLAUDE CODE REMEMBERS ABOUT THE USER AND THIS PROJECT, from the self-learn plugin. Both tools share it. These are the user\'s preferences and notes as they were when written; what the user says now always wins.',
+    everywhere ? `In every project:\n${everywhere}` : '',
+    project ? `In this project (${file}; a line may link to a note in the same folder, read it when it fits the task):\n${project}` : '',
+  ].filter(Boolean).join('\n\n');
+  return text.length > MEMORY_MAX_CHARS ? `${text.slice(0, MEMORY_MAX_CHARS)}\n[cut: read the rest in the file]` : text;
 }
 
 const MAX_CONFLICTS_TOLD = 3;
@@ -370,7 +420,35 @@ function sessionsHere() {
       }
     }
   }
+  found.push(...codexSessionsHere());
   return found.sort((x, y) => y.changed - x.changed);
+}
+
+// The project's sessions in Codex. Its folders are named after the day, so the
+// newest files are opened to see which folder each belongs to.
+const CODEX_FILES_LOOKED_AT = 300;
+function codexSessionsHere() {
+  const base = path.join(codexHome(process.env), 'sessions');
+  let files = [];
+  try {
+    files = fs.readdirSync(base, { recursive: true }).filter(name => name.endsWith('.jsonl'));
+  } catch (_) {
+    return [];
+  }
+  const here = places.project(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const folders = new Map();
+  const isHere = folder => {
+    if (!folders.has(folder)) folders.set(folder, fs.existsSync(folder) && places.project(folder).key === here.key);
+    return folders.get(folder);
+  };
+  const found = [];
+  for (const name of files.sort((x, y) => (path.basename(x) < path.basename(y) ? 1 : -1)).slice(0, CODEX_FILES_LOOKED_AT)) {
+    const file = path.join(base, name);
+    const info = sessionInfo(file);
+    if (!info || info.helper || !isHere(info.folder)) continue;
+    found.push({ id: info.id || sessionOf(file), file, changed: fs.statSync(file).mtimeMs });
+  }
+  return found;
 }
 
 function describeSession(entry) {
@@ -487,9 +565,24 @@ function fail(message) {
   process.exitCode = 1;
 }
 
+// These can add, move or archive a skill: the links follow at once.
+const CHANGES_SKILLS = new Set(['approve', 'remove', 'global', 'tidy', 'undo-merge', 'learn', 'review', 'catch-up']);
+
 async function main() {
   const [mode, ...rest] = process.argv.slice(2);
   store.adoptOldData();
+  if (mode === 'share') {
+    const { added, removed } = shareHere();
+    for (const link of added) say(`linked ${link}`);
+    for (const link of removed) say(`removed the dead link ${link}`);
+    if (!added.length && !removed.length) say('nothing to link');
+    return;
+  }
+  await run(mode, rest);
+  if (CHANGES_SKILLS.has(mode)) shareHere();
+}
+
+async function run(mode, rest) {
   if (mode === 'list') return onList();
   if (mode === 'show') return onShow(rest[0]);
   if (mode === 'approve') return onApprove(rest[0]);
@@ -500,7 +593,7 @@ async function main() {
   if (mode === 'tidy') return onTidy(rest);
   if (mode === 'undo-merge') return onUndoMerge(rest[0]);
   if (mode === 'history') return onHistory(rest.join(' ').trim());
-  if (mode === 'learn') return onLearn(String(rest[0] || ''), rest[1], rest[2], await readStdin());
+  if (mode === 'learn') return onLearn(String(rest[0] || (CODEX && process.env.CODEX_THREAD_ID) || ''), rest[1], rest[2], await readStdin());
   if (mode === 'review') return void review(String(rest[0] || ''), rest[1], settings());
   if (mode === 'catch-up') {
     // One after another: three model runs at once would only compete.

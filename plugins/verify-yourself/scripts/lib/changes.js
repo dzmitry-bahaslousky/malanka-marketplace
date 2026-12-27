@@ -25,14 +25,22 @@ const CHANGING = [
   /^(systemctl|service)\b.*\b(start|stop|restart|enable|disable|reload)\b/,
   /^crontab\s+(-r|-e|-(?=\s|$)|[^-\s])/,
   /^(docker|podman|kubectl|helm|terraform)\s+(compose\s+)?(up|down|run|rm|rmi|build|push|apply|delete|create|scale|install|upgrade|uninstall|destroy)\b/,
-  /^claude\s+(plugin|mcp)\s+(\w+\s+)?(install|uninstall|update|add|remove|enable|disable)\b/,
+  /^(claude|codex)\s+(plugin|mcp)\s+(\w+\s+)?(install|uninstall|update|add|remove|enable|disable)\b/,
 ];
 
 // Of those, the ones whose arguments are paths: harmless on scratch files.
 const FILE_COMMAND = /^(rm|mv|cp|mkdir|rmdir|touch|ln|chmod|truncate|unzip|tee|sed|perl|tar)\b/;
 
-// A script typed into the command that writes a file.
-const INLINE_WRITE = /\bopen\([^()\n]*,\s*(mode=)?['"][wax][bt+]*['"]|\.write_(text|bytes)\(|\bwriteFile(Sync)?\(/;
+// A script typed into the command that writes a file: open(name, 'w') with the
+// name written in any way, path.open('w'), and the write functions by name. A
+// quote can have a backslash in front, inside a script that is itself quoted.
+const WRITE_MODE = String.raw`(mode=)?\\?['"]([wax][bt+]*|r[bt]*\+[bt]*)\\?['"]`;
+const INLINE_WRITE = new RegExp([
+  String.raw`\bopen\((?:[^()\n]|\([^()\n]*\))*,\s*${WRITE_MODE}`,
+  String.raw`\.open\(\s*${WRITE_MODE}`,
+  String.raw`\.write_(text|bytes)\(`,
+  String.raw`\b(write|append)File(Sync)?\(`,
+].join('|'));
 
 const SERVICE_CHANGES = new Set(['add', 'append', 'archive', 'assign', 'batch', 'clear', 'complete', 'copy', 'create', 'delete', 'edit', 'import', 'insert', 'merge', 'move', 'post', 'publish', 'remove', 'reorder', 'reply', 'reschedule', 'send', 'set', 'share', 'transition', 'trash', 'uncomplete', 'update', 'upload', 'write']);
 const SERVICE_READS = new Set(['check', 'export', 'fetch', 'find', 'get', 'list', 'query', 'read', 'search', 'view']);

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "node",
+      "args": [
+        "scripts/codex-mcp.js",
+        "playwright"
+      ],
+      "cwd": "."
+    }
+  }
+}

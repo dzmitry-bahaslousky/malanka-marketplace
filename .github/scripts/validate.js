@@ -23,11 +23,13 @@ const checkAgents = require('./validate/agents');
 const checkCommands = require('./validate/commands');
 const checkHooks = require('./validate/hooks');
 const checkMcp = require('./validate/mcp');
+const checkCodex = require('./validate/codex');
 const checkPersonalPaths = require('./validate/personal-paths');
 
 const PLUGIN_CHECKS = [checkManifest, checkSkills, checkAgents, checkCommands, checkHooks, checkMcp];
 
 if (checkMarketplace((entry, pluginDir) => PLUGIN_CHECKS.forEach(check => check(entry, pluginDir)))) {
+  checkCodex();
   checkPersonalPaths();
 }
 

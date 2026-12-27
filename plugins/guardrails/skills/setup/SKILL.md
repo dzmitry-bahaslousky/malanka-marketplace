@@ -7,6 +7,8 @@ description: Create or update this project's guardrails list (.claude/guardrails
 
 The guardrails plugin checks tool calls before they run. The plugin names no language and no language's tools. Everything specific to a project lives in one file, `.claude/guardrails.json`. Your job is to propose that file's content for this project and write it once the user agrees.
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead. The file is the same for both tools.
+
 ## The file
 
 ```json

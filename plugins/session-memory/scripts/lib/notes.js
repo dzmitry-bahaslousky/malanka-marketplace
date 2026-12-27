@@ -277,7 +277,7 @@ function isOpen(note, now) {
 function entry(note, now) {
   const text = note.text || '';
   const parts = [getBlock(text, 'handoff') ? 'handoff' : '', getBlock(text, 'summary') ? 'summary' : ''].filter(Boolean).join(' + ') || 'lists only';
-  const state = [clock(new Date(note.changed)), note.meta.branch ? `branch ${note.meta.branch}` : '', isOpen(note, now) ? 'still open' : 'closed', parts];
+  const state = [clock(new Date(note.changed)), note.meta.tool || '', note.meta.branch ? `branch ${note.meta.branch}` : '', isOpen(note, now) ? 'still open' : 'closed', parts];
   const lines = [`- ${state.filter(Boolean).join(' · ')}`, `  ${topicOf(note)}`];
   const keys = keysOf(note);
   if (keys.length) lines.push(`  Keys: ${cut(keys.join(', '), 240)}`);

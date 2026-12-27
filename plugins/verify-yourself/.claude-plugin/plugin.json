@@ -1,6 +1,6 @@
 {
   "name": "verify-yourself",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Before Claude finishes work that changed something, sends it back once to check every point of your request against real evidence, finish what was missed and say what is still unchecked",
   "author": {
     "name": "Dzmitry Bahaslouski",

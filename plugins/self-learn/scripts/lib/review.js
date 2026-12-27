@@ -37,6 +37,8 @@ const path = require('path');
 const places = require('./places');
 const store = require('./store');
 const transcript = require('./transcript');
+const { inCodex } = require('./codex-settings');
+const { sessionInfo } = require('./codex-session');
 const habits = require('./habits');
 const skills = require('./skills');
 const model = require('./model');
@@ -322,7 +324,9 @@ function review(session, transcriptPath, settings, now = Date.now()) {
     return 'no-folder';
   }
   const proj = places.project(folder);
-  skills.markUsed(proj, transcript.typedCommands(fresh), now);
+  // In Claude Code a hook notes each skill Claude starts. Codex has no such event,
+  // so there the session itself is asked.
+  skills.markUsed(proj, inCodex() ? transcript.usedSkills(fresh) : transcript.typedCommands(fresh), now);
   const used = settings.skills ? usedSkills(fresh, proj, session) : [];
 
   if (transcript.requestCount(fresh) < settings.minRequests && transcript.toolCallCount(fresh) < settings.minToolCalls && !used.length) {
@@ -340,7 +344,8 @@ function review(session, transcriptPath, settings, now = Date.now()) {
   const log = { session, project: proj.name };
   const learned = { habits: 0, skills: [], checked: [] };
   try {
-    const memoryDir = places.memoryDir(proj, transcriptPath);
+    // Only Claude Code keeps a session next to the project's memory.
+    const memoryDir = places.memoryDir(proj, inCodex() ? '' : transcriptPath);
     const requests = new Map();
     const outdated = new Map();
     const enforced = new Set();
@@ -426,6 +431,10 @@ function review(session, transcriptPath, settings, now = Date.now()) {
   return failed ? 'failed' : 'reviewed';
 }
 
+// The session's id: Claude Code names the file after it, Codex puts "rollout-<time>-"
+// in front.
+const sessionOf = file => path.basename(file, '.jsonl').replace(/^rollout-[0-9T-]{19}-/, '');
+
 // Sessions of this project that closed without a review (the machine was
 // switched off, the terminal was killed): at most three, newest first.
 // Only file sizes are compared here, so the check costs nothing.
@@ -440,7 +449,7 @@ function unfinished(transcriptsDir, currentSession, installed, now) {
   const found = [];
   for (const name of names) {
     if (!name.endsWith('.jsonl')) continue;
-    const session = name.slice(0, -'.jsonl'.length);
+    const session = sessionOf(name);
     if (session === currentSession) continue;
     const file = path.join(transcriptsDir, name);
     let stat;
@@ -454,6 +463,8 @@ function unfinished(transcriptsDir, currentSession, installed, now) {
     if (age < IDLE_MS || age > CATCH_UP_DAYS * DAY_MS) continue;
     const entry = progress[session];
     if (entry && entry.size === stat.size && !entry.retry) continue;
+    // Codex also saves the sessions of its own helpers.
+    if (inCodex() && (sessionInfo(file) || { helper: true }).helper) continue;
     found.push({ session, file, changed: stat.mtimeMs });
   }
   return found.sort((x, y) => y.changed - x.changed).slice(0, CATCH_UP_MAX);
@@ -467,4 +478,4 @@ function forgetOldProgress(now) {
   });
 }
 
-module.exports = { review, unfinished, forgetOldProgress, applyPending, addPending, saveHabit, emptyPending };
+module.exports = { review, unfinished, sessionOf, forgetOldProgress, applyPending, addPending, saveHabit, emptyPending };

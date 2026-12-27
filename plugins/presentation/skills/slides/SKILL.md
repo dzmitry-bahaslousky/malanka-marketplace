@@ -11,6 +11,8 @@ Both start the same way: a `.pptx` file built here with the `pptx` skill. For Go
 
 ## 1. Before building
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead.
+
 1. **The plan.** Find and read it (`talks/*/plan.md`, or where they say). No plan: go to the `brief` skill. `plan` is `open`: show the main message and the list of slides, ask only whether the plan is right, and stop. An outline they wrote and hand over for building counts as agreed; put it into a `plan.md` by `${CLAUDE_PLUGIN_ROOT}/skills/brief/references/plan-file.md` without changing what it says.
 2. **`Slides:` is filled in:** the presentation exists. Go to section 6. If it is empty but `slides.pptx` is there, an upload was missed or failed: do not build again, go on with that file from section 2.
 3. **The `pptx` skill** makes and checks the file. It is listed as `document-skills:pptx`, `anthropic-skills:pptx` or `pptx`. If it is missing, say how to get it and stop:

@@ -34,6 +34,8 @@ Ask one short question. When the user has answered, load this skill again with t
 
 If nobody can answer, because the task says it is scheduled, unattended or runs in CI: in case 1 commit and say in the message that the reason is not recorded; in cases 2 and 3 do not commit, and report it.
 
+Outside Claude Code, for example in Codex, `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead.
+
 Run the git commands below one per call, without `cd`, `echo` or other commands joined to them. The skill's permissions cover exactly these commands, and a longer chain makes the user confirm it.
 
 ## 1. Choose the files

@@ -9,6 +9,14 @@ allowed-tools: Bash(claude plugin list *), Bash(node *catalog.js*)
 
 A short list of plugins that fit this project, each with the reason, then an installation only after the user agrees. Every enabled plugin takes room in each session, so a short exact list beats a complete one.
 
+Outside Claude Code `CLAUDE_PLUGIN_ROOT` is not filled in: use the folder two levels above this skill's folder instead. In Codex three commands differ:
+
+| Step | In Codex |
+|---|---|
+| 1 | `codex plugin list --marketplace <name> --available --json \| node <folder>/skills/suggest/scripts/catalog.js <name>`. The name is always needed: without it the command also asks remote catalogues and can take a minute |
+| 5, install | `codex plugin add <plugin>@<marketplace>`. Codex installs for the user, not for one project: say so before you ask |
+| 5, afterwards | The plugin works from the next session. If it has hooks, the user must allow them once with `/hooks` |
+
 ## 1. See what there is
 
 Run from the project root:

@@ -53,3 +53,7 @@ settings.
 - SonarQube Server 2026.3+ can also host the MCP server itself at `<server>/mcp` (an admin
   installs it); then no local server is needed. Not used here yet.
 - The server sends anonymous usage data to SonarSource unless `TELEMETRY_DISABLED=true` is set.
+
+## In Codex
+
+Works in Codex as well. Settings go to `~/.config/malanka-marketplace/sonarqube.json`, see [Codex](../../README.md#codex). `url` and `token` are required; make the file readable for you alone (`chmod 600`).

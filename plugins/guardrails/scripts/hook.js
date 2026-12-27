@@ -23,6 +23,8 @@ const { findDangerous, dangerousMessage } = require('./lib/dangerous');
 const { checkProtected, checkLook, searchTerms, pathsFor } = require('./lib/files');
 const { rulesForFile, rulesForCommand, blockMessage, explainMessage } = require('./lib/rules');
 const { takeSnapshot, compare } = require('./lib/snapshot');
+const { prepare } = require('./lib/codex-settings');
+const { filesInPatch } = require('./lib/codex-session');
 
 const MAX_INPUT_BYTES = 1024 * 1024;
 const MAX_REPORTS = 3; // per user message, so that finishing can never loop
@@ -48,7 +50,12 @@ function readInput() {
   });
 }
 
+// While a patch is checked, the refusals of its files are collected here and given
+// as one answer (see prePatch).
+let collected = null;
+
 function deny(message) {
+  if (collected) return void collected.push(message);
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {
@@ -161,6 +168,25 @@ function preEdit(data, config, projectDir) {
   if (messages.length) deny(messages.join('\n\n'));
 }
 
+// Codex changes files with a patch, which can touch several files at once. Each is
+// checked like an edit of its own, and all refusals come as one answer. A patch with
+// a protected file can never pass, so then the other questions are not asked.
+function prePatch(data, config, projectDir) {
+  const patch = data.tool_input && data.tool_input.command;
+  const files = [...new Set(filesInPatch(patch).map(({ file }) => path.resolve(data.cwd || projectDir, file)))];
+  if (enabled('PROTECTED_FILES')) {
+    for (const file of files) {
+      const message = checkProtected(file, projectDir, config);
+      if (message) return deny(message);
+    }
+  }
+  collected = [];
+  for (const file of files) preEdit({ ...data, tool_input: { file_path: file } }, config, projectDir);
+  const messages = collected;
+  collected = null;
+  if (messages.length) deny(messages.join('\n\n'));
+}
+
 // The rules whose files are compared at the end. The protected files and the
 // project's own guardrails file belong to them: a terminal command can change
 // both without passing the checks on edits.
@@ -254,6 +280,7 @@ function finish(data, projectDir) {
 
 async function main() {
   const mode = process.argv[2];
+  prepare(); // settings and data folder, when this runs in Codex
   const { tooBig, text } = await readInput();
 
   let data = null;
@@ -310,6 +337,7 @@ async function main() {
     for (const problem of config.problems) warn(problem);
     if (data.tool_name === 'Bash') preBash(data, config);
     else if (EDIT_TOOLS.has(data.tool_name)) preEdit(data, config, projectDir);
+    else if (data.tool_name === 'apply_patch') prePatch(data, config, projectDir);
   }
 }
 

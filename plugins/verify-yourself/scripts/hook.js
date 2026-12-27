@@ -9,6 +9,7 @@
 // cannot be read or saved, Claude finishes as if the plugin were not there.
 
 const fs = require('fs');
+const { prepare } = require('./lib/codex-settings');
 const { readWork } = require('./lib/transcript');
 const { alreadyChecked, markChecked } = require('./lib/state');
 const { checkMessage } = require('./lib/message');
@@ -27,6 +28,7 @@ function helpersRunning(event) {
 
 function main() {
   if (switchedOff()) return;
+  prepare(); // the data folder, when this runs in Codex
   const event = JSON.parse(fs.readFileSync(0, 'utf8'));
   // Claude is already continuing because of a Stop hook: never ask in a row.
   if (event.stop_hook_active) return;

@@ -3,7 +3,7 @@
 
 // Entry point for session-memory. Usage: node hook.js <mode>
 //
-// Run by Claude Code (hooks), with the event as JSON on standard input:
+// Run by Claude Code or Codex (hooks), with the event as JSON on standard input:
 //   stop         Claude finished an answer: refresh the plain lists
 //   pre-compact  the conversation is about to be replaced by a summary:
 //                save a detailed summary first, while the details still exist
@@ -35,6 +35,11 @@ const transcript = require('./lib/transcript');
 const notes = require('./lib/notes');
 const summary = require('./lib/summary');
 const stats = require('./lib/stats');
+const { prepare } = require('./lib/codex-settings');
+
+// In Codex: the settings, and the notes folder that Claude Code uses, so each
+// tool sees the sessions of the other.
+const CODEX = prepare();
 
 function enabled(option) {
   return process.env[`CLAUDE_PLUGIN_OPTION_${option}`] !== 'false';
@@ -104,7 +109,7 @@ function refresh(event, extra, ended = '') {
   if (!facts.requestCount) return false;
   const folder = folderOf(event);
   const file = notes.notesFile(event.session_id);
-  const meta = { ...place(event.session_id, folder), started: facts.started, topic: facts.topic, requests: facts.requestCount, calls: facts.toolCalls, ended };
+  const meta = { ...place(event.session_id, folder), started: facts.started, topic: facts.topic, requests: facts.requestCount, calls: facts.toolCalls, ended, tool: CODEX ? 'Codex' : undefined };
   const blocks = { auto: notes.autoBody(facts, folder), ...extra };
   notes.write(file, notes.render(notes.read(file), meta, blocks, new Date()));
   return true;
@@ -123,7 +128,7 @@ function writeSummary(event) {
   const count = transcript.summarize(text).requestCount;
   const conversation = transcript.conversationText(text, summary.MAX_CONVERSATION_CHARS);
   const earlier = notes.getBlock(notes.read(file), 'summary').replace(/^## .*\n+/, '');
-  const written = summary.summarize(conversation, earlier);
+  const written = summary.summarize(conversation, earlier, { codex: CODEX });
   if (!written) return;
   const body = `## Summary of the session (written by a small model)\n\n${written}`;
   // Read the file again: the model took seconds, and the file may have changed.
@@ -187,7 +192,7 @@ function onStart(event) {
 function onPrompt(event) {
   if (!enabled('AUTO_LOAD_LAST_SESSION')) return;
   const request = typeof event.prompt === 'string' ? event.prompt : '';
-  if (!request.trim() || request.trimStart().startsWith('/')) return;
+  if (!request.trim() || /^\s*[/$]/.test(request)) return;
   const now = Date.now();
   const told = stats.told(event.session_id);
   const sessions = earlier(event, now).filter(note => !told.includes(note.meta.session));
@@ -284,7 +289,8 @@ async function main() {
   const mode = process.argv[2];
   if (mode === 'list') return onList();
   if (mode === 'stats') return onStats(process.argv[3]);
-  if (mode === 'handoff') return onHandoff(process.argv[3], await readStdin());
+  // Codex tells the commands it runs which session they belong to.
+  if (mode === 'handoff') return onHandoff(process.argv[3] || (CODEX && process.env.CODEX_THREAD_ID), await readStdin());
   if (mode === 'summarize') {
     return writeSummary({ session_id: String(process.argv[3] || ''), transcript_path: process.argv[4] });
   }
