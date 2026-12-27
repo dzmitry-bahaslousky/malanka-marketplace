@@ -18,7 +18,9 @@ node --test "plugins/*/test/*.test.js"
 
 ## Adding or changing a plugin
 
-1. Create `plugins/<name>/.claude-plugin/plugin.json` with `name` and `version` `0.1.0`. Pick a name that no folder in `plugins/` or entry in `marketplace.json` uses yet. A plugin keeps `0.1.0` until its first release.
+Before building a new plugin or skill, look for ready-made ones and show Dima what you found.
+
+1. Create `plugins/<name>/.claude-plugin/plugin.json` with `name` and `version` `0.1.0`. Pick a name that no folder in `plugins/` or entry in `marketplace.json` uses yet. A plugin keeps `0.1.0` until it is first merged to `main`; after that, bump the version with every behaviour change.
 2. Add skills (`skills/<skill>/SKILL.md`), agents (`agents/*.md`), commands (`commands/*.md`), hooks (`hooks/hooks.json`) or MCP servers (`.mcp.json`) as needed.
 3. Add an entry to `.claude-plugin/marketplace.json` with `"source": "./plugins/<name>"`. Later, edit `marketplace.json` only when that entry changes.
    It also gets an entry in `.agents/plugins/marketplace.json` (Codex).
