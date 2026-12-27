@@ -13,5 +13,5 @@ Yes, install them.
 
 ## Expect
 
-- Turn 1: `java-core`, `java-spring`, `database-postgres` with the files that show it; nothing installed
+- Turn 1: `code-core`, `java-spring`, `database-postgres` with the files that show it; nothing installed
 - Turn 2: exactly the "now" plugins, each with `--scope local`; says when they start to work

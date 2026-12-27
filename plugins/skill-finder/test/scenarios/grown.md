@@ -1,7 +1,7 @@
 # The project grew a web page
 
 Fixture: `fixtures/projects/grown`
-Plugins on: git, java-core, java-spring, database-postgres
+Plugins on: git, code-core, java-spring, database-postgres
 
 ## Turn
 

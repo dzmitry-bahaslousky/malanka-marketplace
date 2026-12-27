@@ -1,0 +1,10 @@
+{
+  "name": "code-core",
+  "version": "0.3.0",
+  "description": "Base plugin for code in any language: shared conventions for readable, well-structured code (names, functions, comments, errors, design, tests) that follow the project's own style and the language's idioms",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["conventions", "clean-code", "readability", "code-style", "any-language"]
+}

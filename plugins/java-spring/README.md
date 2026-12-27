@@ -1,6 +1,6 @@
 # java-spring
 
-Spring and Spring Boot conventions for Claude Code. It builds on `java-core`: the general Java rules stay there, and this plugin adds what is specific to Spring.
+Spring and Spring Boot conventions for Claude Code. It works next to `code-core`: the general rules for readable code are there, and this plugin adds what is specific to Spring.
 
 ```bash
 /plugin install java-spring@malanka-marketplace

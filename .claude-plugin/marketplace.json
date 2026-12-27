@@ -205,15 +205,15 @@
       "category": "productivity"
     },
     {
-      "name": "java-core",
-      "source": "./plugins/java-core",
-      "description": "Base plugin for every Java project: shared conventions for readable, well-structured Java code, and a setup skill that detects a project's build, Java version and test stack and writes them into its CLAUDE.md",
+      "name": "code-core",
+      "source": "./plugins/code-core",
+      "description": "Base plugin for code in any language: shared conventions for readable, well-structured code (names, functions, comments, errors, design, tests) that follow the project's own style and the language's idioms",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
       },
       "category": "development",
-      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/java-core"
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/code-core"
     },
     {
       "name": "java-spring",
@@ -348,5 +348,8 @@
       "category": "design",
       "homepage": "https://tasteskill.dev"
     }
-  ]
+  ],
+  "renames": {
+    "java-core": "code-core"
+  }
 }
