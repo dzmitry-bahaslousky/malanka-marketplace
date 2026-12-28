@@ -38,7 +38,7 @@ The user may ask to learn from an earlier session instead of this one: "/self-le
    CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" node "${CLAUDE_PLUGIN_ROOT}/scripts/hook.js" list
    ```
 
-   If a skill under `SKILLS` covers the same tool or kind of task, improve that one: read its `SKILL.md`, keep what is still right, add the new error or case as its own section, and use its name in step 5. Do not write a second skill for one tool.
+   If a skill under `SKILLS` covers the same tool or kind of task, improve that one: read its `SKILL.md` and the files in its `references` folder, keep what is still right, add the new error or case as its own section, and use its name in step 5. Do not write a second skill for one tool.
    Also look at the skills this session lists that self-learn did not write (by hand in `~/.claude/skills` or `.claude/skills`, or from a plugin). If one of them already covers the tool, do not write a skill: show the user what to add to that skill's `SKILL.md`, and change it only after they say yes.
 3. **Choose the name and where it applies.**
    - Name: lowercase words joined by dashes, at most five, naming the tool or system and, when needed, the kind of task; never one error or one case. `google-chat`, `upload-plugin-to-stand`; not `google-chat-send-message-no-threads` or `upload-limits-plugin-and-restart-limits-service`.
@@ -56,9 +56,14 @@ The user may ask to learn from an earlier session instead of this one: "/self-le
    ### <error message, exactly as it appears>
    ## Pitfalls
    ## How to verify
+   FILE: references/<topic>.md
+   # <Topic>
+   <the steps of that case>
    ```
 
    `## Errors` holds one `###` section per error or case, each with its fix as numbered steps. Leave it out when there are none.
+
+   The `FILE:` parts are optional, one per reference file, after the body. The body is loaded in full on every use, so put there what most uses need. A case that only some uses need (one kind of input, a fallback tool, a long script, a rare error) goes into a reference file, and the body says when to read it. When you improve a skill that has reference files, give only the files you add or change; the others stay.
 
    Follow the rules below.
 5. **Save it:**
@@ -87,7 +92,7 @@ The user may ask to learn from an earlier session instead of this one: "/self-le
 - Number the steps. Keep commands, file names, settings and error texts exactly as they were.
 - Never copy a password, token or key. Write a placeholder such as `<API_KEY>` and say where the real value comes from.
 - Write for a reader who has not seen this conversation. No "as discussed", no names of people.
-- The body stays under 6,000 characters, in English. When improving a skill that is already near that, cut repeats before you add, never a working step or an error section. The plugin does not save a body over 8,000 characters.
+- The body stays under 6,000 characters, in English. When improving a skill that is already near that, cut repeats and move rare cases into a reference file before you add; never drop a working step or an error section. The plugin does not save a body or a reference file over 8,000 characters, or more than 8 reference files.
 - The `VERIFIED` line goes into the skill's `.learned` file as its proof. Name the exact command or test that passed, such as `make test passed (48 tests)`. Write `not verified` when nothing confirmed it.
 
 ## When not to save
