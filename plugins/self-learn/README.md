@@ -153,6 +153,7 @@ At most once a week, at the end of a normal review, the plugin tidies its own sk
 1. **Group.** Haiku is shown every skill in reach (the plugin's own and the others, marked) and groups them by tool or system. One cheap run. When the plugin has fewer than 2 skills, nothing runs. A skill the plugin did not write joins a group only when it does the same job with the tool: a style guide for chat messages or a meeting-prep process that reads a chat is not a twin of the Google Chat how-tos, so it gets no proposal.
 2. **Merge.** For every group with 2 or more of the plugin's skills in one folder, Opus writes one skill named after the tool (`google-chat`); see [Names](#names-never-shadow-another-skill) for a name that is taken. It keeps every working step and every error message, each error as its own section; the description names the errors and ends with the old names (`Was: google-chat-send-message-no-threads, ...`), so a session that looks for an old name or error still finds it. Rare cases go into reference files. When two skills say opposite things, the one with a proof is kept. A merged text that drops more than a tenth of the old commands, counted over the main file and its reference files, is not saved.
 3. **Archive first.** Before the merged skill is written, the old folders move together into one folder in the plugin's archive (`archive/merged-<name>-<date>-<n>/`). A line in `tidy-log.jsonl` says what went into what, when, and where the old folders are. `undo-merge <name>` in `/self-learn:manage` brings them back.
+   **Links follow.** A skill of the plugin that says "skill `old-name`" then names the merged skill; `undo-merge` puts the old name back. A `CLAUDE.md` or a hand-made skill that names an old one is never changed: the report line names the file.
 4. **Shorten.** A skill of the plugin longer than 6,000 characters is shortened by Opus: repeats go, and rare cases move into reference files. The main file and the reference files together must keep every command, or nothing is saved. The old text is copied to the archive first.
 5. **Report.** One line, such as `tidy-up: merged 4 Google Chat skills into google-chat; merged 3 Gradle skills into gradle`, shown under `TIDY-UP` in `/self-learn:manage` and under `TIDY-UPS` in `runs`.
 
@@ -160,7 +161,7 @@ A merge or a shortening that failed twice is left alone for 30 days: the same te
 
 What it never does:
 
-- **Merge or edit a skill the plugin did not write.** When such a skill is in a group (your `build-matrix` next to the plugin's `build-matrix-final-release-tags`), you get a proposal to fold the plugin's skill into yours. The plugin's skill stays until you decide.
+- **Merge or edit a skill the plugin did not write.** When such a skill is in a group (your `build-matrix` next to the plugin's `build-matrix-final-release-tags`), you get a proposal to fold the plugin's skill into yours. One proposal waits per skill of yours: a later run updates it. The plugin's skill stays until you decide.
 - **Move knowledge between places.** Skills of different projects are never merged, and a project's skill is never merged with a global one: a merge happens inside one project's folder, or inside the global folder, whose skills are all for every project already.
 
 #### Names never shadow another skill

@@ -1284,6 +1284,68 @@ test('learn and a later rewrite keep reference files; an unusable one is refused
   assert.ok(!fs.existsSync(skillDir(shop, 'bad')));
 });
 
+test('after a merge other skills of ours name the merged skill, files of the user are only reported, and undo puts the names back', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const bank = project(env, 'bank');
+  const hand = chatTwins(env, shop);
+  knowProject(env, bank);
+  const old = 'read-google-chat-zip-attachment';
+  const text = `${chatBody('make report', 'x')}\n- Read the zip (skill \`${old}\`).\n- \`${old}\` is a command here.`;
+  const ours = skillFolder(projectSkills(shop), 'report', 'Report', text, {});
+  fs.mkdirSync(path.join(ours, 'references'));
+  fs.writeFileSync(path.join(ours, 'references', 'more.md'), `# More\nSkills \`${old}\` and \`google-chat-send-message-no-threads\`.\n`);
+  const other = skillFolder(projectSkills(bank), 'bank-report', 'Report', text, {});
+  fs.writeFileSync(path.join(hand, 'SKILL.md'), `---\nname: gchat-by-hand\ndescription: notes\n---\n\nSee skill \`${old}\`.\n`);
+  fs.writeFileSync(path.join(shop.dir, 'CLAUDE.md'), `Zips: skill \`${old}\`.\n`);
+  const before = [allFiles(hand), allFiles(other), read(path.join(ours, 'SKILL.md')), read(path.join(ours, 'references', 'more.md'))];
+
+  const line = run(env, ['tidy', '--wait'], inShop(shop)).stdout;
+  const after = read(path.join(ours, 'SKILL.md'));
+  assert.ok(after.includes('- Read the zip (skill `google-chat`).'), after);
+  assert.ok(after.includes(`- \`${old}\` is a command here.`), 'a line that does not speak of a skill stays');
+  assert.strictEqual(read(path.join(ours, 'references', 'more.md')), '# More\nSkills `google-chat` and `google-chat`.\n');
+  assert.deepStrictEqual([allFiles(hand), allFiles(other)], before.slice(0, 2), 'a skill of the user and one of another project stay');
+  assert.strictEqual(read(path.join(shop.dir, 'CLAUDE.md')), `Zips: skill \`${old}\`.\n`);
+  assert.ok(line.includes('old skill names left in files not written by self-learn'), line);
+  assert.ok(line.includes(`${path.join(shop.dir, 'CLAUDE.md')} (${old} is now google-chat)`) && line.includes(path.join(hand, 'SKILL.md')), line);
+
+  const undo = run(env, ['undo-merge', 'google-chat']).stdout;
+  assert.ok(undo.includes('put the old names back in 2 lines of other skills'), undo);
+  assert.deepStrictEqual([read(path.join(ours, 'SKILL.md')), read(path.join(ours, 'references', 'more.md'))], before.slice(2));
+});
+
+test('a proposal of the tidy-up waits once per skill, whatever words the model uses', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  skillFolder(userSkills(env), 'build-matrix', 'Build matrix', 'by hand');
+  skillFolder(userSkills(env), 'build-matrix-tags', 'Final release tags', chatBody('git push --tags', 'x'), {});
+  skillFolder(userSkills(env), 'unrelated', 'Other', chatBody('make x', 'x'), {});
+  const items = () => json(path.join(env.data, 'pending.json')).items;
+  const tidyAs = tool => {
+    fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'build-matrix', tool, skills: ['build-matrix', 'build-matrix-tags'] }] }));
+    run(env, ['tidy', '--wait'], inShop(shop));
+  };
+  // Two of them wait from before 0.9.1, next to a proposal of a review.
+  const add = "self-learn's skill build-matrix-tags covers the same tool (X). Fold it.";
+  fs.writeFileSync(path.join(env.data, 'pending.json'), JSON.stringify({ next: 4, items: [
+    { id: 'P1', type: 'propose', name: 'build-matrix', where: 'user', file: 'f', add },
+    { id: 'P2', type: 'propose', name: 'build-matrix', where: 'user', file: 'f', add: 'Tags need a push.' },
+    { id: 'P3', type: 'propose', name: 'build-matrix', where: 'user', file: 'f', add: add.replace('(X)', '(Y)') },
+  ] }));
+  tidyAs('Build matrix (page)');
+  assert.deepStrictEqual(items().map(item => item.id).sort(), ['P1', 'P2']);
+  assert.ok(items().find(item => item.id === 'P1').add.includes('(Build matrix (page))'));
+  // Dropped: not made again under another wording, but again for another twin.
+  run(env, ['reject', 'P1']);
+  tidyAs('Matrix of builds');
+  assert.deepStrictEqual(items().map(item => item.id), ['P2']);
+  fs.renameSync(path.join(userSkills(env), 'build-matrix-tags'), path.join(userSkills(env), 'build-matrix-new'));
+  fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'build-matrix', tool: 'x', skills: ['build-matrix', 'build-matrix-new'] }] }));
+  run(env, ['tidy', '--wait'], inShop(shop));
+  assert.strictEqual(items().length, 2);
+});
+
 test('the prompt test cases are well formed', () => {
   const result = spawnSync('node', [path.join(__dirname, '..', 'evals', 'run.js'), '--check'], { encoding: 'utf8' });
   assert.strictEqual(result.status, 0, result.stdout + result.stderr);
