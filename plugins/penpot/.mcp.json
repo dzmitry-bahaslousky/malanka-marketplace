@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "penpot": {
+      "type": "http",
+      "url": "https://design.penpot.app/mcp/stream",
+      "oauth": {
+        "authServerMetadataUrl": "https://design.penpot.app/.well-known/oauth-authorization-server/api/mcp/oauth"
+      }
+    }
+  }
+}
