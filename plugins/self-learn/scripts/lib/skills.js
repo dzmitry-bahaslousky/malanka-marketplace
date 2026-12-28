@@ -201,12 +201,17 @@ function freeName(wanted, { taken = new Set(), dirs = [], project = '' } = {}) {
 
 // files: the reference files to add or replace; the others stay.
 function writeSkill(dir, description, text, meta, files = []) {
+  writeFiles(dir, description, text, files);
+  store.writeJson(path.join(dir, MARK), meta);
+}
+
+// The skill itself, without the mark.
+function writeFiles(dir, description, text, files = []) {
   fs.mkdirSync(dir, { recursive: true });
   // First the files, then the body that points to them.
   for (const file of files) store.writeText(path.join(dir, REFERENCES, file.name), `${file.text.trim()}\n`);
   const body = withLinks(text, readFiles(dir));
   store.writeText(path.join(dir, 'SKILL.md'), render(path.basename(dir), cleanDescription(description), body));
-  store.writeJson(path.join(dir, MARK), meta);
 }
 
 // Keep the skill out of the project's git history: it is the user's own
@@ -530,5 +535,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, freeName, takenNames, projectOf, overlay, read, listAll, visibleIn, known, markdownOf, merge, relink, linksElsewhere, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
+  cleanName, cleanDescription, freeName, takenNames, projectOf, overlay, read, listAll, visibleIn, known, writeFiles, markdownOf, merge, relink, linksElsewhere, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
 };

@@ -49,6 +49,7 @@ const store = require('./lib/store');
 const habits = require('./lib/habits');
 const skills = require('./lib/skills');
 const model = require('./lib/model');
+const authoring = require('./lib/authoring');
 const transcript = require('./lib/transcript');
 const tidy = require('./lib/tidy');
 const pending = require('./lib/pending');
@@ -389,6 +390,11 @@ function onLearn(session, name, scope, text) {
   const dir = skills.saveByHand(proj, name, skill.description, skill.body, Date.now(), session, scope === 'global', skill.verified, skill.files);
   if (!dir) return fail(`a skill named "${skills.cleanName(name)}" exists and was not written by self-learn: choose another name`);
   say(path.join(dir, 'SKILL.md'));
+  const found = authoring.check(authoring.find(proj), dir);
+  if (!found) return;
+  for (const line of found.errors) say(`ERROR ${line}`);
+  for (const line of found.warnings) say(`WARN ${line}`);
+  if (!found.errors.length && !found.warnings.length) say('checked: nothing to fix');
 }
 
 // ---- /self-learn:learn from an earlier session: read only ----

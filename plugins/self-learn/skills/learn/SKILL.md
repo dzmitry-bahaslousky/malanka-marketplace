@@ -1,6 +1,6 @@
 ---
 name: learn
-description: Save how a task was done in this session as a skill, now, so later sessions know it. Use when the user types /self-learn:learn, or says "save this as a skill", "learn this", "remember how to do this", "make a skill of this" about a procedure that worked, also from an earlier session the user names ("learn from yesterday's deploy session"). Not for preferences such as "always do X": those belong in memory.
+description: Save how a task was done in this session as a skill, now, so later sessions know it. Use when the user types /self-learn:learn, or says "save this as a skill", "learn this", "remember how to do this", "make a skill of this" about a procedure that worked, also from an earlier session the user names ("learn from yesterday's deploy session"). Not for preferences such as "always do X", which belong in memory.
 ---
 
 # Learn a skill now
@@ -38,13 +38,14 @@ The user may ask to learn from an earlier session instead of this one: "/self-le
    CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" node "${CLAUDE_PLUGIN_ROOT}/scripts/hook.js" list
    ```
 
-   If a skill under `SKILLS` covers the same tool or kind of task, improve that one: read its `SKILL.md` and the files in its `references` folder, keep what is still right, add the new error or case as its own section, and use its name in step 5. Do not write a second skill for one tool.
+   If a skill under `SKILLS` covers the same tool or kind of task, improve that one: read its `SKILL.md` and the files in its `references` folder, keep what is still right, add the new error or case as its own section, and use its name in step 6. Do not write a second skill for one tool.
    Also look at the skills this session lists that self-learn did not write (by hand in `~/.claude/skills` or `.claude/skills`, or from a plugin). If one of them already covers the tool, do not write a skill: show the user what to add to that skill's `SKILL.md`, and change it only after they say yes.
 3. **Choose the name and where it applies.**
    - Name: lowercase words joined by dashes, at most five, naming the tool or system and, when needed, the kind of task; never one error or one case. `google-chat`, `upload-plugin-to-stand`; not `google-chat-send-message-no-threads` or `upload-limits-plugin-and-restart-limits-service`.
    - Project (the default): the procedure needs something of this project, such as its services, environments, repositories or ticket keys.
    - Global: it is about a tool that is the same in every project (Claude Code and its plugins, a chat or ticket tool, git, the shell) and needs nothing of this project.
-4. **Write the skill** to a file in the session's scratchpad or temporary folder, in exactly this form:
+4. **Load the writing rules:** the skill `skill-authoring:create`, with the argument "write down a way that worked". Take from it only how to word the description, what to leave out and how strict to be. The form, the limits and the place of the skill are the ones below, and they win where the two differ. If that skill is not there, go on with the rules below.
+5. **Write the skill** to a file in the session's scratchpad or temporary folder, in exactly this form:
 
    ```
    VERIFIED: one line: the command or test that passed in this session, or "not verified"
@@ -66,15 +67,15 @@ The user may ask to learn from an earlier session instead of this one: "/self-le
    The `FILE:` parts are optional, one per reference file, after the body. The body is loaded in full on every use, so put there what most uses need. A case that only some uses need (one kind of input, a fallback tool, a long script, a rare error) goes into a reference file, and the body says when to read it. When you improve a skill that has reference files, give only the files you add or change; the others stay.
 
    Follow the rules below.
-5. **Save it:**
+6. **Save it:**
 
    ```bash
    CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" node "${CLAUDE_PLUGIN_ROOT}/scripts/hook.js" learn "${CLAUDE_SESSION_ID}" <name> < /path/to/skill.txt
    ```
 
-   Add the word `global` after the name for a global skill. The command prints the path of the saved `SKILL.md`. If it says the name belongs to a skill the plugin did not write, choose another name: the user's own skills are never overwritten.
-6. **Check it.** Read the saved file. Until then the skill is not saved; do not say it is.
-7. **Show the user** the name, where it applies and the text, and ask whether anything is wrong or missing. Fix the file and save again under the same name if so.
+   Add the word `global` after the name for a global skill. The command prints the path of the saved `SKILL.md`, then what the check of skill-authoring found in it. Fix each `ERROR` in your text file and save again under the same name. Fix a `WARN` when it is right for this skill: a path of this machine can be what the skill is about. If it says the name belongs to a skill the plugin did not write, choose another name: the user's own skills are never overwritten.
+7. **Check it.** Read the saved file. Until then the skill is not saved; do not say it is.
+8. **Show the user** the name, where it applies and the text, and ask whether anything is wrong or missing. Fix the file and save again under the same name if so.
 
 ## Rules every skill follows
 

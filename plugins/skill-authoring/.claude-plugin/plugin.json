@@ -1,0 +1,10 @@
+{
+  "name": "skill-authoring",
+  "version": "0.1.0",
+  "description": "Create a new agent skill or improve an existing one by Anthropic's best practices: see where Claude fails without it, write a short skill, check it with a script and compare the results with and without it",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["skills", "skill-authoring", "best-practices", "evals", "plugins"]
+}

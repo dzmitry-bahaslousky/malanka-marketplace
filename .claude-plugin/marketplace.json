@@ -315,6 +315,17 @@
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/penpot"
     },
     {
+      "name": "skill-authoring",
+      "source": "./plugins/skill-authoring",
+      "description": "Create a new agent skill or improve an existing one by Anthropic's best practices: see where Claude fails without it, write a short skill, check it with a script and compare the results with and without it",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "development",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/skill-authoring"
+    },
+    {
       "name": "impeccable",
       "source": {
         "source": "git-subdir",

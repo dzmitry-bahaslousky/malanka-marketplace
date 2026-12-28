@@ -18,6 +18,8 @@ The idea comes from [Hermes Agent](https://hermes-agent.nousresearch.com/) and f
 
 Install it for your user, not for one project: a habit is recognised across projects.
 
+**It brings [skill-authoring](../skill-authoring) with it.** self-learn decides what is worth a skill; skill-authoring knows how a good skill is written. Claude Code installs both together and keeps skill-authoring on as long as self-learn needs it. Codex does not know dependencies: install it there yourself with `codex plugin add skill-authoring@malanka-marketplace`. Without it self-learn still works, by its own rules alone.
+
 ## How it works
 
 The plugin uses hooks, small programs that Claude Code runs by itself when something happens.
@@ -93,6 +95,8 @@ A skill is an ordinary Claude Code skill, so Claude Code lists it and reads its 
 **Before anything is saved, Haiku asks four questions** about each habit and skill: would it help in another project, in another task, does it name something that was missing, and are there signs it will come up again? When the answer is mostly "no", nothing is saved.
 
 **Every skill follows the same few rules**, which Opus is given each time it writes one: it starts with a check before the work (does this skill fit the case?), it holds only what changes what Claude does, each step can be checked, "How to verify" names a concrete command, and a rewrite cleans the skill up instead of only adding to it. A skill's body stays under 6,000 characters; one over 8,000 is not saved.
+
+**The rules and the check of skill-authoring.** Opus also gets that plugin's guide for wording a description, leaving out what Claude knows, and being strict only where a mistake is costly. The rules of this plugin come first where the two differ. Then the script of skill-authoring checks the text: a tag such as `<PLUGIN>` in the description or a link that leads nowhere goes back to Opus once, which costs one more run. What is still wrong after that is saved anyway, so that nothing learned is lost. `/self-learn:learn` uses the same guide and shows what the check found. Merging and shortening skills in the weekly tidy-up do not use them: their job is to lose nothing.
 
 **Short main file, details on demand.** `SKILL.md` is loaded in full on every use, so it holds what most uses need. A case that only some uses need (one kind of attachment, a fallback tool, a long script, a rare error) goes into a reference file, `references/<topic>.md` in the skill's folder. `SKILL.md` says when to read it, and Claude opens it only then. A skill has at most 8 reference files of up to 8,000 characters each. A rewrite returns only the files it changes; the others stay. A file the text forgets to name gets a line under `## Reference files`, so none is out of reach. Before 0.9.0 everything had to fit into one file, and large groups of twins could not be merged.
 
@@ -197,6 +201,7 @@ Two reviews can run at once (two sessions closing together), so every change to 
 - `scripts/hook.js`: the entry point. Hook modes (`end`, `start`, `skill-used`), the background runs (`review`, `catch-up`), and the commands `/self-learn:manage` calls (`list`, `show`, `approve`, `reject`, `remove`, `global`, `runs`, `tidy`, `undo-merge`), and `learn` and `history` for `/self-learn:learn`
 - `scripts/lib/review.js`: one review: reads the new lines, asks the models, saves what they found
 - `scripts/lib/model.js`: the `claude -p` runs: Haiku finds and groups, Opus writes, checks, merges and shortens skills
+- `scripts/lib/authoring.js`: finds the skill-authoring plugin, reads its guide and runs its check
 - `scripts/lib/reach.js`: every skill a session can load (user, project, managed, plugins), marked ours or not
 - `scripts/lib/tidy.js`: the weekly tidy-up: group, merge, shorten, report, undo
 - `scripts/lib/pending.js`: the items that wait for your answer

@@ -43,6 +43,7 @@ const habits = require('./habits');
 const skills = require('./skills');
 const model = require('./model');
 const reach = require('./reach');
+const authoring = require('./authoring');
 const tidy = require('./tidy');
 const { emptyPending, addPending } = require('./pending');
 
@@ -236,7 +237,11 @@ function recordSkill(request, conversation, proj, settings, now, log) {
   // Claude wrote this skill in this very session, on the user's request and
   // with the whole conversation in view. A rewrite from here would be worse.
   if (existing && existing.meta.savedIn === log.session) return '';
-  const written = model.writeSkill({ name, about: request.about, existing, conversation }, { model: settings.skillModel, log: { ...log, skill: name } });
+  const guide = authoring.find(proj);
+  const written = model.writeSkill({ name, about: request.about, existing, conversation }, {
+    model: settings.skillModel, log: { ...log, skill: name },
+    rules: authoring.rules(guide), problems: draft => authoring.problems(guide, name, draft, existing),
+  });
   if (!written) return '';
   // Only an existing skill is renamed: a new one has the name just chosen.
   const item = {
