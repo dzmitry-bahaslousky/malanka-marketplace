@@ -1,0 +1,10 @@
+{
+  "name": "penpot",
+  "version": "0.1.0",
+  "description": "Penpot's own MCP server for the Penpot cloud: read, check and change the design file you have open in the browser, after you sign in to Penpot",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  },
+  "keywords": ["penpot", "design", "ui", "mcp"]
+}

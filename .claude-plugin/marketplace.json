@@ -304,6 +304,17 @@
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/playwright-mcp"
     },
     {
+      "name": "penpot",
+      "source": "./plugins/penpot",
+      "description": "Penpot's own MCP server for the Penpot cloud: Claude reads, checks and changes the design file you have open in the browser, after you sign in to Penpot",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "design",
+      "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/penpot"
+    },
+    {
       "name": "impeccable",
       "source": {
         "source": "git-subdir",

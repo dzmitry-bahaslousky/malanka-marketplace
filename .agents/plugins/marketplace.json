@@ -341,6 +341,18 @@
       "category": "Productivity"
     },
     {
+      "name": "penpot",
+      "source": {
+        "source": "local",
+        "path": "./plugins/penpot"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "impeccable",
       "source": {
         "source": "git-subdir",
