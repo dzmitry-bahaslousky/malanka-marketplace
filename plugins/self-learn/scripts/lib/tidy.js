@@ -11,7 +11,9 @@
 //   2. for each group with 2 or more skills of ours in one folder, asks the
 //      strong model for one skill that keeps every working step and error
 //      message, moves the old folders into the archive, writes the merged
-//      skill, and notes the merge in tidy-log.jsonl, so it can be undone;
+//      skill, and notes the merge in tidy-log.jsonl, so it can be undone.
+//      Skills of ours that name an old skill then name the merged one; other
+//      files that do (CLAUDE.md, hand-made skills) are named in the report;
 //   3. for a skill that is not ours in a group, adds a proposal instead: it
 //      is never merged or edited;
 //   4. shortens a skill of ours longer than 6,000 characters: repeats go, rare
@@ -44,7 +46,7 @@ const store = require('./store');
 const skills = require('./skills');
 const model = require('./model');
 const reach = require('./reach');
-const { globalSkillsDir } = require('./places');
+const { configDir, globalSkillsDir } = require('./places');
 const { addPending } = require('./pending');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -257,7 +259,8 @@ function mergeOne(item, settings, now, log) {
   const description = withOldNames(written.description, oldNames);
   // The plan's name, not the model's: only that one was checked at every level.
   const done = skills.merge(item.members, { ...written, name: item.name, description }, now, item.taken);
-  addLog({ at: now, type: 'merge', into: done.name, dir: done.dir, from: oldNames, archive: done.archive, place: placeName(item.home), tool: item.tool });
+  const links = skills.relink(item.home, oldNames, done.name);
+  addLog({ at: now, type: 'merge', into: done.name, dir: done.dir, from: oldNames, archive: done.archive, place: placeName(item.home), tool: item.tool, links });
   return { done: { ...done, from: oldNames, tool: item.tool } };
 }
 
@@ -276,13 +279,28 @@ function trimLong(settings, now, log, force) {
   return trimmed;
 }
 
+// The files of the user that can name a skill in this folder: CLAUDE.md and
+// hand-made skills, of the user and of the project (for a global skill: of
+// every project we know).
+function filesOfOthers(home, list) {
+  const roots = home === globalSkillsDir() ? Object.values(store.read('roots.json', {})).map(root => root.skillsDir) : [home];
+  const tops = roots.map(dir => path.dirname(path.dirname(dir)));
+  const own = list.filter(item => !item.ours && (item.where === 'user' || roots.some(dir => item.dir.startsWith(dir + path.sep))));
+  return [
+    path.join(configDir(), 'CLAUDE.md'),
+    ...tops.flatMap(top => ['CLAUDE.md', 'CLAUDE.local.md', path.join('.claude', 'CLAUDE.md')].map(name => path.join(top, name))),
+    ...own.flatMap(item => skills.markdownOf(item.dir)),
+  ];
+}
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function reportLine(merged, trimmed, proposals, failed) {
+function reportLine(merged, trimmed, proposals, failed, stale) {
   const parts = merged.map(item => `merged ${plural(item.from.length, `${item.tool} skill`)} into ${item.name}`);
   if (trimmed.length) parts.push(`shortened ${trimmed.join(', ')}`);
   if (proposals.length) parts.push(`proposed ${plural(proposals.length, 'change')} to skills not written by self-learn (${[...new Set(proposals.map(item => item.other.name))].join(', ')})`);
   if (failed.length) parts.push(`${plural(failed.length, 'merge')} not done: ${failed.join('; ')}`);
+  if (stale.length) parts.push(`old skill names left in files not written by self-learn: ${stale.map(item => `${item.file} (${item.names.map(({ was, now }) => `${was} is now ${now}`).join(', ')})`).join(', ')}`);
   return `tidy-up: ${parts.length ? parts.join('; ') : 'no twins found'}`;
 }
 
@@ -306,6 +324,7 @@ function run(proj, folder, settings, now, options = {}) {
   }
   const merged = [];
   const failed = [];
+  const stale = [];
   const renamed = new Map(); // old name -> merged name, for the proposals
   for (const item of todo.merges) {
     if (!options.force && pausedUntil(mergeKey(item), now)) continue;
@@ -314,6 +333,10 @@ function run(proj, folder, settings, now, options = {}) {
     if (result.failed) failed.push(result.failed);
     else {
       merged.push(result.done);
+      const old = result.done.from.filter(name => name !== result.done.name);
+      for (const found of skills.linksElsewhere(filesOfOthers(item.home, list), old)) {
+        stale.push({ file: found.file, names: found.names.map(was => ({ was, now: result.done.name })) });
+      }
       for (const name of result.done.from) renamed.set(`${item.home}/${name}`, result.done.name);
     }
   }
@@ -322,11 +345,11 @@ function run(proj, folder, settings, now, options = {}) {
     return { ...item, names };
   });
   addPending(proposals.map(item => ({
-    type: 'propose', name: item.other.name, where: item.other.where, file: path.join(item.other.dir, 'SKILL.md'), project: proj,
+    type: 'propose', name: item.other.name, where: item.other.where, file: path.join(item.other.dir, 'SKILL.md'), project: proj, ours: item.names,
     add: `self-learn's skill${item.names.length === 1 ? '' : 's'} ${item.names.join(', ')} cover${item.names.length === 1 ? 's' : ''} the same tool (${item.tool}). Fold what ${item.names.length === 1 ? 'it adds' : 'they add'} into this skill, then remove ${item.names.length === 1 ? 'it' : 'them'} with "remove <name>".`,
   })));
   const trimmed = trimLong(settings, now, log, options.force);
-  return { line: reportLine(merged, trimmed, proposals, failed), ok: true };
+  return { line: reportLine(merged, trimmed, proposals, failed, stale), ok: true };
 }
 
 // At most once a week, at the end of a normal review.

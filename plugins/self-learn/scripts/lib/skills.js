@@ -390,6 +390,84 @@ function merge(members, written, now, taken = null) {
   return { dir, name, archive: archived };
 }
 
+// ---- links to a skill by its name ----
+
+// "skill `old-name`" in a text. Only a name in backticks on a line that says
+// "skill" counts: the same word can also be a command ("docker-compose").
+function namesIn(line, names) {
+  if (!/\bskills?\b/i.test(line)) return [];
+  return names.filter(name => line.includes(`\`${name}\``));
+}
+
+const markdownOf = dir => ['SKILL.md', ...readFiles(dir).map(file => path.join(REFERENCES, file.name))].map(name => path.join(dir, name));
+
+// Lines of a file, without its front matter (a merged skill's description
+// names the old skills on purpose). -> { lines, from } or null.
+function linesOf(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (_) {
+    return null;
+  }
+  const lines = text.split('\n');
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  return { lines, from: end + 1 };
+}
+
+// After a merge in the folder "home": skills of ours that name one of the old
+// skills now name the merged one. A name that another skill still has where
+// the text is read is left alone. Returns the changed lines, for the log:
+// [{ file, was, now }].
+function relink(home, oldNames, newName) {
+  const isGlobal = path.resolve(home) === path.resolve(globalSkillsDir());
+  const changed = [];
+  for (const skill of listAll()) {
+    const itsHome = path.dirname(skill.dir);
+    if (!isGlobal && !skill.global && path.resolve(itsHome) !== path.resolve(home)) continue;
+    const gone = oldNames.filter(name => name !== newName && ![itsHome, home, globalSkillsDir()].some(dir => fs.existsSync(path.join(dir, name))));
+    for (const file of gone.length ? markdownOf(skill.dir) : []) {
+      const text = linesOf(file);
+      if (!text) continue;
+      const before = changed.length;
+      text.lines = text.lines.map((line, n) => {
+        const found = n < text.from ? [] : namesIn(line, gone);
+        if (!found.length) return line;
+        const now = found.reduce((result, name) => result.split(`\`${name}\``).join(`\`${newName}\``), line);
+        changed.push({ file, was: line, now });
+        return now;
+      });
+      if (changed.length > before) store.writeText(file, text.lines.join('\n'));
+    }
+  }
+  return changed;
+}
+
+// Put the old names back after an undo, in every line that is still as the
+// merge left it. Returns how many lines were changed.
+function unlink(links) {
+  let count = 0;
+  for (const { file, was, now } of links || []) {
+    const text = linesOf(file);
+    const at = text ? text.lines.indexOf(now, text.from) : -1;
+    if (at === -1) continue;
+    text.lines[at] = was;
+    store.writeText(file, text.lines.join('\n'));
+    count++;
+  }
+  return count;
+}
+
+// Files self-learn did not write that name one of the skills. They are only
+// reported. -> [{ file, names }]
+function linksElsewhere(files, names) {
+  return [...new Set(files)].flatMap(file => {
+    const text = linesOf(file);
+    const found = text ? unique(text.lines.slice(text.from).flatMap(line => namesIn(line, names))) : [];
+    return found.length ? [{ file, names: found }] : [];
+  });
+}
+
 // Undo a merge from its log entry: the merged skill goes to the archive and
 // the old folders come back. A folder whose name was taken again meanwhile
 // stays in the archive. Returns the lines that say what happened.
@@ -409,6 +487,8 @@ function undoMerge(entry, now) {
       said.push(`restored "${name}"`);
     }
   }
+  const links = unlink(entry.links);
+  if (links) said.push(`put the old names back in ${links} line${links === 1 ? '' : 's'} of other skills`);
   return said;
 }
 
@@ -450,5 +530,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, freeName, takenNames, projectOf, overlay, read, listAll, visibleIn, known, merge, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
+  cleanName, cleanDescription, freeName, takenNames, projectOf, overlay, read, listAll, visibleIn, known, markdownOf, merge, relink, linksElsewhere, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
 };
