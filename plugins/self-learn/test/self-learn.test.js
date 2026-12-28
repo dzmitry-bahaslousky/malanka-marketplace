@@ -1171,6 +1171,119 @@ test('a dry run only says what the tidy-up would do; a long skill is shortened w
   assert.ok(read(path.join(entry.archive, 'SKILL.md')).includes('Background.'));
 });
 
+// ---- reference files ----
+
+const inShop = shop => ({ cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
+
+test('a merge puts rare cases into reference files, counts their commands, and names a file the text forgot', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  chatTwins(env, shop);
+  const old = skillDir(shop, 'read-google-chat-zip-attachment');
+  fs.mkdirSync(path.join(old, 'references'));
+  fs.writeFileSync(path.join(old, 'references', 'big-zips.md'), '# Big zips\n1. `gchat download --stream <FILE>`\n');
+  const main = MERGE_ANSWER.replace('1. `gchat download --raw <ID>`', '1. Read `references/attachments.md` in this skill\'s folder.');
+
+  // Without the files the merged text has lost commands.
+  fs.writeFileSync(env.merge, main);
+  const lost = run(env, ['tidy', '--wait'], inShop(shop));
+  assert.ok(lost.stdout.includes('the merged text lost 67% of the commands'), lost.stdout);
+
+  // With them nothing is lost, also when a placeholder got another name.
+  fs.writeFileSync(env.merge, `${main}\nFILE: references/attachments.md\n# Attachments\n1. \`gchat download --raw <ID>\`\nFILE: references/large-files.md\n# Large files\n1. \`gchat download --stream <SOURCE_FILE>\`\n`);
+  const result = run(env, ['tidy', '--wait'], inShop(shop));
+  assert.ok(result.stdout.startsWith('tidy-up: merged 2 Google Chat skills into google-chat'), result.stdout);
+  const merges = calls(env).filter(call => call.input.startsWith('NAME: google-chat'));
+  assert.ok(merges[0].input.includes('FILE: references/big-zips.md\n# Big zips'), 'the model is shown the reference files of the old skills');
+  const dir = skillDir(shop, 'google-chat');
+  assert.strictEqual(read(path.join(dir, 'references', 'attachments.md')), '# Attachments\n1. `gchat download --raw <ID>`\n');
+  const text = read(path.join(dir, 'SKILL.md'));
+  assert.ok(!text.includes('FILE:') && !text.includes('--raw'), 'the details are not in the main file');
+  assert.ok(text.includes('## Reference files\n- `references/large-files.md`: Large files'), text);
+  assert.strictEqual(text.split('references/attachments.md').length, 2, 'a file the text names is not named again');
+  assert.ok(run(env, ['list'], inShop(shop)).stdout.includes('(and references: attachments.md, large-files.md)'));
+
+  // Undo brings back the old folder with its own file.
+  run(env, ['undo-merge', 'google-chat']);
+  assert.ok(read(path.join(old, 'references', 'big-zips.md')).includes('--stream <FILE>'));
+});
+
+test('a long skill gets shorter by moving a case into a reference file; its other files stay', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const rare = `### rare case\n1. \`gchat rare\`\n${'Detail. '.repeat(800)}`;
+  const long = skillFolder(userSkills(env), 'google-chat', 'gchat CLI', `${chatBody('gchat send', 'none')}\n\n${rare}`, {});
+  fs.mkdirSync(path.join(long, 'references'));
+  fs.writeFileSync(path.join(long, 'references', 'voice.md'), '# Voice\n1. `whisper a.m4a`\n');
+  fs.writeFileSync(env.trim, `DESCRIPTION: gchat CLI\nBODY:\n${chatBody('gchat send', 'none')}\n\nVoice: \`references/voice.md\`. Rare case: \`references/rare.md\`.\nFILE: references/rare.md\n# Rare case\n1. \`gchat rare\`\n`);
+  fs.rmSync(path.join(env.data, 'tidy.json'));
+  // Fewer than 2 skills: no grouping run, only the shortening.
+  const result = run(env, ['tidy', '--wait'], inShop(shop));
+  assert.ok(result.stdout.includes('shortened google-chat'), result.stdout);
+  assert.ok(!read(path.join(long, 'SKILL.md')).includes('gchat rare'));
+  assert.ok(read(path.join(long, 'references', 'rare.md')).includes('gchat rare'));
+  assert.ok(read(path.join(long, 'references', 'voice.md')).includes('whisper a.m4a'));
+});
+
+test('a merge that failed twice is left alone for 30 days, unless the user asks', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  chatTwins(env, shop);
+  fs.rmSync(env.merge);
+  answer(env, { habits: [], skills: [] });
+  const mergeRuns = () => calls(env).filter(call => call.args.join(' ').includes('You merge')).length;
+  const state = () => json(path.join(env.data, 'tidy.json'));
+  const week = (id, change = value => value) => {
+    if (fs.existsSync(path.join(env.data, 'tidy.json'))) fs.writeFileSync(path.join(env.data, 'tidy.json'), JSON.stringify(change({ ...state(), lastRun: Date.now() - 8 * DAY })));
+    run(env, ['review', id, session(shop, id, three)]);
+  };
+  week('w1');
+  assert.ok(state().last.line.includes('1 merge not done'));
+  week('w2');
+  assert.strictEqual(mergeRuns(), 2);
+  const [[key, failed]] = Object.entries(state().failed);
+  assert.ok(key.includes('google-chat-send-message-no-threads') && failed.times === 2);
+  assert.ok(failed.until > Date.now() + 29 * DAY && failed.until < Date.now() + 31 * DAY);
+  week('w3');
+  assert.strictEqual(mergeRuns(), 2, 'no model run for a paused merge');
+  assert.ok(!state().last.line.includes('not done'), 'and nothing to report');
+  assert.ok(run(env, ['tidy', '--dry-run'], inShop(shop)).stdout.includes('the weekly run leaves it until'));
+
+  // 30 days later the weekly run tries again; on request it is tried at once.
+  week('w4', value => ({ ...value, failed: { [key]: { times: 2, until: Date.now() - 1 } } }));
+  assert.strictEqual(mergeRuns(), 3);
+  fs.writeFileSync(env.merge, MERGE_ANSWER);
+  assert.ok(run(env, ['tidy', '--wait'], inShop(shop)).stdout.includes('merged 2 Google Chat skills'));
+  assert.deepStrictEqual(state().failed, {}, 'a success clears the note');
+});
+
+test('learn and a later rewrite keep reference files; an unusable one is refused', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const learn = (name, text) => spawnSync('node', [HOOK, 'learn', 'monday', name], {
+    input: text, encoding: 'utf8', cwd: shop.dir,
+    env: { PATH: process.env.PATH, HOME: env.home, CLAUDE_PLUGIN_DATA: env.data, CLAUDE_PROJECT_DIR: shop.dir },
+  });
+  const withFile = `${SKILL_ANSWER}\nFILE: references/windows.md\n# On Windows\n1. make.bat test\nFILE: references/ci.md\n# In CI\n1. make ci\n`;
+  assert.strictEqual(learn('run-tests-db', withFile).status, 0);
+  const file = name => path.join(skillDir(shop, 'run-tests-db'), 'references', name);
+  assert.ok(read(file('windows.md')).includes('make.bat test'));
+
+  // The review is shown the files, and returns only the one it changes.
+  answer(env, { habits: [], skills: [{ update: 'run-tests-db', name: '', about: 'x' }] });
+  fs.writeFileSync(env.write, `${SKILL_ANSWER}\nFILE: references/ci.md\n# In CI\n1. make ci-fast\n`);
+  run(env, ['review', 'tuesday', session(shop, 'tuesday', three)]);
+  assert.ok(calls(env)[1].input.includes('FILE: references/windows.md\n# On Windows'));
+  assert.ok(read(file('ci.md')).includes('make ci-fast') && read(file('windows.md')).includes('make.bat test'));
+  const text = read(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md'));
+  assert.ok(text.includes('references/windows.md') && text.includes('references/ci.md'), 'every file is named');
+
+  for (const bad of ['FILE: ../../escape.md\nx', 'FILE: scripts/run.sh\nx', 'FILE: references/empty.md\n', 'FILE: references/a.md\nx\nFILE: references/a.md\ny', `FILE: references/long.md\n${'x'.repeat(8001)}`]) {
+    assert.strictEqual(learn('bad', `${SKILL_ANSWER}\n${bad}`).status, 1, bad.slice(0, 40));
+  }
+  assert.ok(!fs.existsSync(skillDir(shop, 'bad')));
+});
+
 test('the prompt test cases are well formed', () => {
   const result = spawnSync('node', [path.join(__dirname, '..', 'evals', 'run.js'), '--check'], { encoding: 'utf8' });
   assert.strictEqual(result.status, 0, result.stdout + result.stderr);

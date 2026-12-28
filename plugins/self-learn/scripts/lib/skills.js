@@ -11,7 +11,9 @@
 // mark "written by self-learn" and keeps the dates and the projects, the one
 // line that says what proved the skill works ("verified"), the checks after
 // its uses, and the sessions that broke one of its steps. A skill
-// folder without it belongs to the user and is never changed, moved or
+// What only some uses need is in references/*.md next to SKILL.md, which
+// Claude reads only when the case comes up. A skill
+// folder without the mark belongs to the user and is never changed, moved or
 // archived. Delete the file to take a skill over.
 
 const fs = require('fs');
@@ -50,7 +52,41 @@ function render(name, description, body) {
   return `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\n---\n\n${body.trim()}\n`;
 }
 
-// -> { dir, name, description, body, meta, global } or null when the folder
+// The reference files of a skill: [{ name, text }], sorted by name.
+const REFERENCES = 'references';
+function readFiles(dir) {
+  let names;
+  try {
+    names = fs.readdirSync(path.join(dir, REFERENCES));
+  } catch (_) {
+    return [];
+  }
+  return names.filter(name => /^[a-z0-9][a-z0-9-]*\.md$/.test(name)).sort().flatMap(name => {
+    try {
+      return [{ name, text: fs.readFileSync(path.join(dir, REFERENCES, name), 'utf8').trim() }];
+    } catch (_) {
+      return [];
+    }
+  });
+}
+
+// The files a skill has after a change: the new ones replace those of the
+// same name, the others stay.
+function overlay(old, changed = []) {
+  const byName = new Map([...old, ...changed].map(file => [file.name, file]));
+  return [...byName.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
+}
+
+// Claude opens a reference file only when the body names it. A file the
+// model forgot to name gets a line at the end, with its title.
+function withLinks(body, files) {
+  const missing = files.filter(file => !body.includes(`${REFERENCES}/${file.name}`));
+  if (!missing.length) return body;
+  const lines = missing.map(file => `- \`${REFERENCES}/${file.name}\`: ${oneLine(file.text.split('\n')[0].replace(/^#+\s*/, ''), 120)}`);
+  return `${body.trim()}\n\n## Reference files\n${lines.join('\n')}`;
+}
+
+// -> { dir, name, description, body, files, meta, global } or null when the folder
 // is not one of ours.
 function read(dir) {
   const meta = readJson(path.join(dir, MARK));
@@ -68,6 +104,7 @@ function read(dir) {
     name: path.basename(dir),
     description,
     body: front ? text.slice(front[0].length).trim() : text.trim(),
+    files: readFiles(dir),
     meta: { projects: [], ...meta },
     global: path.dirname(dir) === globalSkillsDir(),
   };
@@ -162,8 +199,12 @@ function freeName(wanted, { taken = new Set(), dirs = [], project = '' } = {}) {
   }
 }
 
-function writeSkill(dir, description, body, meta) {
+// files: the reference files to add or replace; the others stay.
+function writeSkill(dir, description, text, meta, files = []) {
   fs.mkdirSync(dir, { recursive: true });
+  // First the files, then the body that points to them.
+  for (const file of files) store.writeText(path.join(dir, REFERENCES, file.name), `${file.text.trim()}\n`);
+  const body = withLinks(text, readFiles(dir));
   store.writeText(path.join(dir, 'SKILL.md'), render(path.basename(dir), cleanDescription(description), body));
   store.writeJson(path.join(dir, MARK), meta);
 }
@@ -198,13 +239,13 @@ function moveDir(from, to) {
 
 // Write a new skill: into the project, or into the global folder when it is
 // about a tool that is the same everywhere. Returns its folder.
-function create(proj, wantedName, description, body, now, everywhere = false, verified = '') {
+function create(proj, wantedName, description, body, now, everywhere = false, verified = '', files = []) {
   const home = everywhere ? globalSkillsDir() : proj.skillsDir;
   const name = freeName(wantedName, { taken: takenNames(proj), dirs: [proj.skillsDir, globalSkillsDir()], project: projectOf(home) });
   const dir = path.join(home, name);
   writeSkill(dir, description, body, {
     plugin: 'self-learn', created: now, updated: now, lastUsed: 0, uses: 0, projects: [proj.key], verified: verified || NOT_VERIFIED,
-  });
+  }, files);
   if (!everywhere) {
     rememberRoot(proj);
     hideFromGit(proj, name);
@@ -221,7 +262,7 @@ function update(skill, proj, description, body, now, change = {}) {
   const projects = [...new Set([...skill.meta.projects, proj.key])];
   // A rewrite that names no proof keeps the proof the skill had.
   const verified = change.verified && change.verified !== NOT_VERIFIED ? change.verified : skill.meta.verified || NOT_VERIFIED;
-  writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, projects, verified });
+  writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, projects, verified }, change.files);
   let current = read(skill.dir);
   if (change.name) current = rename(current, change.name, proj);
   if (current.global || (projects.length < 2 && !change.everywhere)) return current.dir;
@@ -262,15 +303,15 @@ function makeGlobal(skill, proj = null) {
 // the session, so that session's own review leaves the skill alone: it would
 // rewrite it from a cut copy of the conversation Claude saw whole.
 // Returns the folder, or '' when the name belongs to a skill of the user.
-function saveByHand(proj, wantedName, description, body, now, session, everywhere = false, verified = '') {
+function saveByHand(proj, wantedName, description, body, now, session, everywhere = false, verified = '', files = []) {
   const name = cleanName(wantedName);
   if (!name) return '';
   const existing = visibleIn(proj).find(skill => skill.name === name);
   const taken = [proj.skillsDir, globalSkillsDir()].some(dir => fs.existsSync(path.join(dir, name)));
   if (!existing && taken) return '';
   const dir = existing
-    ? update(existing, proj, description, body, now, { everywhere, verified })
-    : create(proj, name, description, body, now, everywhere, verified);
+    ? update(existing, proj, description, body, now, { everywhere, verified, files })
+    : create(proj, name, description, body, now, everywhere, verified, files);
   const saved = read(dir);
   store.writeJson(path.join(dir, MARK), { ...saved.meta, savedIn: session, byHand: true });
   return dir;
@@ -318,7 +359,7 @@ const unique = list => [...new Set(list.filter(Boolean))];
 // Merge two or more skills of ours that live in one folder (one project's,
 // or the global one) into one skill there. The old folders are moved
 // together into one archive folder first, so the merge can be undone.
-// written: { name, description, body, verified }. taken: the names in use
+// written: { name, description, body, files, verified }. taken: the names in use
 // at any level, from the tidy-up's plan; by default they are looked up here.
 // Returns { dir, name, archive }.
 function merge(members, written, now, taken = null) {
@@ -344,7 +385,7 @@ function merge(members, written, now, taken = null) {
     verified: proofs[0] || NOT_VERIFIED,
     formerNames: unique(fresh.flatMap(skill => [...(skill.meta.formerNames || []), skill.name])).filter(old => old !== name),
     merged: [{ at: now, from, archive: archived }],
-  });
+  }, written.files);
   if (home !== globalSkillsDir()) hideFromGit({ top: path.dirname(path.dirname(home)) }, name);
   return { dir, name, archive: archived };
 }
@@ -371,13 +412,14 @@ function undoMerge(entry, now) {
   return said;
 }
 
-// Make a long skill shorter. The old text is copied to the archive first.
+// Make a long skill shorter: its repeats go, its rare cases move to
+// reference files. The old text is copied to the archive first.
 // Returns the archive folder of the old text.
-function trim(skill, description, body, now) {
+function trim(skill, description, body, now, files = []) {
   const archived = path.join(store.file('archive'), `trimmed-${skill.name}-${stamp(now)}`);
   fs.mkdirSync(path.dirname(archived), { recursive: true });
   fs.cpSync(skill.dir, archived, { recursive: true });
-  writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, trimmed: now });
+  writeSkill(skill.dir, description, body, { ...skill.meta, updated: now, trimmed: now }, files);
   return archived;
 }
 
@@ -408,5 +450,5 @@ function markUsed(proj, names, now) {
 }
 
 module.exports = {
-  cleanName, cleanDescription, freeName, takenNames, projectOf, read, listAll, visibleIn, known, merge, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
+  cleanName, cleanDescription, freeName, takenNames, projectOf, overlay, read, listAll, visibleIn, known, merge, undoMerge, trim, create, update, saveByHand, makeGlobal, archive, archiveUnused, markUsed, addCheck, addViolation, markEnforceAsked, MARK, NOT_VERIFIED, MAX_DESCRIPTION,
 };

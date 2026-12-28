@@ -86,9 +86,9 @@ function saveHabit(habit, scope, projectKey, memoryDir) {
 function saveSkill(item, now) {
   const existing = item.dir ? skills.read(item.dir) : null;
   if (existing) {
-    return skills.update(existing, item.project, item.description, item.body, now, { name: item.rename, everywhere: item.everywhere, verified: item.verified });
+    return skills.update(existing, item.project, item.description, item.body, now, { name: item.rename, everywhere: item.everywhere, verified: item.verified, files: item.files });
   }
-  return skills.create(item.project, item.name, item.description, item.body, now, item.everywhere, item.verified);
+  return skills.create(item.project, item.name, item.description, item.body, now, item.everywhere, item.verified, item.files);
 }
 
 // Carry out one waiting item. Returns a line that says what happened.
@@ -240,7 +240,7 @@ function recordSkill(request, conversation, proj, settings, now, log) {
   if (!written) return '';
   // Only an existing skill is renamed: a new one has the name just chosen.
   const item = {
-    type: 'skill', name, dir: existing ? existing.dir : '', description: written.description, body: written.body, project: proj,
+    type: 'skill', name, dir: existing ? existing.dir : '', description: written.description, body: written.body, files: written.files, project: proj,
     rename: existing ? written.name : '', everywhere: request.everywhere === true, verified: written.verified,
   };
   return path.basename(saveSkill(item, now));

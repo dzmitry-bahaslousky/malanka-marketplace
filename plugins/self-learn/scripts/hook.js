@@ -271,7 +271,7 @@ function onList() {
       say(`      last check ${day(last.at)}: ${VERDICT_WORDS.find(([key]) => key === last.verdict)[1]}, ${last.action === 'rewrite' ? 'rewritten' : 'kept'}. ${last.reason}`);
     }
     if ((skill.meta.formerNames || []).length) say(`      was: ${skill.meta.formerNames.join(', ')}`);
-    say(`      ${path.join(skill.dir, 'SKILL.md')}`);
+    say(`      ${path.join(skill.dir, 'SKILL.md')}${skill.files.length ? ` (and references: ${skill.files.map(file => file.name).join(', ')})` : ''}`);
   }
   const others = skills.known(here, process.env.CLAUDE_PROJECT_DIR || process.cwd()).filter(skill => !skill.ours);
   if (others.length) say(`\nOTHER SKILLS IN REACH: ${others.length} (written by hand or from plugins; self-learn never changes them)`);
@@ -379,11 +379,14 @@ function onGlobal(id) {
 
 function onLearn(session, name, scope, text) {
   const skill = model.parseSkill(text);
+  if (skill && model.tooLong(skill)) {
+    return fail(`the skill is too long: the body and each reference file stay under ${model.MAX_SKILL_CHARS} characters, with at most ${model.MAX_FILES} files. Move rare cases into "FILE: references/<name>.md" parts`);
+  }
   if (!session || !skills.cleanName(name) || !skill) {
-    return fail('usage: hook.js learn <session-id> <name> [global] < skill.txt\nthe text needs a "DESCRIPTION: ..." line, a "BODY:" line, and a body with a "## Steps" part');
+    return fail('usage: hook.js learn <session-id> <name> [global] < skill.txt\nthe text needs a "DESCRIPTION: ..." line, a "BODY:" line, and a body with a "## Steps" part; reference files follow it, each after a line "FILE: references/<name>.md"');
   }
   const proj = places.project(process.env.CLAUDE_PROJECT_DIR || process.cwd());
-  const dir = skills.saveByHand(proj, name, skill.description, skill.body, Date.now(), session, scope === 'global', skill.verified);
+  const dir = skills.saveByHand(proj, name, skill.description, skill.body, Date.now(), session, scope === 'global', skill.verified, skill.files);
   if (!dir) return fail(`a skill named "${skills.cleanName(name)}" exists and was not written by self-learn: choose another name`);
   say(path.join(dir, 'SKILL.md'));
 }

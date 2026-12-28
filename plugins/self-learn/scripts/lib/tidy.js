@@ -14,8 +14,12 @@
 //      skill, and notes the merge in tidy-log.jsonl, so it can be undone;
 //   3. for a skill that is not ours in a group, adds a proposal instead: it
 //      is never merged or edited;
-//   4. shortens a skill of ours longer than 6,000 characters, by repeats only;
+//   4. shortens a skill of ours longer than 6,000 characters: repeats go, rare
+//      cases move into reference files (references/*.md);
 //   5. writes one report line, shown in /self-learn:manage.
+//
+// A merge or a shortening that failed twice is left alone for 30 days: the
+// same texts would most likely fail again, and every try costs a model run.
 //
 // Never merged together: skills of different projects, or a project skill
 // with a global one. A skill keeps the place it had, so a project's skill
@@ -29,7 +33,8 @@
 // keep the plain tool name; a project merge whose name is taken gets the
 // project's name in front ("cbs-gitlab-mr"). See skills.freeName.
 //
-//   tidy.json        { lastRun, retryAt, last: { at, line, ok } }
+//   tidy.json        { lastRun, retryAt, last: { at, line, ok },
+//                      failed: { <what>: { times, until } } }
 //   tidy-log.jsonl   one line per merge, trim or undo: when, what went into
 //                    what, and the archive folder of the old text
 
@@ -49,6 +54,8 @@ const STATE = 'tidy.json';
 // A merge must keep this share of the commands of the old skills; a trim
 // must keep all of them. Otherwise the new text is not saved.
 const MERGE_KEEPS = 0.9;
+const FAILS_TO_PAUSE = 2;
+const PAUSE_MS = 30 * DAY_MS;
 
 // ---- the weekly limit ----
 
@@ -74,6 +81,29 @@ function finish(now, line, ok) {
 }
 
 const state = () => store.read(STATE, {});
+
+// ---- what failed before ----
+
+const mergeKey = item => `merge ${item.home}: ${item.members.map(skill => skill.name).sort().join(', ')}`;
+const trimKey = skill => `trim ${skill.dir}`;
+
+// Until when a merge or a shortening is left alone, or 0.
+function pausedUntil(key, now) {
+  const { until = 0 } = (state().failed || {})[key] || {};
+  return until > now ? until : 0;
+}
+
+function noteOutcome(key, ok, now) {
+  store.update(STATE, {}, value => {
+    const failed = value.failed || {};
+    if (ok) delete failed[key];
+    else {
+      const times = ((failed[key] || {}).times || 0) + 1;
+      failed[key] = { times, until: times >= FAILS_TO_PAUSE ? now + PAUSE_MS : 0 };
+    }
+    value.failed = failed;
+  });
+}
 
 function readLog() {
   try {
@@ -103,11 +133,15 @@ function commands(text) {
   return [...found];
 }
 
+// <FILE> and <SOURCE_FILE> are the same command with another placeholder.
+const samePlaceholders = text => text.replace(/<[A-Za-z][^<>\n]{0,60}>/g, '<>');
+
 // The share of the old commands the new text still holds.
 function kept(oldTexts, newText) {
-  const old = [...new Set(oldTexts.flatMap(commands))];
+  const old = [...new Set(oldTexts.flatMap(commands).map(samePlaceholders))];
   if (!old.length) return 1;
-  return old.filter(command => newText.includes(command)).length / old.length;
+  const now = samePlaceholders(newText);
+  return old.filter(command => now.includes(command)).length / old.length;
 }
 
 // The description of the merged skill names every old skill, so a session
@@ -211,10 +245,13 @@ function plan(groups, list) {
 
 // ---- carrying it out ----
 
+// Everything a skill says: what the check for lost commands looks at.
+const fullText = (skill, files = skill.files || []) => [skill.description, skill.body, ...files.map(file => file.text)].join('\n');
+
 function mergeOne(item, settings, now, log) {
   const written = model.merge({ name: item.name, tool: item.tool, skills: item.members }, { model: settings.skillModel, log: { ...log, skill: item.name } });
   if (!written) return { failed: `${item.tool}: the merge model gave no usable skill` };
-  const share = kept(item.members.map(skill => skill.body), `${written.description}\n${written.body}`);
+  const share = kept(item.members.flatMap(skill => [skill.body, ...skill.files.map(file => file.text)]), fullText(written));
   if (share < MERGE_KEEPS) return { failed: `${item.tool}: the merged text lost ${Math.round((1 - share) * 100)}% of the commands, not saved` };
   const oldNames = item.members.map(skill => skill.name);
   const description = withOldNames(written.description, oldNames);
@@ -224,13 +261,15 @@ function mergeOne(item, settings, now, log) {
   return { done: { ...done, from: oldNames, tool: item.tool } };
 }
 
-function trimLong(settings, now, log) {
+function trimLong(settings, now, log, force) {
   const trimmed = [];
   for (const skill of skills.listAll()) {
-    if (skill.body.length <= model.SKILL_CHARS) continue;
+    if (skill.body.length <= model.SKILL_CHARS || (!force && pausedUntil(trimKey(skill), now))) continue;
     const shorter = model.trim(skill, { model: settings.skillModel, log: { ...log, skill: skill.name } });
-    if (!shorter || kept([skill.body], `${shorter.description}\n${shorter.body}`) < 1) continue;
-    const archive = skills.trim(skill, withOldNames(shorter.description, skill.meta.formerNames || []), shorter.body, now);
+    const ok = Boolean(shorter) && kept([skill.body, ...skill.files.map(file => file.text)], fullText(shorter, skills.overlay(skill.files, shorter.files))) === 1;
+    noteOutcome(trimKey(skill), ok, now);
+    if (!ok) continue;
+    const archive = skills.trim(skill, withOldNames(shorter.description, skill.meta.formerNames || []), shorter.body, now, shorter.files);
     addLog({ at: now, type: 'trim', skill: skill.name, dir: skill.dir, archive, from: skill.body.length, to: shorter.body.length });
     trimmed.push(skill.name);
   }
@@ -248,7 +287,7 @@ function reportLine(merged, trimmed, proposals, failed) {
 }
 
 // Run the tidy-up now. dryRun: only group and say what would be done, write
-// nothing. Returns { line, ok, plan } (plan only for a dry run).
+// nothing. force: also try what is paused after two failures. Returns { line, ok, plan } (plan only for a dry run).
 function run(proj, folder, settings, now, options = {}) {
   const log = { project: proj.name, session: 'tidy-up' };
   const list = candidates(proj, folder);
@@ -259,7 +298,7 @@ function run(proj, folder, settings, now, options = {}) {
   const todo = plan(groups, list);
   if (options.dryRun) {
     const lines = [
-      ...todo.merges.map(item => `would merge ${item.members.map(skill => skill.name).join(', ')} into ${item.name} (${placeName(item.home)})${item.name !== item.wanted ? `: "${item.wanted}" is taken by another skill` : ''}`),
+      ...todo.merges.map(item => `would merge ${item.members.map(skill => skill.name).join(', ')} into ${item.name} (${placeName(item.home)})${item.name !== item.wanted ? `: "${item.wanted}" is taken by another skill` : ''}${pausedUntil(mergeKey(item), now) ? `; failed before, the weekly run leaves it until ${new Date(pausedUntil(mergeKey(item), now)).toISOString().slice(0, 10)}` : ''}`),
       ...todo.proposals.map(item => `would propose: ${item.ours.map(o => o.name).join(', ')} repeat ${item.other.name} (${item.other.where}), which self-learn did not write`),
       ...todo.left,
     ];
@@ -269,7 +308,9 @@ function run(proj, folder, settings, now, options = {}) {
   const failed = [];
   const renamed = new Map(); // old name -> merged name, for the proposals
   for (const item of todo.merges) {
+    if (!options.force && pausedUntil(mergeKey(item), now)) continue;
     const result = mergeOne(item, settings, now, log);
+    noteOutcome(mergeKey(item), !result.failed, now);
     if (result.failed) failed.push(result.failed);
     else {
       merged.push(result.done);
@@ -284,7 +325,7 @@ function run(proj, folder, settings, now, options = {}) {
     type: 'propose', name: item.other.name, where: item.other.where, file: path.join(item.other.dir, 'SKILL.md'), project: proj,
     add: `self-learn's skill${item.names.length === 1 ? '' : 's'} ${item.names.join(', ')} cover${item.names.length === 1 ? 's' : ''} the same tool (${item.tool}). Fold what ${item.names.length === 1 ? 'it adds' : 'they add'} into this skill, then remove ${item.names.length === 1 ? 'it' : 'them'} with "remove <name>".`,
   })));
-  const trimmed = trimLong(settings, now, log);
+  const trimmed = trimLong(settings, now, log, options.force);
   return { line: reportLine(merged, trimmed, proposals, failed), ok: true };
 }
 
@@ -294,10 +335,10 @@ function weekly(proj, folder, settings, now) {
   return guarded(proj, folder, settings, now);
 }
 
-function guarded(proj, folder, settings, now) {
+function guarded(proj, folder, settings, now, options = {}) {
   let result;
   try {
-    result = run(proj, folder, settings, now);
+    result = run(proj, folder, settings, now, options);
   } catch (error) {
     result = { line: `tidy-up: stopped by an error (${error && error.message}); tried again tomorrow`, ok: false };
   }
@@ -305,11 +346,12 @@ function guarded(proj, folder, settings, now) {
   return result;
 }
 
-// On request (/self-learn:manage). A real run counts as this week's.
+// On request (/self-learn:manage). A real run counts as this week's, and
+// also tries what is paused.
 function runNow(proj, folder, settings, now, options = {}) {
   if (options.dryRun) return run(proj, folder, settings, now, options);
   store.update(STATE, {}, value => { value.lastRun = now; });
-  return guarded(proj, folder, settings, now);
+  return guarded(proj, folder, settings, now, { force: true });
 }
 
 // Undo the last merge into the skill of this name.
