@@ -118,7 +118,7 @@ function projectFolders(proj, folder) {
   return found;
 }
 
-// Plugins Claude Code installed, as { name, dir }. A plugin that is turned
+// Plugins Claude Code installed, as { key, name, dir }; key is "<name>@<marketplace>". A plugin that is turned
 // off in the user's or the project's settings is left out, and so is one
 // installed for another project only.
 function plugins(proj) {
@@ -137,7 +137,7 @@ function plugins(proj) {
     const here = installs.filter(item => item && item.installPath
       && (!item.projectPath || (proj && [proj.top, proj.root].includes(item.projectPath))));
     if (!here.length) continue;
-    found.push({ name: key.split('@')[0], dir: here[here.length - 1].installPath });
+    found.push({ key, name: key.split('@')[0], dir: here[here.length - 1].installPath });
   }
   return found;
 }

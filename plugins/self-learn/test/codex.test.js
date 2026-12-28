@@ -153,3 +153,21 @@ test('history lists the sessions of both tools, without the helpers of Codex', (
   assert.match(stdout, /from claude/);
   assert.doesNotMatch(stdout, /deploy (helper|elsewhere)/);
 });
+
+test('Codex: the newest skill-authoring next to self-learn in the cache is used', () => {
+  const env = setup();
+  const market = path.join(env.root, '.codex', 'plugins', 'cache', 'malanka-marketplace');
+  const own = path.join(market, 'self-learn', '1.0.0');
+  fs.cpSync(path.join(PLUGIN, 'scripts'), path.join(own, 'scripts'), { recursive: true });
+  const text = SKILL.replace('the database', '<DB>');
+  const learn = () => spawnSync('node', [path.join(own, 'scripts', 'hook.js'), 'learn', 'c1', 'db-tests'], {
+    input: text, encoding: 'utf8', cwd: env.project,
+    env: { PATH: process.env.PATH, HOME: env.root, PLUGIN_ROOT: own, PLUGIN_DATA: path.join(env.root, '.codex', 'plugins', 'data', 'self-learn-market') },
+  });
+  assert.match(learn().stdout, /SKILL\.md\n$/);
+  const old = path.join(market, 'skill-authoring', '0.9.0', 'skills', 'create');
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, 'SKILL.md'), 'old, without the script');
+  fs.cpSync(path.join(PLUGIN, '..', 'skill-authoring', 'skills'), path.join(market, 'skill-authoring', '0.10.0', 'skills'), { recursive: true });
+  assert.match(learn().stdout, /ERROR description contains <DB>/);
+});

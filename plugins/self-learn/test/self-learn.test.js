@@ -413,7 +413,7 @@ test('learn saves a skill the user asked for, and the review of that session lea
 
   const saved = learn(['monday', 'Run Tests DB'], SKILL_ANSWER);
   const dir = skillDir(shop, 'run-tests-db');
-  assert.strictEqual(saved.stdout.trim(), path.join(dir, 'SKILL.md'));
+  assert.strictEqual(saved.stdout.split('\n')[0], path.join(dir, 'SKILL.md'));
   assert.ok(read(path.join(dir, 'SKILL.md')).startsWith('---\nname: run-tests-db\ndescription: "Tests fail with'));
   const mark = json(path.join(dir, '.learned'));
   assert.deepStrictEqual([mark.savedIn, mark.byHand, mark.projects], ['monday', true, [shop.key]]);
@@ -1436,4 +1436,101 @@ test('a review never creates or renames a skill to a name another skill has', ()
   run(env, ['review', 's2', session(cbs, 's2', three)]);
   assert.ok(fs.existsSync(skillDir(cbs, 'cbs-deploy-docs')));
   assert.ok(!fs.existsSync(skillDir(cbs, 'gradle')));
+});
+
+// ---- the skill-authoring plugin ----
+
+const AUTHORING = path.join(__dirname, '..', '..', 'skill-authoring');
+const oneSkill = { habits: [], skills: [{ update: null, name: 'run-tests-db', about: 'x' }] };
+
+// A copy of self-learn as it is after an install, with or without skill-authoring.
+function installed(env, { authoring = '', enabled = true } = {}) {
+  const market = path.join(env.config, 'plugins', 'cache', 'malanka-marketplace');
+  const own = path.join(market, 'self-learn', '1.0.0');
+  fs.cpSync(path.join(__dirname, '..', 'scripts'), path.join(own, 'scripts'), { recursive: true });
+  if (authoring) {
+    const dir = path.join(market, 'skill-authoring', authoring);
+    fs.cpSync(path.join(AUTHORING, 'skills'), path.join(dir, 'skills'), { recursive: true });
+    fs.writeFileSync(path.join(env.config, 'plugins', 'installed_plugins.json'), JSON.stringify({ plugins: { 'skill-authoring@malanka-marketplace': [{ scope: 'user', installPath: dir }] } }));
+    fs.writeFileSync(path.join(env.config, 'settings.json'), JSON.stringify({ enabledPlugins: { 'skill-authoring@malanka-marketplace': enabled } }));
+  }
+  const hook = path.join(own, 'scripts', 'hook.js');
+  return (args, options = {}) => spawnSync('node', [hook, ...args], {
+    input: options.input || '', encoding: 'utf8', cwd: options.cwd || env.root,
+    env: {
+      PATH: process.env.PATH, HOME: env.home, CLAUDE_PLUGIN_DATA: env.data, SELF_LEARN_CLAUDE_BIN: env.bin, FAKE_LOG: env.log, FAKE_FIND: env.find,
+      FAKE_WRITE: env.write, SELF_LEARN_MANAGED_DIR: path.join(env.root, 'managed'), ...options.env,
+    },
+  });
+}
+const writes = env => calls(env).filter(call => call.model === 'opus');
+const promptOf = call => call.args[call.args.indexOf('--system-prompt') + 1];
+
+test('the plugin depends on skill-authoring', () => {
+  assert.deepStrictEqual(json(path.join(__dirname, '..', '.claude-plugin', 'plugin.json')).dependencies, ['skill-authoring']);
+});
+
+test('the writer gets the rules of the installed skill-authoring', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, oneSkill);
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  installed(env, { authoring: '0.1.0' })(['review', 'monday', session(shop, 'monday', three)]);
+  assert.strictEqual(writes(env).length, 1);
+  assert.ok(promptOf(writes(env)[0]).includes('The description is all Claude sees when it chooses a skill'));
+  assert.ok(fs.existsSync(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')));
+});
+
+for (const [title, options] of [['is missing', {}], ['is turned off', { authoring: '0.1.0', enabled: false }]]) {
+  test(`when skill-authoring ${title}, a skill is written by the plugin's own rules`, () => {
+    const env = setup();
+    const shop = project(env, 'shop');
+    answer(env, oneSkill);
+    fs.writeFileSync(env.write, SKILL_ANSWER.replace('start the database first', 'start <DB> first'));
+    installed(env, options)(['review', 'monday', session(shop, 'monday', three)]);
+    assert.strictEqual(writes(env).length, 1);
+    assert.ok(!promptOf(writes(env)[0]).includes('<guide>'));
+    assert.ok(fs.existsSync(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')));
+  });
+}
+
+test('a flaw the check finds goes back to the writer once, and the skill is saved either way', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, oneSkill);
+  fs.writeFileSync(env.write, SKILL_ANSWER.replace('start the database first', 'start <DB> first'));
+  installed(env, { authoring: '0.1.0' })(['review', 'monday', session(shop, 'monday', three)]);
+  assert.strictEqual(writes(env).length, 2);
+  assert.ok(writes(env)[1].input.includes('PROBLEMS A PROGRAM FOUND'));
+  assert.ok(writes(env)[1].input.includes('description contains <DB>'));
+  assert.ok(fs.existsSync(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')));
+});
+
+test('the second answer is used when it fixes the flaw', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  answer(env, oneSkill);
+  // The first answer has the flaw, every later one does not.
+  fs.writeFileSync(env.bin, `#!/usr/bin/env node
+const fs = require('fs');
+const input = fs.readFileSync(0, 'utf8');
+const model = process.argv[process.argv.indexOf('--model') + 1];
+if (model === 'haiku') process.stdout.write(fs.readFileSync(process.env.FAKE_FIND, 'utf8'));
+else process.stdout.write(fs.readFileSync(process.env.FAKE_WRITE, 'utf8').replace('database first', input.includes('PROBLEMS A PROGRAM FOUND') ? 'database first' : '<DB> first'));
+`, { mode: 0o755 });
+  fs.writeFileSync(env.write, SKILL_ANSWER);
+  installed(env, { authoring: '0.1.0' })(['review', 'monday', session(shop, 'monday', three)]);
+  assert.ok(read(path.join(skillDir(shop, 'run-tests-db'), 'SKILL.md')).includes('start the database first'));
+});
+
+test('"learn" saves the skill and says what the check found', () => {
+  const env = setup();
+  const shop = project(env, 'shop');
+  const hook = installed(env, { authoring: '0.1.0' });
+  const learn = (name, text) => hook(['learn', 'monday', name], { input: text, cwd: shop.dir });
+  // A name with "claude" is fine for a skill about Claude Code.
+  assert.match(learn('claude-code-tests', SKILL_ANSWER.replace('Tests fail', 'Use when tests fail')).stdout, /claude-code-tests\/SKILL\.md\nchecked: nothing to fix\n$/);
+  const flawed = learn('db', SKILL_ANSWER.replace('start the database first', 'start <DB> first'));
+  assert.strictEqual(flawed.status, 0);
+  assert.match(flawed.stdout, /\/db\/SKILL\.md\nERROR description contains <DB>/);
 });
