@@ -33,6 +33,15 @@ Before building a new plugin or skill, look for ready-made ones and show Dima wh
 
 Read a plugin's current behaviour from its own README and code. Old design notes are history.
 
+## Plugins linked from their author's repo
+
+Pin every linked plugin the same way, in both catalogues:
+
+- `sha`: always. It names the exact commit; a release tag can be moved by the author.
+- `ref`: the release tag of that commit, when the author publishes releases. Leave it out when there are none.
+
+Every Monday `.github/workflows/update-pins.yml` looks at all linked plugins and opens a pull request when there is a new release or, for a plugin without `ref`, when new commits change its files. Merge it to take the changes; close it to skip them. Read the changed scripts and hooks before merging. To see what it would propose now: `node .github/scripts/update-pins.js --dry-run`.
+
 ## Branches, pull requests, merging
 
 - Bring every change to `main` through a pull request. Push normally and keep history as it is.
