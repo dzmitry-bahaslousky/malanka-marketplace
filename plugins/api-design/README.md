@@ -20,7 +20,7 @@ Loads when you design an API or an endpoint, ask to check an OpenAPI file, or ch
 
 Example of a silent break: a list returned all 500 books and now returns the first 50. No error appears, but old apps show 50 books as if these were all.
 
-Your project's own conventions win over the skill's defaults. Defaults where good sources disagree are marked as choices.
+Your project's own conventions win over the skill's defaults, and so do its solutions: if the API already has a way to run long work, a new report uses it instead of getting its own. Another way needs a reason. Defaults where good sources disagree are marked as choices.
 
 ### Files Claude opens when needed
 
@@ -46,4 +46,4 @@ Written in our own words from the HTTP and API standards (linked next to the rul
 
 ## Testing the skill
 
-`test/scenarios/` holds four tasks with what Claude should do, on an invented library API: design, review with twelve planted problems, a change that breaks clients silently, and a sound contract that should be left alone. Run one with `test/run-scenario.sh <name>`, and add `--without` to compare with Claude without the plugin.
+`test/scenarios/` holds seven tasks with what Claude should do. Four use an invented library API: design, review with twelve planted problems, a change that breaks clients silently, and a sound contract that should be left alone. Three (`reuse`) check that a new part follows the API that is already there. Run one with `test/run-scenario.sh <name>`, and add `--without` to compare with Claude without the plugin.
