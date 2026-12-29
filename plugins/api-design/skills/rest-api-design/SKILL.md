@@ -10,6 +10,10 @@ The contract is what clients see: operations, data, errors and behaviour. It is 
 ## Before anything else
 
 1. **Look at what exists.** Search the project for an OpenAPI file, API guidelines, a linter config and neighbouring endpoints. The project's conventions win over the defaults below. A second style next to the first is worse than an imperfect first one.
+   - **Reuse solutions, not only style.** Look for how the API already does what you need: lists, errors, repeats, long work, files, notifications, or an operation that nearly fits. That comes first, as it is or extended without breaking clients.
+   - **Another way needs a reason:** the existing one harms clients or data, or cannot meet a stated need. "More modern" or "closer to the standard" is not one. Name the misfit. Do not copy a harmful part, such as personal data in a URL, into the new operation; report it where it is.
+   - **Two ways already:** follow the one the guidelines name or newer endpoints use. Do not add a third.
+   - **An API exists but you cannot see it:** ask how it does this. If nobody can answer, start the answer with what to look for and reuse, and offer your own design only for the case that nothing is there.
 2. **Ask only what the project cannot tell you:** who the clients are, which data is sensitive, business rules. If an answer would not change the design, state your assumption and go on.
 3. **Pick the mode.**
 
@@ -19,7 +23,7 @@ The contract is what clients see: operations, data, errors and behaviour. It is 
 | "Check this contract" | **Review** | findings, most harmful first |
 | Something changes in an API that has clients | **Change** | list of changes with "breaks / safe", a compatible way, the new version |
 
-A small question ("PUT or PATCH here?") needs none of this: answer it from the defaults with the reason.
+A small question ("PUT or PATCH here?") needs no mode: answer it with the reason, from what the API already does, and from the defaults only where it has nothing.
 
 ## Design
 
@@ -78,6 +82,7 @@ Record a decision only when a reasonable colleague could object. One line each: 
 
 ## Before you finish
 
+- [ ] In an existing API: the answer says what was reused, and every new way of doing something has its reason
 - [ ] Every operation serves a named use case, and every use case can be completed
 - [ ] Clients can obtain every input, and no step can leave data half-changed
 - [ ] Every operation lists its real failures, and each tells the client how to fix it

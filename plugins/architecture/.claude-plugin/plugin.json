@@ -1,6 +1,6 @@
 {
   "name": "architecture",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Design a software system and show how it is built: design compares options from the simplest one up, decides, and checks the result against failures; c4 collects the parts and links of a system, writes them as a Structurizr model after your yes, and renders C4 diagrams as SVG or PNG",
   "author": {
     "name": "Dzmitry Bahaslouski",

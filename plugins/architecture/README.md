@@ -12,12 +12,12 @@ Design a software system, and draw how it is built.
 
 Ask "how should we build this?", "do we need a queue here?" or "should billing be its own service?", or call `/architecture:design`. It works for one application as well as for many services.
 
-1. Claude writes down what must not go wrong and the numbers, and asks up to three questions if the answers would change the design.
+1. Claude writes down what must not go wrong and the numbers, and asks up to three questions if the answers would change the design. In an existing system it looks for how the system already solves this kind of problem.
 2. It walks the simplest design, one application with one database, and marks where that breaks.
-3. For those places only, it opens a topic, compares options and decides, with the price and what would change the decision.
+3. For those places only, it opens a topic, compares options and decides, with the price and what would change the decision. The system's own solution comes first; another one needs a reason.
 4. It tries to break the result: a crash between two steps, everything twice, a slow neighbour, ten times the load.
 
-Example: an order must lower the stock. In one database, one transaction does it, and the skill says that no queue is needed. If the warehouse is another system, the message is saved together with the order and sent afterwards (an outbox), and the warehouse ignores repeats.
+Example: an order must lower the stock. In one database, one transaction does it, and the skill says that no queue is needed. If the warehouse is another system, the message is saved together with the order and sent afterwards (an outbox), and the warehouse ignores repeats. If the system already has events, the warehouse becomes one more receiver of them, and no second event system appears.
 
 The answer comes in the chat; ask if you want a file. Topics, opened only when needed:
 
@@ -76,4 +76,4 @@ Without them you still get `workspace.dsl`, unchecked and without pictures.
 
 ## Testing the skills
 
-`test/scenarios/` holds tasks with what Claude should do: four for `c4` on an invented library, five for `design` (names start with `design-`), two of them retold from Ted Neward's public [Architectural Katas](https://github.com/tedneward/ArchKatas). Run one with `test/run-scenario.sh <name>`, and add `--without` to compare with Claude without the plugin.
+`test/scenarios/` holds tasks with what Claude should do: four for `c4` on an invented library, nine for `design` (names start with `design-`), two of them retold from Ted Neward's public [Architectural Katas](https://github.com/tedneward/ArchKatas). Run one with `test/run-scenario.sh <name>`, and add `--without` to compare with Claude without the plugin.

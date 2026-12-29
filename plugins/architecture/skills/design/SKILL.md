@@ -7,11 +7,17 @@ description: Design the architecture of a system or a new part of one - compare 
 
 Start with one application, one database and plain transactions. Add a service, queue, cache or saga only when a stated need breaks that. If nothing does, the simple design is the answer.
 
+In an existing system, start from what it already has. A second way to do the same thing also needs a stated need: everyone after you has to learn, run and repair both.
+
 This skill designs; it does not write application code. For one narrow question ("do we need an outbox?") skip the steps: settle the one fact that decides it, open the one topic file, answer with the reason and what would change it.
 
 ## 1. Goals
 
-Read the task, code, docs and earlier decisions first. An existing system's stack and conventions are constraints. Write down:
+Read the task, code, docs and earlier decisions first. An existing system's stack and conventions are constraints.
+
+Search it for **how it already solves this kind of problem**: events, background jobs, retries, locks, caching, calls to outside systems. The name may be unexpected, so look at shared code, the database schema, the configuration and a finished feature similar to this one. If you cannot see the system, ask this first; if nobody can answer, make it the first open question and say what changes if such a solution exists.
+
+Write down:
 
 - the two to four **key flows**;
 - **never**: what must not happen, and what is only annoying. Is late acceptable? Is twice?
@@ -42,6 +48,12 @@ Security, live video and machine learning have no file: design them from what yo
 
 For each hard spot compare two or three real options, simplest first, on the qualities from step 1. Choose one, and name its price and what would change the choice.
 
+If the system already has a solution, that is the first option, as it is or extended for everyone who uses it:
+
+- Choose another only when the existing one breaks a "never" or a number from step 1. "Cleaner" or "more modern" is not a reason. Name the misfit, and say whether the old way stays for its own cases or is replaced, and by when.
+- Repair a fault in it there. Do not copy the fault, and do not build around it.
+- If there are already two ways, follow the one a decision names or newer code uses. Do not add a third.
+
 ## 4. Try to break it
 
 At each step of the chosen design ask:
@@ -58,7 +70,7 @@ Then test each check from step 1, and look for promises that contradict each oth
 
 For a reader with five minutes, in the chat, in the person's language, under 1000 words for a whole system. Leave out what is empty:
 
-1. The design in three to six sentences.
+1. The design in three to six sentences. In an existing system: what is reused and where it is, and what is new.
 2. Goals, and what you assumed.
 3. The main flow, with where each transaction begins and ends.
 4. Decisions, as a table: choice, simpler option rejected and why, price, what would change it.

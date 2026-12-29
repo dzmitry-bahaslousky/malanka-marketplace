@@ -1,0 +1,87 @@
+openapi: 3.1.0
+info: { title: Garden shop API, version: 1.8.0, description: Used by the shop's web and mobile apps and by two partner shops. }
+servers: [{ url: https://api.garden.example/v1 }]
+security: [{ token: [] }]
+paths:
+  /orders:
+    get:
+      summary: Orders of the shop, newest first. Staff only.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+        - { name: customer_email, in: query, description: Only orders of this customer, schema: { type: string, format: email } }
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  page_info: { $ref: '#/components/schemas/PageInfo' }
+        '403': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+  /orders/{order_id}:
+    parameters: [{ name: order_id, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: One order. Its customer or staff.
+      responses:
+        '200': { description: The order, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '404': { $ref: '#/components/responses/Failure' }
+  /background-tasks:
+    post:
+      summary: Start work that takes longer than a few seconds. Staff only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, client_ref]
+              properties:
+                kind: { type: string, enum: [stock_recount, price_import] }
+                client_ref: { type: string, description: Made by the client. The same value again returns the task that already exists. }
+                input: { type: object, description: Depends on the kind }
+      responses:
+        '202': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/BackgroundTask' } } } }
+        '403': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+  /background-tasks/{task_id}:
+    parameters: [{ name: task_id, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: State of a task. Staff only.
+      responses:
+        '200': { description: The task, content: { application/json: { schema: { $ref: '#/components/schemas/BackgroundTask' } } } }
+        '404': { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes: { token: { type: http, scheme: bearer } }
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    Failure: { description: The request failed, content: { application/json: { schema: { $ref: '#/components/schemas/Failure' } } } }
+  schemas:
+    PageInfo: { type: object, properties: { page: { type: integer }, size: { type: integer }, total_items: { type: integer } } }
+    Failure:
+      type: object
+      properties:
+        code: { type: string, examples: [order_not_found] }
+        text: { type: string, description: For the developer }
+        fields: { type: array, items: { type: object, properties: { name: { type: string }, text: { type: string } } } }
+    Order:
+      type: object
+      properties:
+        order_id: { type: string }
+        customer_id: { type: string }
+        status: { type: string, enum: [new, paid, sent, cancelled] }
+        total: { type: object, properties: { amount: { type: string }, currency: { type: string } } }
+        created_at: { type: string, format: date-time }
+    BackgroundTask:
+      type: object
+      properties:
+        task_id: { type: string }
+        kind: { type: string }
+        state: { type: string, enum: [waiting, running, done, failed] }
+        result_url: { type: string, format: uri, description: Present when the task made a file. Works for one hour. }
+        failure: { $ref: '#/components/schemas/Failure' }
