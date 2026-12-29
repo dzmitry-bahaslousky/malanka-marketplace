@@ -370,8 +370,8 @@
         "source": "git-subdir",
         "url": "https://github.com/pbakaus/impeccable.git",
         "path": "plugin",
-        "ref": "skill-v4.13.20",
-        "sha": "d2467a4db581015a38ace64c73ed188ce4e1fd00"
+        "ref": "skill-v4.13.22",
+        "sha": "0e1a11e3f501388468b5d9949534f95a45dbb554"
       },
       "policy": {
         "installation": "AVAILABLE",
