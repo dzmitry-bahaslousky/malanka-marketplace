@@ -405,6 +405,51 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity"
+    },
+    {
+      "name": "hallmark",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Nutlope/hallmark.git",
+        "sha": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "awwwards",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/juliobsz/skills.git",
+        "sha": "f8ffba28b94a5ca20c5c75821af1c5fce5557a27"
+      },
+      "skills": [
+        "./awwwards"
+      ],
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "jury",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/juliobsz/skills.git",
+        "sha": "f8ffba28b94a5ca20c5c75821af1c5fce5557a27"
+      },
+      "skills": [
+        "./jury"
+      ],
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
     }
   ]
 }
