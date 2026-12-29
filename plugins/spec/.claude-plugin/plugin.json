@@ -1,6 +1,6 @@
 {
   "name": "spec",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Agree how one task should work before it is coded: write puts it on one page in spec/. Record costly decisions with their reasons: adr compares the options and writes an ADR in the project's own template, or in a short or detailed one",
   "author": {
     "name": "Dzmitry Bahaslouski",
