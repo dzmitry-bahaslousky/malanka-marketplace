@@ -7,14 +7,15 @@
  * opens one pull request that moves the pin and lists what changed. It never merges.
  *
  * - With "ref": the next release with the same tag prefix ("skill-v" in skill-v4.13.20).
- *   Commits after the last release are not proposed.
+ *   Commits after the last release are not proposed, nor are releases that the author marked
+ *   as pre-release on GitHub.
  * - Without "ref": the newest commit, and only when files of the plugin changed, not just
  *   the author's site or tests.
  * - One open pull request per repo: anything newer waits until it is merged or closed.
  * - Closing a pull request skips that commit: the branch name holds it, and it is not proposed again.
  *
  * Usage: node .github/scripts/update-pins.js [--dry-run]
- * Needs git and, without --dry-run, an authenticated gh. Run by .github/workflows/update-pins.yml.
+ * Needs git and an authenticated gh. Run by .github/workflows/update-pins.yml.
  */
 
 'use strict';
@@ -31,7 +32,8 @@ const DRY_RUN = process.argv.includes('--dry-run');
 // What Claude Code and Codex load from a plugin at the root of a repo, besides the entry's own "skills".
 const PLUGIN_PATHS = ['.claude-plugin', '.codex-plugin', 'skills', 'agents', 'commands', 'hooks', '.mcp.json', '.lsp.json', 'settings.json'];
 const STARTS_ALONE = /(^|\/)(hooks\/|hooks\.json$|\.mcp\.json$|\.lsp\.json$|settings\.json$|plugin\.json$)/;
-const CODE = /\.(m?js|cjs|jsx?|tsx?|py|sh|bash|ps1|rb|exe|wasm)$/;
+// Not every program has an extension: "scripts/impeccable" is one.
+const CODE = /\.(m?js|cjs|jsx?|tsx?|py|sh|bash|ps1|cmd|bat|rb|pl|php|lua|exe|dll|so|dylib|node|jar|wasm)$|(^|\/)(scripts|bin)\/(.*\/)?[^/.]+$/i;
 const MAX_LINES = 20;
 
 const run = (cmd, args, cwd = ROOT) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trim();
@@ -68,6 +70,12 @@ function parseTag(tag) {
   return match && { tag, prefix: match[1], numbers: match.slice(2).map(Number) };
 }
 
+// Releases the author calls ready: no drafts, no pre-releases.
+function readyReleases(url) {
+  const name = new URL(url).pathname.replace(/^\/|\.git$/g, '');
+  return lines(run('gh', ['api', '--paginate', `repos/${name}/releases?per_page=100`, '--jq', '.[] | select((.draft or .prerelease) | not) | .tag_name']));
+}
+
 function newestRelease(ref, tags) {
   const current = parseTag(ref);
   if (!current) throw new Error(`cannot read a version from the release name "${ref}"`);
@@ -84,7 +92,7 @@ function findUpdate(repo, dir) {
   if (repo.ref) {
     const commitOf = tag => git('rev-parse', '--verify', `refs/tags/${tag}^{commit}`);
     if (commitOf(repo.ref) !== repo.sha) throw new Error(`release ${repo.ref} does not point to the pinned commit ${repo.sha}: the author moved it or the pin is wrong, look at the repo by hand`);
-    release = newestRelease(repo.ref, lines(git('tag')));
+    release = newestRelease(repo.ref, readyReleases(repo.url));
     latest = commitOf(release);
   } else {
     latest = git('rev-parse', 'HEAD');
@@ -100,8 +108,12 @@ function findUpdate(repo, dir) {
   const range = `${repo.sha}..${latest}`;
   // A release at the repo root is shown in full: its plugin folders may link to files elsewhere in the repo.
   const paths = repo.ref && !repo.folder ? ['.'] : [...repo.paths];
-  const files = lines(git('diff', '--name-status', '--no-renames', range, '--', ...paths))
-    .map(line => { const [status, file] = line.split('\t'); return { status, file }; });
+  const files = lines(git('diff', '--raw', '--no-renames', range, '--', ...paths))
+    .map(line => { // ":100644 100755 <old> <new> M<tab>path"; mode 100755 is an executable file
+      const [info, file] = line.split('\t');
+      const [oldMode, newMode, , , status] = info.slice(1).split(' ');
+      return { status, file, program: CODE.test(file) || oldMode === '100755' || newMode === '100755' };
+    });
   if (!files.length && !release) return null;
   const commits = lines(git('log', '--no-merges', '--date=short', '--format=%ad %s', range, '--', ...paths));
   const versionAt = commit => {
@@ -123,7 +135,7 @@ function describe(repo, update) {
   const word = { A: 'new', D: 'removed' };
   const show = files => list(files.map(f => `${clean(f.file)}${word[f.status] ? ` (${word[f.status]})` : ''}`));
   const auto = update.files.filter(f => STARTS_ALONE.test(f.file));
-  const code = update.files.filter(f => !auto.includes(f) && CODE.test(f.file));
+  const code = update.files.filter(f => !auto.includes(f) && f.program);
   const rest = update.files.length - auto.length - code.length;
 
   // In a release title the tag is the version: the author's plugin.json may lag behind.
