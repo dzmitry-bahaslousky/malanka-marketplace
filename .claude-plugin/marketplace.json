@@ -369,6 +369,56 @@
       },
       "category": "design",
       "homepage": "https://tasteskill.dev"
+    },
+    {
+      "name": "hallmark",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Nutlope/hallmark.git",
+        "sha": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92"
+      },
+      "description": "Start a new website or page from one of Hallmark's ready-made visual themes: picks a theme and page shape for the brief, builds the page and checks it against a list of typical AI-design mistakes; can also redesign or audit an existing page",
+      "author": {
+        "name": "Nutlope"
+      },
+      "category": "design",
+      "homepage": "https://www.usehallmark.com"
+    },
+    {
+      "name": "awwwards",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/juliobsz/skills.git",
+        "sha": "f8ffba28b94a5ca20c5c75821af1c5fce5557a27"
+      },
+      "strict": false,
+      "skills": [
+        "./awwwards"
+      ],
+      "description": "Build an award-level website from a one-line prompt: concept, art direction, motion and WebGL, then browser checks and an independent critic, with fixes until every category scores 8/10",
+      "author": {
+        "name": "juliobsz"
+      },
+      "category": "design",
+      "homepage": "https://github.com/juliobsz/skills"
+    },
+    {
+      "name": "jury",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/juliobsz/skills.git",
+        "sha": "f8ffba28b94a5ca20c5c75821af1c5fce5557a27"
+      },
+      "strict": false,
+      "skills": [
+        "./jury"
+      ],
+      "description": "Score any website the way an Awwwards jury would, from screenshots and measurements only, and get a ranked list of fixes; it does not change the site",
+      "author": {
+        "name": "juliobsz"
+      },
+      "category": "design",
+      "homepage": "https://github.com/juliobsz/skills"
     }
   ],
   "renames": {
