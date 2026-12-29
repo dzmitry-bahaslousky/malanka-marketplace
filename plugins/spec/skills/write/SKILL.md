@@ -40,8 +40,10 @@ Fill in `references/spec.md`. Name the file after the task; when there is an int
 - **Behaviour, not implementation:** what a person or another system sees, including what happens on failure and in the edge cases that matter. No file lists, function names or work steps.
 - **One worked example** with concrete input and output, which can be checked by hand or turned into a test. Recompute its numbers. Example values are made up; say so where they could be taken for a requirement.
 - **Keep the person's words apart from yours.** Mark every rule, number and exclusion that you added with *(proposed)*. If nearly the whole section is yours, say it once at the top of the section instead. No unmarked guesses, and nothing the person never said is presented as theirs.
-- What cannot be proposed sensibly without the person goes into the open questions.
+- What needs the person's decision goes into the open questions, one line each: the question, what depends on the answer, and a proposed answer with its ground. Where you have no ground (law, money, facts only others know), name who can answer instead of guessing. A proposal here decides nothing: the question stays open until the person answers.
 - Link the API contract, the mock-up and the decisions instead of repeating them. When there is no such file and the task needs one, describe that part in a few lines.
+
+Before you finish, reread the rules and add what is missing: how much one person can take or create, what the person sees when there is nothing to show, and what happens when a message or another service fails.
 
 Status: `draft` at first, `agreed` when the person says yes to it, `done` when they say the task is finished.
 

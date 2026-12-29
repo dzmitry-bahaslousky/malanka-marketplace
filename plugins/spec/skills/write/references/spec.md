@@ -17,4 +17,4 @@ Intent: <link, if there is one>   Decisions: <links, if there are any>
 - <What this task leaves out, and why>
 
 ## Open questions
-- <Question>
+- <Question> Matters because: <what depends on it>. Proposal: <answer and its ground>, or: Ask <who knows>.
