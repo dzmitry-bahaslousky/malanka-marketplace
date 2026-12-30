@@ -11,10 +11,12 @@ const { spawnSync } = require('node:child_process');
 const SKILL = path.join(__dirname, '..', 'skills', 'visual-explainer');
 const EXAMPLE = fs.readFileSync(path.join(SKILL, 'examples', 'dns.src.html'), 'utf8');
 
-function build(source) {
+// The page's build without a browser and without the network; `files` are pictures next to the source.
+function build(source, files = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'visual-explainer-'));
   const src = path.join(dir, 'page.src.html');
   fs.writeFileSync(src, source);
+  for (const [name, data] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), data);
   const run = spawnSync(process.execPath, [path.join(SKILL, 'scripts', 'build.mjs'), src, '--no-check', '--no-fonts'], { encoding: 'utf8' });
   const out = path.join(dir, 'page.html');
   const html = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
@@ -54,4 +56,55 @@ test('always alive: APIs that break in Safari are reported', () => {
     const r = build(EXAMPLE.replace('</style>', `${css}</style>`));
     assert.match(r.log, /always-alive/, css);
   }
+});
+
+const SCENE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 5" width="10" height="5"><title>A &amp; B</title><rect width="10" height="5"/></svg>';
+const withPicture = (tag) => EXAMPLE.replace('</header>', `</header><figure>${tag}</figure>`);
+
+test('pictures: local files are written into the page', () => {
+  const png = Buffer.from('iVBORw0KGgo=', 'base64');
+  const r = build(withPicture('<img src="my%20scene.svg" alt="a > b"><svg class="ve-svg" viewBox="0 0 9 9" aria-label="photo"><image href=\'photo.png\' width="9" height="9"/></svg>'), { 'my scene.svg': SCENE, 'photo.png': png });
+  assert.strictEqual(r.status, 0, r.log);
+  assert.ok(r.html.includes(`src="data:image/svg+xml;base64,${Buffer.from(SCENE).toString('base64')}"`), 'svg embedded');
+  assert.ok(r.html.includes('href="data:image/png;base64,iVBORw0KGgo="'), 'image inside an svg embedded');
+  assert.ok(!r.html.includes('ve-picture:'), 'no placeholder left');
+  assert.match(r.log, /pictures inlined: 2/);
+  assert.doesNotMatch(r.log, /without alt/);
+});
+
+test('pictures: a missing file, a wrong type and an SVG that needs another file write nothing', () => {
+  const linked = SCENE.replace('<rect', '<image href="photo.png"/><rect');
+  for (const [tag, files, message] of [
+    ['<img src="gone.svg" alt="x">', {}, /picture not found/],
+    ['<img src="notes.txt" alt="x">', { 'notes.txt': 'x' }, /use SVG, PNG/],
+    ['<img src="linked.svg" alt="x">', { 'linked.svg': linked }, /points at another file/],
+  ]) {
+    const r = build(withPicture(tag), files);
+    assert.strictEqual(r.status, 1, r.log);
+    assert.match(r.log, message);
+    assert.strictEqual(r.html, '');
+  }
+});
+
+test('pictures: a missing alt and a heavy file are reported; scripts, comments and data: stay as they are', () => {
+  const kept = '<!-- <img src="old.png"> --><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="dot">';
+  const r = build(withPicture(`<img src="big.png">${kept}`).replace('<script>', '<script>const t = \'<img src="later.png">\';'), { 'big.png': Buffer.alloc(700 * 1024) });
+  assert.strictEqual(r.status, 0, r.log);
+  assert.match(r.log, /1 picture\(s\) without alt/);
+  assert.match(r.log, /big\.png is 700 KB/);
+  for (const text of [kept, '<img src="later.png">']) assert.ok(r.html.includes(text), text);
+});
+
+test('picture.mjs: says what is wrong with its input', () => {
+  const run = (...args) => spawnSync(process.execPath, [path.join(SKILL, 'scripts', 'picture.mjs'), ...args], { encoding: 'utf8' });
+  assert.match(run().stderr, /usage/);
+  assert.match(run('gone.svg').stderr, /not found/);
+  assert.match(run(__filename).stderr, /not a picture/);
+});
+
+test('the plugin that draws the pictures is a dependency from the same marketplace', () => {
+  const plugins = path.join(__dirname, '..', '..');
+  const manifest = JSON.parse(fs.readFileSync(path.join(plugins, 'explainer', '.claude-plugin', 'plugin.json'), 'utf8'));
+  assert.deepStrictEqual(manifest.dependencies, ['illustrate']);
+  assert.ok(fs.existsSync(path.join(plugins, 'illustrate', 'skills', 'illustrate', 'SKILL.md')));
 });

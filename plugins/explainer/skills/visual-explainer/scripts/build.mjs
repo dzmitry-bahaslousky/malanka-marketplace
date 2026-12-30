@@ -10,17 +10,19 @@
 //      only the alphabets the page uses (Latin, Cyrillic…). After this the page asks the network for nothing.
 //      The page names its fonts with <meta name="explainer-fonts" content="family=Golos+Text:wght@400..700&family=…">;
 //      without the meta it gets the kit register's fonts. A family that lacks the page's alphabet is reported.
+//      Pictures in local files (<img src="scene.svg">, <image href="scene.png"> inside an SVG) are written into the page
+//      too: the page is sent as one file. A missing file or an unknown type writes nothing.
 //   3. lint: what can be told without a browser (emoji, demo count, sources section, hidden-until-scrolled content).
 //   --no-check stops here (no browser at all).
 //   4. check: scripts/check.mjs (kit check + HTML check at 1440 and 390). Text output only, about 6 s.
 //   --fast stops here: the mechanical check runs, but no screenshots are taken or read.
 //   5. shoot: scripts/shoot.mjs (desktop and phone screens, and the states from --states).
 // Then the model READS the screenshots and the sheet, criticises, edits the source, and runs this again.
-import { readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname, join, resolve } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { arg, KIT } from "./lib.mjs";
+import { arg, IMAGE_TYPES, KIT } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -47,6 +49,31 @@ let html = result.kit ? prepareRenderedHtml(result.html) : result.html;
 const FIG = { ru: "Рис.", uk: "Рис.", be: "Рыс.", de: "Abb.", fr: "Fig.", es: "Fig." };
 const lang = source.match(/<html\b[^>]*\blang=["']?([a-z]{2})/i)?.[1]?.toLowerCase();
 if (lang && FIG[lang]) html = html.replace(/(<span class="fig-n">|<a href="#[^"]+">)Fig\. (\d+)/g, (m, open, n) => `${open}${FIG[lang]}\u00a0${n}`);
+
+// ── 1a. pictures ────────────────────────────────────────────────────────────────────────────────────
+// Kept aside until the page is written: the alphabet search and the lint must not read megabytes of base64.
+const HEAVY = 600 * 1024; // a page is opened from a messenger on a phone; the sample page weighs about 370 KB in all
+const pictures = [], pictureErrors = [];
+html = html.replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<(?:img|image)\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, (tag, block) => {
+  if (block || tag.startsWith("<!--")) return tag;
+  return tag.replace(/(\s(?:src|(?:xlink:)?href)\s*=\s*)(?:"([^"]*)"|'([^']*)')/i, (whole, name, a, b) => {
+    const href = (a ?? b).replace(/&amp;/g, "&");
+    if (!href || /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href)) return whole;
+    let path = href.replace(/[?#].*$/, "");
+    try { path = decodeURIComponent(path); } catch { /* a plain % in the name */ }
+    const file = resolve(dirname(resolve(input)), path), type = IMAGE_TYPES[extname(file).toLowerCase()];
+    if (!type) { pictureErrors.push(`picture ${href}: use SVG, PNG, JPEG, WebP or GIF`); return whole; }
+    if (!existsSync(file)) { pictureErrors.push(`picture not found: ${file}`); return whole; }
+    const data = readFileSync(file);
+    if (type === "image/svg+xml" && /<(?:image|use)\b[^>]*\bhref\s*=\s*["'](?!#|data:)/i.test(data.toString("utf8"))) pictureErrors.push(`picture ${href} points at another file, and a browser does not load that from inside an <img>; put the <svg> itself into the page, or use a PNG of it`);
+    if (data.length > HEAVY) console.log(`  ⚠ picture ${href} is ${Math.round(data.length / 1024)} KB; make it smaller (1600 px wide is enough, JPEG or WebP for a painted scene)`);
+    pictures.push(`data:${type};base64,${data.toString("base64")}`);
+    return `${name}"ve-picture:${pictures.length - 1}"`;
+  });
+});
+for (const e of pictureErrors) console.log(`  ✗ ${e}`);
+if (pictureErrors.length) { console.log(`✗ ${pictureErrors.length} picture error(s); nothing written`); process.exit(1); }
+if (pictures.length) console.log(`  pictures inlined: ${pictures.length} · ${Math.round(pictures.reduce((n, p) => n + p.length, 0) / 1024)} KB`);
 
 // ── 2. fonts ────────────────────────────────────────────────────────────────────────────────────────
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
@@ -119,6 +146,8 @@ if (!/class="[^"]*\bsources\b/.test(html)) lint.push('no <section class="sources
 if (!/<html\b[^>]*\blang=/i.test(source)) lint.push("no lang on <html>; set it to the page's language");
 if (/IntersectionObserver/.test(source) && /opacity:\s*0/.test(source)) lint.push("content may be hidden at opacity:0 until an IntersectionObserver fires; keep content visible by default");
 if (/<h1[\s>]/.test(html) === false) lint.push("no <h1>");
+const noAlt = (text.replace(/<!--[\s\S]*?-->/g, "").match(/<img\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? []).filter((t) => !/\salt\s*=\s*(?:"[^"]*\S[^"]*"|'[^']*\S[^']*')/i.test(t)).length;
+if (noAlt) lint.push(`${noAlt} picture(s) without alt; say the idea of the picture in one sentence`);
 const outside = [...new Set([...html.matchAll(/<(?:script|link|img)\b[^>]*(?:src|href)="(https?:\/\/[^"]+)"/g)].map((m) => m[1]))];
 if (outside.length) lint.push(`the page loads from the network: ${outside.slice(0, 3).join(", ")}`);
 // the essence ladder (SKILL.md section 0): rungs in order, no mechanics before the case, nothing named left hanging
@@ -155,7 +184,7 @@ if (outside.length) lint.push(`the page loads from the network: ${outside.slice(
 for (const l of lint) console.log(`  ⚠ lint: ${l}`);
 
 const temp = `${output}.${process.pid}.tmp`;
-writeFileSync(temp, html);
+writeFileSync(temp, html.replace(/"ve-picture:(\d+)"/g, (m, i) => `"${pictures[i]}"`));
 renameSync(temp, output);
 console.log(`✓ ${output}  ${Math.round(statSync(output).size / 1024)} KB · built in ${secs()}`);
 if (result.report) console.log(`  ${reportLine(result.report)}`);
@@ -164,7 +193,7 @@ if (argv.includes("--no-check")) { console.log("  no browser check, no screensho
 // ── 4. check ────────────────────────────────────────────────────────────────────────────────────────
 const check = spawnSync(process.execPath, [join(here, "check.mjs"), output], { stdio: "inherit" });
 console.log(`  check done at ${secs()}`);
-if (fast) { console.log("  fast mode: mechanical check only. No screenshots were taken or looked at; say so when you deliver."); process.exit(check.status ? 1 : 0); }
+if (fast) { console.log("  fast mode: mechanical check only. No page screenshots; say so when you deliver. Review each scene separately with picture.mjs."); process.exit(check.status ? 1 : 0); }
 
 // ── 5. shoot ────────────────────────────────────────────────────────────────────────────────────────
 const shotDir = arg(argv, "--shots") ?? output.replace(/\.html?$/i, ".shots");

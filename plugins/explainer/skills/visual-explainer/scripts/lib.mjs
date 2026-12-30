@@ -16,6 +16,9 @@ export const KIT = join(SKILL, "kit");
 /** Where `npm install` puts playwright-core when the skill folder itself is read-only (an installed plugin's cache). */
 export const DEPS = join(homedir(), ".cache", "visual-explainer");
 
+/** Picture files that a page can hold. */
+export const IMAGE_TYPES = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" };
+
 const SYSTEM = [
   "/usr/bin/google-chrome",
   "/usr/bin/google-chrome-stable",

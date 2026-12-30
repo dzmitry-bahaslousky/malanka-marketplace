@@ -22,6 +22,12 @@ It never starts on its own and does not change how other answers look.
 - **Honest sources:** a visible sources section and a plain "what was not checked"; for a task analysis, what is proved and what is not.
 - One scrolling page only: no slide decks, video or pptx.
 
+## Pictures
+
+**It brings [illustrate](../illustrate) with it.** visual-explainer decides what the page has to show; illustrate knows how a clear and pleasant picture is made. A page gets a scene on its first screen, one more if it explains by a comparison, and worked examples with numbers drawn to scale. The build writes the pictures into the page, so it stays one file.
+
+Claude Code installs both together. If you remove illustrate, explainer does not load until it is back. Codex does not know dependencies: install it there yourself with `codex plugin add illustrate@malanka-marketplace`. Without it the page is built without scenes, and the report says so.
+
 ## Requirements
 
 - Node.js 18+ for the build.
