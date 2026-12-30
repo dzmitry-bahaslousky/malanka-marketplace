@@ -7,17 +7,22 @@
 
 const fs = require('fs');
 const { asClaude } = require('./codex-session');
+const { mask } = require('./secrets');
 
 const MAX_REQUESTS = 10;
 const MAX_REQUEST_CHARS = 200;
 const MAX_FILES = 30;
 const MAX_TOOLS = 20;
+// A tool result can be megabytes, and at most 600 characters of it are used.
+const MAX_MASKED_RESULT = 5000;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 // Text the program put into a "user" record: command output, reminders,
 // notices. It is not something the user asked for.
 const MACHINE_TEXT = /^\s*(<[a-z][a-z0-9-]*[\s>]|\[Request interrupted|Caveat:|Base directory for this skill:)/i;
 
+// Everything that leaves this file goes through mask, and before it is cut: a
+// key cut in the middle is no longer recognised.
 function oneLine(text, max) {
   const flat = String(text).replace(/\s+/g, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
@@ -69,7 +74,7 @@ function summarize(text) {
     if (!started && typeof record.timestamp === 'string') started = record.timestamp;
     if (record.type === 'user') {
       const words = userText(record);
-      if (words.trim()) requests.push(oneLine(words, MAX_REQUEST_CHARS));
+      if (words.trim()) requests.push(oneLine(mask(words), MAX_REQUEST_CHARS));
       continue;
     }
     for (const part of assistantParts(record)) {
@@ -105,7 +110,8 @@ function resultLines(record) {
       ? part.content.filter(p => p && typeof p.text === 'string').map(p => p.text).join(' ')
       : typeof part.content === 'string' ? part.content : '';
     if (!body.trim()) continue;
-    lines.push(part.is_error ? `ERROR: ${oneLine(body, 600)}` : `RESULT: ${oneLine(body, 200)}`);
+    const start = mask(body.slice(0, MAX_MASKED_RESULT));
+    lines.push(part.is_error ? `ERROR: ${oneLine(start, 600)}` : `RESULT: ${oneLine(start, 200)}`);
   }
   return lines;
 }
@@ -120,17 +126,17 @@ function conversationText(text, maxChars) {
   for (const record of parseLines(text)) {
     if (record.type === 'user') {
       const words = userText(record);
-      if (words.trim()) turns.push(`USER: ${oneLine(words, 2000)}`);
+      if (words.trim()) turns.push(`USER: ${oneLine(mask(words), 2000)}`);
       turns.push(...resultLines(record));
       continue;
     }
     for (const part of assistantParts(record)) {
       if (part.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
-        turns.push(`CLAUDE: ${oneLine(part.text, 2000)}`);
+        turns.push(`CLAUDE: ${oneLine(mask(part.text), 2000)}`);
       } else if (part.type === 'tool_use') {
         const input = part.input || {};
         const detail = input.file_path || input.command || input.pattern || input.description || '';
-        turns.push(`TOOL ${part.name}: ${oneLine(detail, 200)}`);
+        turns.push(`TOOL ${part.name}: ${oneLine(mask(detail), 200)}`);
       }
     }
   }

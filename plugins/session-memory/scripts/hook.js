@@ -35,6 +35,7 @@ const transcript = require('./lib/transcript');
 const notes = require('./lib/notes');
 const summary = require('./lib/summary');
 const stats = require('./lib/stats');
+const { mask } = require('./lib/secrets');
 const { prepare } = require('./lib/codex-settings');
 
 // In Codex: the settings, and the notes folder that Claude Code uses, so each
@@ -242,7 +243,7 @@ function onHandoff(sessionId, text) {
   }
   const folder = process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const file = notes.notesFile(sessionId);
-  const body = `## Handoff (written by Claude on request)\n\n${text.trim()}`;
+  const body = `## Handoff (written by Claude on request)\n\n${mask(text.trim())}`;
   notes.write(file, notes.render(notes.read(file), place(sessionId, folder), { handoff: body }, new Date()));
   process.stdout.write(`${file}\n`);
 }
