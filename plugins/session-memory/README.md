@@ -44,9 +44,9 @@ So Claude gets a list, and reads a notes file when it needs one.
 
 ```
 - 2026-12-04 09:14 · closed · summary
-  TB-6423 accrual fix: AccrueInterestStrategy and AccrualRepricer, MR !838 open
-  Keys: TB-6423, TB-5740, !838, AccrualRepricer, BACK_VALUE_DAYS
-  Left open: rounding rule not decided by analysts
+  ORD-120 discount fix: DiscountStrategy and DiscountRounder, MR !57 open
+  Keys: ORD-120, ORD-98, !57, DiscountRounder, MAX_DISCOUNT
+  Left open: rounding rule not decided yet
   Notes: ~/.claude/plugins/data/.../notes/<session id>.md
 ```
 
@@ -57,9 +57,9 @@ So Claude gets a list, and reads a notes file when it needs one.
 
 Above the list Claude is told what to do with it: before the first answer, and whenever you turn to another task, compare the request with the list; read the notes of a related session and say so; when unsure, read; and before calling something from the notes undone, check it.
 
-**2. The pointer at a request.** Claude can overlook a line in a list. An exact name in your request is too good a sign to leave to its attention, so the plugin checks it by itself, with no model: it compares your request with the keys of each earlier session. On a match Claude gets one more note: "this request mentions TB-6423, which an earlier session worked on: read its notes before you answer". A session is pointed at once per session.
+**2. The pointer at a request.** Claude can overlook a line in a list. An exact name in your request is too good a sign to leave to its attention, so the plugin checks it by itself, with no model: it compares your request with the keys of each earlier session. On a match Claude gets one more note: "this request mentions ORD-120, which an earlier session worked on: read its notes before you answer". A session is pointed at once per session.
 
-Only names count as keys for this check: a word with a digit, a joining sign or a capital inside (`TB-6423`, `!838`, `webhook.ts`, `AccrualRepricer`). A name that many sessions share counts for little: a repository every session touched points nowhere, while a ticket that took three sessions points at those. The project's own name never counts, and neither do files that most projects have, such as `README.md`, `package.json` or `plugin.json` (a path to one of them does), version numbers, and a part of a longer name: `feature/spec` is not found in `feature/spec-check`. A name with a digit is, so `TB-6423` is found in `feature/TB-6423-lock`.
+Only names count as keys for this check: a word with a digit, a joining sign or a capital inside (`ORD-120`, `!57`, `webhook.ts`, `DiscountRounder`). A name that many sessions share counts for little: a repository every session touched points nowhere, while a ticket that took three sessions points at those. The project's own name never counts, and neither do files that most projects have, such as `README.md`, `package.json` or `plugin.json` (a path to one of them does), version numbers, and a part of a longer name: `feature/spec` is not found in `feature/spec-check`. A name with a digit is, so `ORD-120` is found in `feature/ORD-120-lock`.
 
 **Which sessions are listed.** Those of this exact folder, and those of the same git project in another folder (a second working folder of one project, called a worktree). Never those of an unrelated project. Only real work: a session with a summary or a handoff, with at least 3 requests (the `summary_min_requests` setting), or with 20 tool calls. Without this rule a day of quick questions and timer jobs pushes your tickets off the list. A short session still has its notes file, and `/session-memory:resume-session` still shows it. Only notes changed in the last 7 days are listed (a setting).
 
@@ -130,7 +130,7 @@ The same settings in `~/.claude/settings.json`, using the names above:
 - **Notes are plain text on your machine.** They hold parts of what you typed. Do not paste passwords or keys into a session; if you did, delete the notes file.
 - **The summary sends conversation text to Claude**, the same way your session does: it runs `claude -p` with your login. Nothing else leaves your machine.
 - **The summary can be missing.** If the Haiku run fails or takes longer than 90 seconds, the notes keep the plain lists. The same happens if the machine shuts down right after you close the session, or if you start the next session within a few seconds, before the summary is written.
-- **The pointer works on exact names, not on meaning.** "Continue TB-6423" is matched; "continue the accrual thing" is not, and is left to Claude and the list. Notes written before version 0.2.0 have no keys line, so their keys are taken from the description and the edited files.
+- **The pointer works on exact names, not on meaning.** "Continue ORD-120" is matched; "continue the discount thing" is not, and is left to Claude and the list. Notes written before version 0.2.0 have no keys line, so their keys are taken from the description and the edited files.
 - **An open session has no summary yet.** The summary is written at compaction and at close. A session that is still running is listed as `still open`, usually with `lists only`.
 - **A broken note never blocks your work.** Every hook exits quietly on its own errors.
 - The plugin reads the session's saved conversation file. Claude Code does not document that file's format and may change it; if it does, the plain lists come out empty until the plugin is updated.

@@ -165,16 +165,16 @@ A merge or a shortening that failed twice is left alone for 30 days: the same te
 
 What it never does:
 
-- **Merge or edit a skill the plugin did not write.** When such a skill is in a group (your `build-matrix` next to the plugin's `build-matrix-final-release-tags`), you get a proposal to fold the plugin's skill into yours. One proposal waits per skill of yours: a later run updates it. The plugin's skill stays until you decide.
+- **Merge or edit a skill the plugin did not write.** When such a skill is in a group (your `build-catalog` next to the plugin's `build-catalog-print-edition-tags`), you get a proposal to fold the plugin's skill into yours. One proposal waits per skill of yours: a later run updates it. The plugin's skill stays until you decide.
 - **Move knowledge between places.** Skills of different projects are never merged, and a project's skill is never merged with a global one: a merge happens inside one project's folder, or inside the global folder, whose skills are all for every project already.
 
 #### Names never shadow another skill
 
 When two skills share a name, Claude Code runs one and hides the other: managed over personal (`~/.claude/skills`), personal over project. A project's merged `gitlab-mr` next to a personal `gitlab-mr` would never run in that project, and its knowledge would be lost there. So a name the plugin gives (to a merged skill, a new skill, a renamed one, or one moved to all projects) must differ from every skill name at every level: managed, personal, every project the plugin knows, and the bare names of plugin skills (`mermaid:render` counts as `render`). When it is taken:
 
-- A project skill gets the project's name in front: `cbs-gitlab-mr`.
+- A project skill gets the project's name in front: `clinic-gitlab-mr`.
 - A global skill gets a number: `atlassian-2`. So does a project skill whose prefixed name is taken too.
-- Global merges are named first. When the global folder and a project both have GitLab twins, the global skill is `gitlab-mr` and the project one `cbs-gitlab-mr`.
+- Global merges are named first. When the global folder and a project both have GitLab twins, the global skill is `gitlab-mr` and the project one `clinic-gitlab-mr`.
 - A rename to a taken name does not happen; the skill keeps its name.
 
 `tidy --dry-run` shows the final names and says when the tool's name was taken.

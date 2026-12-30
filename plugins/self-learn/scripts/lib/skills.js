@@ -176,11 +176,11 @@ function takenNames(proj, exceptDirs = []) {
 const projectOf = home => (path.resolve(home) === path.resolve(globalSkillsDir()) ? '' : path.basename(path.dirname(path.dirname(home))));
 
 // A free name for a skill. The rule when the wanted name is taken:
-//   a project skill gets the project's name in front: "cbs-gitlab-mr";
+//   a project skill gets the project's name in front: "clinic-gitlab-mr";
 //   a global skill (or a project one whose prefixed name is taken too)
 //   gets a number: "gitlab-mr-2".
 // So when the global folder and a project both have a GitLab skill, the
-// global one is "gitlab-mr" and the project one "cbs-gitlab-mr".
+// global one is "gitlab-mr" and the project one "clinic-gitlab-mr".
 //   taken    names in use at any level (takenNames)
 //   dirs     folders where an existing folder of that name also counts
 //   project  the project's name for a project skill, '' for a global one

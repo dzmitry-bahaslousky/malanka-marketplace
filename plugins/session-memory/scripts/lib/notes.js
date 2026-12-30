@@ -236,15 +236,15 @@ function sectionLine(note, headings) {
 const MAX_KEYS = 15;
 
 // Does the word look like a name and not like an ordinary word? It has a
-// digit, a joining sign, or a capital inside ("TB-6423", "!838",
-// "webhook.ts", "AccrualRepricer", "BACK_VALUE_DAYS").
+// digit, a joining sign, or a capital inside ("ORD-120", "!57",
+// "webhook.ts", "DiscountRounder", "MAX_DISCOUNT").
 function isName(word) {
   if (word.length < 3 || word.length > 60 || /\s/.test(word)) return false;
   return /\d/.test(word) || /[A-Za-z0-9][-_./][A-Za-z0-9]/.test(word) || /[a-z][A-Z]/.test(word);
 }
 
 function namesIn(text) {
-  // A slash joins two names as often as it makes a path ("TB-1/TB-2"), and
+  // A slash joins two names as often as it makes a path ("ORD-1/ORD-2"), and
   // of a path the last part is the name: split there too.
   return String(text).split(/[\s,;:()[\]{}"'`<>|*/\\…]+/).map(word => word.replace(/^[.\-]+|[.\-?!]+$/g, '')).filter(isName);
 }
@@ -321,7 +321,7 @@ function matching(sessions, request, here = {}, max = 2) {
   const text = String(request).slice(0, 20000);
   // A part of a longer name does not count: "feature/spec" is not in
   // "feature/spec-check". A name with a digit may be such a part, because
-  // tickets stand in branch names: "TB-7" is in "feature/TB-7-lock".
+  // tickets stand in branch names: "ORD-7" is in "feature/ORD-7-lock".
   const holds = key => {
     const [before, after] = /\d/.test(key) ? ['', ''] : ['(?<![A-Za-z0-9][-_])', '(?![-_][A-Za-z0-9])'];
     return new RegExp(`(?<![A-Za-z0-9])${before}${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])${after}`, 'i').test(text);
