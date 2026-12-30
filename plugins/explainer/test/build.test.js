@@ -100,6 +100,9 @@ test('picture.mjs: says what is wrong with its input', () => {
   assert.match(run().stderr, /usage/);
   assert.match(run('gone.svg').stderr, /not found/);
   assert.match(run(__filename).stderr, /not a picture/);
+  const example = path.join(SKILL, '..', '..', '..', 'illustrate', 'docs', 'example.svg');
+  assert.match(run(example, '--send', 'x.jpg').stderr, /needs the name of a \.png/);
+  assert.match(run(example, '-o', 'x.png', '--send', 'x.png').stderr, /different files/);
 });
 
 test('the picture and motion plugins are dependencies from the same marketplace', () => {
@@ -139,4 +142,20 @@ test('motion: missing or invalid renderers leave no output', () => {
     assert.match(r.log, /piece\.html.*nothing written/);
     assert.strictEqual(r.html, '');
   }
+});
+
+test('a chat scene needs one demo, while full pages still need the complete ladder', () => {
+  const piece = '<script>const FPS = 30, NFRAMES = 4; function renderFrame() {} window.renderFrame = renderFrame;</script>';
+  const source = `<!doctype html><html lang="en" data-ve-scene><head>
+    <link rel="stylesheet" href="kit.css" data-ve-kit></head><body><main>
+    <h1>Contact</h1><div data-demo><img data-still src="still.svg" alt="Contact">
+    <script data-ve-motion="piece.html"></script></div>
+    <section class="sources">Illustrative example</section></main></body></html>`;
+  const files = { 'piece.html': piece, 'still.svg': SCENE };
+  const short = build(source, files);
+  assert.strictEqual(short.status, 0, short.log);
+  assert.doesNotMatch(short.log, /ladder:|only 1 demo/);
+  const full = build(source.replace(' data-ve-scene', ''), files);
+  assert.match(full.log, /ladder: expected sections/);
+  assert.match(full.log, /only 1 demo/);
 });
