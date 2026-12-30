@@ -420,6 +420,27 @@
       },
       "category": "design",
       "homepage": "https://github.com/juliobsz/skills"
+    },
+    {
+      "name": "site-clone",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/cth9191/site-clone.git",
+        "sha": "f01d396b64afa07870c6fc6757a35b92993791e2"
+      },
+      "strict": false,
+      "skills": [
+        "./skills/clone-site",
+        "./skills/dom-clone",
+        "./skills/shader-extract",
+        "./skills/remix-site"
+      ],
+      "description": "Study or rebuild an existing website from its URL: measures colours, fonts, layout and animations in a real browser, writes how the page is built, rebuilds it locally with a pixel comparison, and can then turn the copy into your own design",
+      "author": {
+        "name": "cth9191"
+      },
+      "category": "design",
+      "homepage": "https://github.com/cth9191/site-clone"
     }
   ],
   "renames": {
