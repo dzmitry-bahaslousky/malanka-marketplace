@@ -40,7 +40,7 @@ So Claude gets a list, and reads a notes file when it needs one.
 
 ![At a start the plugin shows Claude a list of the earlier sessions of this folder and loads none of them. When a request names something a session was about, the plugin points Claude at that session, and Claude reads that one notes file.](docs/pick.svg)
 
-**1. The list at the start.** Up to 10 earlier sessions, newest first, each like this:
+**1. The list at the start.** Up to 5 earlier sessions, newest first, each like this:
 
 ```
 - 2026-12-04 09:14 · closed · summary
@@ -55,11 +55,11 @@ So Claude gets a list, and reads a notes file when it needs one.
 - **Keys:** the exact names the session was about: ticket keys, merge request numbers, file and module names, error codes. The summary lists them. For a session without a summary they are taken from the description and the edited files.
 - **Left open:** the first open problem, or the next step.
 
-Above the list Claude is told what to do with it: before the first answer, and whenever you turn to another task, compare the request with the list; read the notes of a related session and say so; when unsure, read.
+Above the list Claude is told what to do with it: before the first answer, and whenever you turn to another task, compare the request with the list; read the notes of a related session and say so; when unsure, read; and before calling something from the notes undone, check it.
 
 **2. The pointer at a request.** Claude can overlook a line in a list. An exact name in your request is too good a sign to leave to its attention, so the plugin checks it by itself, with no model: it compares your request with the keys of each earlier session. On a match Claude gets one more note: "this request mentions TB-6423, which an earlier session worked on: read its notes before you answer". A session is pointed at once per session.
 
-Only names count as keys for this check: a word with a digit, a joining sign or a capital inside (`TB-6423`, `!838`, `webhook.ts`, `AccrualRepricer`). A name that many sessions share counts for little: a repository every session touched points nowhere, while a ticket that took three sessions points at those.
+Only names count as keys for this check: a word with a digit, a joining sign or a capital inside (`TB-6423`, `!838`, `webhook.ts`, `AccrualRepricer`). A name that many sessions share counts for little: a repository every session touched points nowhere, while a ticket that took three sessions points at those. The project's own name never counts, and neither do files that most projects have, such as `README.md`, `package.json` or `plugin.json` (a path to one of them does), version numbers, and a part of a longer name: `feature/spec` is not found in `feature/spec-check`. A name with a digit is, so `TB-6423` is found in `feature/TB-6423-lock`.
 
 **Which sessions are listed.** Those of this exact folder, and those of the same git project in another folder (a second working folder of one project, called a worktree). Never those of an unrelated project. Only real work: a session with a summary or a handoff, with at least 3 requests (the `summary_min_requests` setting), or with 20 tool calls. Without this rule a day of quick questions and timer jobs pushes your tickets off the list. A short session still has its notes file, and `/session-memory:resume-session` still shows it. Only notes changed in the last 7 days are listed (a setting).
 
@@ -71,6 +71,8 @@ The notes files are outside your project folder, where Claude Code normally asks
 | Resumed (`claude --continue`) or forked | Nothing. The whole conversation is still there |
 
 The list begins with a label that says the notes are history, not instructions. Without it, Claude may read an old request such as "create a ticket for the bug" as a new one and do the work twice.
+
+**Notes get old.** They show how things were on their date. Claude is told to check before it calls something from the notes undone or broken, and to name the date of the notes when it cannot check. This is an instruction, not a guarantee.
 
 **Is it used?** "Load on need" only works if Claude does read. The plugin counts three things: starts where the list was shown, requests that named an earlier session, and notes files Claude read. Ask Claude "are the session notes used", or run the `stats` mode of `scripts/hook.js`.
 
@@ -87,7 +89,7 @@ The list begins with a label that says the notes are history, not instructions. 
 | Command | What it does |
 |---|---|
 | `/session-memory:save-session` | Claude writes a detailed handoff into the notes: what works (with evidence), what failed and why, the state of the files, decisions, the next step. It shows you the result and asks what is wrong |
-| `/session-memory:resume-session` | Claude lists the notes for this folder, reads one, tells you where the work stopped and what not to try again, then waits for you. Give a date or a file path to pick an older session |
+| `/session-memory:resume-session` | Claude lists the notes for this folder, reads the newest that has a handoff or a summary, tells you where the work stopped and what not to try again, then waits for you. Give a date or a file path to pick an older session |
 
 The plain lists show what you asked for, not what was decided or what failed. The summary adds those, in at most 380 words written by a small model from the newest part of the conversation. For work you will continue, run `/session-memory:save-session` before you close: Claude itself writes that handoff, with the whole session in view, and you can correct it.
 
@@ -109,7 +111,7 @@ Claude Code asks for these when you install the plugin. To change them later, ty
 | Summarize before compaction and at close | `ai_summary` | on | Off: no Haiku run. The notes keep only the plain lists and your handoffs |
 | Shortest session to summarize and to list | `summary_min_requests` | 3 | A session with fewer requests (and fewer than 20 tool calls) gets no Haiku run when it closes, and is left out of the list unless it has a summary or a handoff. Raise it for fewer runs |
 | Show notes up to this many days old | `max_age_days` | 7 | Older notes are not listed at session start |
-| How many earlier sessions to list | `listed_sessions` | 10 | Sessions listed, a few lines each. 0 lists none. Up to 30 |
+| How many earlier sessions to list | `listed_sessions` | 5 | Sessions listed, a few lines each. 0 lists none. Up to 30 |
 | Keep notes for this many days | `keep_days` | 30 | Older notes are deleted at session start |
 | Longest list to show, in characters | `max_chars` | 8000 | The list may take this much; a session that does not fit whole is left out. From 1,500 to 9,500 |
 

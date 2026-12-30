@@ -98,10 +98,23 @@ test('a request that names an earlier session points Claude at its notes, once',
   assert.ok(text.includes('Keys: TICKET-7, src/webhook.ts, order lock'));
   assert.ok(text.includes(`Notes: ${noteFile(env, 'monday')}`));
   assert.ok(text.includes('Read the notes before you answer'));
+  assert.ok(text.includes('check it now'), 'old notes are not taken for the current state');
   assert.strictEqual(ask('and TICKET-7 once more'), '', 'the same session is pointed at once');
   assert.strictEqual(ask('TICKET-7', 'monday'), '', 'a session is not pointed at itself');
   assert.strictEqual(ask('open webhook.ts', 'wednesday').includes('webhook.ts'), true, 'a file name is a key too');
   assert.strictEqual(run(env, 'prompt', event(env, 'thursday', { prompt: 'TICKET-7' }), { env: { CLAUDE_PLUGIN_OPTION_AUTO_LOAD_LAST_SESSION: 'false' } }).stdout, '');
+});
+
+test('the name of the project folder points nowhere, also when only one session has it as a key', () => {
+  const env = setup(3);
+  run(env, 'pre-compact', event(env, 'monday'), { env: { SESSION_MEMORY_CLAUDE_BIN: fakeClaude(env, GOOD.replace('TICKET-7, ', 'TICKET-7, my-shop, ')) } });
+  const renamed = path.join(env.root, 'my-shop');
+  fs.renameSync(env.project, renamed);
+  const file = noteFile(env, 'monday');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').split(env.project).join(renamed));
+  const ask = prompt => run({ ...env, project: renamed }, 'prompt', event({ ...env, project: renamed }, 'tuesday', { prompt })).stdout;
+  assert.strictEqual(ask('Project: my-shop. Add a dark theme'), '');
+  assert.ok(ask('Project: my-shop. Back to TICKET-7').includes('this request mentions TICKET-7,'));
 });
 
 test('stats count the lists shown, the pointers given and the notes read', () => {

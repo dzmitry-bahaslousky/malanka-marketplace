@@ -1,6 +1,6 @@
 {
   "name": "session-memory",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Keeps short notes for every Claude Code session and tells Claude which earlier sessions exist when you start again in the same folder — your requests, the files edited, and a summary of what was decided and what failed. Claude reads the notes of the session your task needs",
   "author": {
     "name": "Dzmitry Bahaslouski",
@@ -44,9 +44,9 @@
     },
     "listed_sessions": {
       "type": "number",
-      "title": "How many earlier sessions to list (default 10)",
-      "description": "List up to this many recent sessions of the project, a few lines each, so Claude can read the notes of the one your task is related to. 0 lists none. Default: 10.",
-      "default": 10,
+      "title": "How many earlier sessions to list (default 5)",
+      "description": "List up to this many recent sessions of the project, a few lines each, so Claude can read the notes of the one your task is related to. 0 lists none. Default: 5.",
+      "default": 5,
       "min": 0,
       "max": 30
     },
