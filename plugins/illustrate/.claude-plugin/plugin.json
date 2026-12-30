@@ -1,0 +1,9 @@
+{
+  "name": "illustrate",
+  "version": "0.1.0",
+  "description": "One picture that makes one idea clear, in the look of the place it goes to: a document, a slide, a README, a site. Uses the image generator when the session has one, and draws SVG otherwise",
+  "author": {
+    "name": "Dzmitry Bahaslouski",
+    "email": "dzmitry.bahaslouski.jcs@gmail.com"
+  }
+}
