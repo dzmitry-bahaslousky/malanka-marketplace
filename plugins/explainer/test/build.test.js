@@ -102,9 +102,41 @@ test('picture.mjs: says what is wrong with its input', () => {
   assert.match(run(__filename).stderr, /not a picture/);
 });
 
-test('the plugin that draws the pictures is a dependency from the same marketplace', () => {
+test('the picture and motion plugins are dependencies from the same marketplace', () => {
   const plugins = path.join(__dirname, '..', '..');
   const manifest = JSON.parse(fs.readFileSync(path.join(plugins, 'explainer', '.claude-plugin', 'plugin.json'), 'utf8'));
-  assert.deepStrictEqual(manifest.dependencies, ['illustrate']);
+  assert.deepStrictEqual(manifest.dependencies, ['illustrate', 'animate']);
   assert.ok(fs.existsSync(path.join(plugins, 'illustrate', 'skills', 'illustrate', 'SKILL.md')));
+  const root = path.dirname(plugins);
+  const entry = (folder) => {
+    const catalog = JSON.parse(fs.readFileSync(path.join(root, folder, 'marketplace.json'), 'utf8'));
+    return catalog.plugins.find((item) => item.name === 'animate').source;
+  };
+  const source = entry('.claude-plugin');
+  assert.deepStrictEqual(entry('.agents/plugins'), source);
+  assert.strictEqual(source.url, 'https://github.com/cth9191/animate.git');
+  assert.strictEqual(source.path, 'plugins/animate');
+  assert.match(source.sha, /^[a-f0-9]{40}$/);
+});
+
+test('motion: the renderer and the still travel with the page', () => {
+  const piece = '<script>const FPS = 30, NFRAMES = 4; function renderFrame() {} window.renderFrame = renderFrame;</script>';
+  const tag = '<script data-ve-motion="piece.html"></script>';
+  const source = withPicture(`<div data-demo><img data-still src="still.svg" alt="Contact">${tag}</div>`);
+  const r = build(source, { 'piece.html': piece, 'still.svg': SCENE });
+  assert.strictEqual(r.status, 0, r.log);
+  assert.ok(r.html.includes('function renderFrame()'));
+  assert.ok(r.html.includes('playMotion(demo, renderFrame, FPS, NFRAMES)'));
+  assert.ok(r.html.includes('data:image/svg+xml;base64,'));
+  assert.ok(!r.html.includes(tag));
+});
+
+test('motion: missing or invalid renderers leave no output', () => {
+  const source = withPicture('<script data-ve-motion="piece.html"></script>');
+  for (const files of [{}, { 'piece.html': '<script>other()</script>' }]) {
+    const r = build(source, files);
+    assert.strictEqual(r.status, 1, r.log);
+    assert.match(r.log, /piece\.html.*nothing written/);
+    assert.strictEqual(r.html, '');
+  }
 });

@@ -26,7 +26,9 @@ It never starts on its own and does not change how other answers look.
 
 **It brings [illustrate](../illustrate) with it.** visual-explainer decides what the page has to show; illustrate knows how a clear and pleasant picture is made. A page gets a scene on its first screen, one more if it explains by a comparison, and worked examples with numbers drawn to scale. The build writes the pictures into the page, so it stays one file.
 
-Claude Code installs both together. If you remove illustrate, explainer does not load until it is back. Codex does not know dependencies: install it there yourself with `codex plugin add illustrate@malanka-marketplace`. Without it the page is built without scenes, and the report says so.
+**Motion comes from [animate](https://github.com/cth9191/animate).** When movement explains the idea, the page draws the scene frame by frame. A slider lets the reader stop and go back. The build embeds the renderer and a still for previews with scripts off. This uses the drawing kit directly. Exporting a standalone MP4 with animate requires FFmpeg.
+
+Claude Code installs both dependencies with explainer. Removing either prevents explainer from loading. In Codex install them separately with `codex plugin add illustrate@malanka-marketplace` and `codex plugin add animate@malanka-marketplace`. If one is missing, the page uses the regular diagrams and demos where needed and the report names the missing plugin.
 
 ## Requirements
 
