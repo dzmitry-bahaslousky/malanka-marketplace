@@ -8,6 +8,7 @@
 const os = require('os');
 const { spawnSync } = require('child_process');
 const { askCodex } = require('./codex-ask');
+const { mask } = require('./secrets');
 
 // Set for the helper run. Our own hooks exit at once when they see it:
 // otherwise the helper's session would write notes about itself, and a summary
@@ -38,21 +39,24 @@ Rules:
 - State only what the conversation shows. Write "none" under a heading with nothing to report.
 - Under "What failed, and why", give the exact reason and the exact error text when there is one. This section matters most: it stops the next session from repeating a dead end.
 - Keep file names, commands, identifiers and numbers exactly as written.
+- Never write a password, token, key or other secret, not even a part of one. Say what it is for instead, such as "the database password". Keep "***" as it is.
 - Mark anything unproven as a guess.
 - At most 380 words. No introduction and no closing line.`;
 
+// The conversation is masked already. An earlier summary may come from a version
+// that did not mask, so everything is masked here once more.
 function buildInput(conversation, earlierSummary) {
   const parts = [];
   if (earlierSummary) parts.push(`EARLIER SUMMARY OF THIS SESSION:\n${earlierSummary}`);
   parts.push(`CONVERSATION:\n${conversation}`);
-  return parts.join('\n\n');
+  return mask(parts.join('\n\n'));
 }
 
 // A real summary has the headings. Anything else is an error message or a
 // refusal, and must not be saved as if it were notes.
 function checked(text) {
   if (!text.includes('### Goal') || !text.includes('### Next step')) return '';
-  return text.slice(0, MAX_SUMMARY_CHARS);
+  return mask(text).slice(0, MAX_SUMMARY_CHARS);
 }
 
 // Returns the summary text, or '' when it could not be made. Never throws.
@@ -92,4 +96,4 @@ function summarize(conversation, earlierSummary, options = {}) {
   }
 }
 
-module.exports = { summarize, buildInput, CHILD_FLAG, MAX_CONVERSATION_CHARS };
+module.exports = { summarize, buildInput, INSTRUCTIONS, CHILD_FLAG, MAX_CONVERSATION_CHARS };

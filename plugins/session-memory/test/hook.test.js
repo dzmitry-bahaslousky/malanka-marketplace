@@ -117,6 +117,35 @@ test('the name of the project folder points nowhere, also when only one session 
   assert.ok(ask('Project: my-shop. Back to TICKET-7').includes('this request mentions TICKET-7,'));
 });
 
+test('a secret reaches neither the notes nor the model that writes the summary', () => {
+  const env = setup(3);
+  const secret = 'Zx9-example-value';
+  const records = [
+    { type: 'user', message: { role: 'user', content: `${'word '.repeat(37)}DB_PASSWORD=${secret}` } }, // the cut at 200 falls into the value
+    { type: 'assistant', message: { role: 'assistant', content: [
+      { type: 'text', text: `I use Authorization: Bearer ${secret}` },
+      { type: 'tool_use', name: 'Bash', input: { command: `mysql --password ${secret} shop` } },
+    ] } },
+    { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: `{"apiKey": "${secret}"}` }] } },
+  ];
+  fs.appendFileSync(env.transcriptFile, `\n${records.map(r => JSON.stringify(r)).join('\n')}`);
+  run(env, 'handoff', `### Goal\nrotate it\n\ntoken: ${secret}`, { args: ['monday'] });
+  // A stand-in that saves what it was sent and repeats a secret in its answer.
+  const bin = path.join(env.root, 'claude-echo');
+  const sent = path.join(env.root, 'sent.txt');
+  fs.writeFileSync(bin, `#!/usr/bin/env node\nconst input = require('fs').readFileSync(0, 'utf8');\nrequire('fs').writeFileSync(${JSON.stringify(sent)}, input);\nconsole.log('### Goal\\nsecret=${secret}\\n### Next step\\nx');\n`, { mode: 0o755 });
+  run(env, 'pre-compact', event(env, 'monday'), { env: { SESSION_MEMORY_CLAUDE_BIN: bin } });
+
+  const note = fs.readFileSync(noteFile(env, 'monday'), 'utf8');
+  const input = fs.readFileSync(sent, 'utf8');
+  for (const [name, text] of [['notes', note], ['model input', input]]) {
+    assert.ok(!text.includes('Zx9'), `${name}: not even a part of it`);
+    assert.ok(text.includes('***'), name);
+  }
+  assert.ok(note.includes('token: ***') && note.includes('secret=***') && note.includes('DB_PASSWORD=***'));
+  assert.ok(input.includes('Bearer ***') && input.includes('--password *** shop') && input.includes('"apiKey": "***"'));
+});
+
 test('stats count the lists shown, the pointers given and the notes read', () => {
   const env = setup(3);
   run(env, 'pre-compact', event(env, 'monday'), { env: { SESSION_MEMORY_CLAUDE_BIN: fakeClaude(env, GOOD) } });

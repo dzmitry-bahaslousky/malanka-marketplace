@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const transcript = require('../scripts/lib/transcript');
 const notes = require('../scripts/lib/notes');
-const { buildInput } = require('../scripts/lib/summary');
+const { buildInput, INSTRUCTIONS } = require('../scripts/lib/summary');
 
 const line = record => JSON.stringify(record);
 const user = (content, extra = {}) => line({ type: 'user', timestamp: '2026-12-01T16:58:00Z', message: { role: 'user', content }, ...extra });
@@ -251,6 +251,11 @@ test('notes: the list is labelled as history, gives an entry per session, and ne
   handed.meta.ended = '';
   const entry = notes.entry(handed, now - 7 * 60000 + 1000);
   assert.ok(entry.includes('still open · handoff + summary') && entry.includes('  ship the lock') && entry.includes('Left open: who reviews it'));
+});
+
+test('summary: the model is told not to write secrets, and an old summary is masked too', () => {
+  assert.ok(INSTRUCTIONS.includes('Never write a password, token, key or other secret, not even a part of one'));
+  assert.ok(buildInput('USER: hi', 'password: hunter2').includes('password: ***\n'));
 });
 
 test('summary: the earlier summary is given to the model before the conversation', () => {

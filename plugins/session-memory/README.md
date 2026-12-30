@@ -81,6 +81,7 @@ The list begins with a label that says the notes are history, not instructions. 
 - `scripts/hook.js`: the entry point. One mode per hook (`stop`, `pre-compact`, `end`, `start`, `prompt`, `allow-read`), `summarize` for the separate program started at close, `handoff` and `list` for the two commands, and `stats`
 - `scripts/lib/transcript.js`: reads the session's saved conversation (one JSON record per line) and pulls out your requests, the edited files and the tools used
 - `scripts/lib/notes.js`: the notes file: its parts, which sessions are listed, the entry of one session, its keys, and the match between a request and the keys
+- `scripts/lib/secrets.js`: replaces the values of passwords, tokens and keys with `***`
 - `scripts/lib/stats.js`: the count of lists shown, pointers given and notes read
 - `scripts/lib/summary.js`: runs `claude -p` with Haiku. It marks that run, so the helper's own hooks do nothing and a summary never starts another summary
 
@@ -127,7 +128,9 @@ The same settings in `~/.claude/settings.json`, using the names above:
 
 ## Good to know
 
-- **Notes are plain text on your machine.** They hold parts of what you typed. Do not paste passwords or keys into a session; if you did, delete the notes file.
+- **Notes are plain text on your machine.** They hold parts of what you typed.
+- **Passwords, tokens and keys are replaced with `***`**, in the notes and in the text sent to the model that writes the summary (Haiku or Codex). Covered are values given to a name (`DB_PASSWORD=...`, `"apiKey": "..."`, `password: ...`), options such as `--password ...`, `Bearer ...`, passwords in a URL, and the known forms of keys from GitHub, GitLab, AWS, Slack, OpenAI, Anthropic, Google, Stripe and others. The model is also told never to write a secret, not even a part of one.
+- **This is not a guarantee.** A password in a plain sentence ("the password is ...") is not recognised. Do not paste secrets into a session; if you did, delete the notes file and change the secret. Notes written before version 0.5.0 are not cleaned: delete them if they may hold one. Claude Code's own saved conversation is not changed either.
 - **The summary sends conversation text to Claude**, the same way your session does: it runs `claude -p` with your login. Nothing else leaves your machine.
 - **The summary can be missing.** If the Haiku run fails or takes longer than 90 seconds, the notes keep the plain lists. The same happens if the machine shuts down right after you close the session, or if you start the next session within a few seconds, before the summary is written.
 - **The pointer works on exact names, not on meaning.** "Continue ORD-120" is matched; "continue the discount thing" is not, and is left to Claude and the list. Notes written before version 0.2.0 have no keys line, so their keys are taken from the description and the edited files.
