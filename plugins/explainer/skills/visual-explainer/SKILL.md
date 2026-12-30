@@ -245,6 +245,7 @@ across; only then pick a form for it:
 |---|---|
 | The essence itself: the same thing behaving differently when its settings change, with and without X | **your own demo**, hand-written HTML/CSS/JS, one pure `model(settings)` function |
 | The situation: who is in trouble without X, what is different with it | **a picture** (section 7a) |
+| A physical change the reader needs to follow forward and backward, such as two pads closing on a brake disc | **an interactive scene** with `animate` (section 7b) |
 | The parts of the whole and how they relate | a kit diagram without steps, or a part map where every part is one block |
 | A process, a path, a sequence, a state changing over time (rung 4) | **a kit diagram**, stepped (`.ve-steps`): you say which part lights at which step, the kit animates |
 | "Feel the parameter": drag or click something and see a result recomputed | your own demo |
@@ -332,6 +333,58 @@ What the page asks of a picture, beside what `illustrate` says:
 the table in section 6 says, and add one line to the report: the pictures are missing because the
 plugin `illustrate` is not installed, and how to add it (`codex plugin add
 illustrate@malanka-marketplace`). Do not install it yourself.
+
+## 7b. Page: motion
+
+Use the **animate plugin** when the motion itself explains the idea. For a brake, let the reader
+move the pads up to the disc and see the disc slow down. Keep the diagram for a sequence of named
+steps and a regular demo for a calculation. The scene counts towards the two-scene limit.
+
+Find the installed plugin's `animate` skill and use its style examples and drawing kit. Use the
+plugin's copy (`animate:animate` in Claude Code), even if a personal skill has the same name.
+This is a silent scene in a page. Use the drawing tools directly, without starting the standalone
+video workflow. There is no MP4 export, sound, external service or FFmpeg requirement here.
+
+1. Make a local piece beside the page. Read the chosen style's `STYLE.md`, `kit.js` and demo.
+   In `piece.json` set `"build": ["src/head.html", "kit/core.js", "style", "src/scenes.js", "kit/morph.js", "src/end.html"]`.
+   In the head start a single `<script>` and declare `W`, `H`, `FPS`, `CX` and `NFRAMES` before
+   the kit. The last file just closes the script and page. Use the demo's timeline and scene
+   conventions. Draw from time alone. Use a single era and `BRIDGES = []` for one action.
+   No preview loop, audio, assets or network calls in the piece.
+2. Run `node ANIMATE_SKILL_DIR/tools/build.mjs piece`. In the browser, call
+   `renderFrame(n / FPS, canvas)` on its `index.html` for the first, middle and last frames
+   (last is `NFRAMES - 1`). Save a representative frame as a PNG for the static preview.
+   Look at the frames at phone width, even in fast mode. Include the author's MIT notice in
+   the page source when embedding the kit.
+3. Use this markup, translating the labels and choosing the frame numbers for this scene.
+   Keep the script last inside the demo. The build inlines the renderer and the still.
+
+```html
+<div data-demo>
+  <img data-still src="contact.png" alt="The pads grip the disc from both sides">
+  <canvas hidden width="1080" height="840" aria-label="The pads close and the disc slows"></canvas>
+  <p data-caption>The pads grip the disc. It slows down.</p>
+  <div data-controls hidden>
+    <input type="range" min="0" step="1" aria-label="Braking sequence">
+    <button type="button" data-pause="Pause" data-resume="Resume">Pause</button>
+  </div>
+  <div hidden>
+    <span data-frame="0">The disc spins freely.</span>
+    <span data-frame="60">The pads grip the disc. It slows down.</span>
+    <span data-frame="120">The wheel stops.</span>
+  </div>
+  <noscript>Open in a browser to play the scene.</noscript>
+  <script data-ve-motion="piece/index.html"></script>
+</div>
+```
+
+Match the canvas dimensions to the piece. Set the image and canvas to the column width with
+automatic height, keep controls at least 44 px tall and leave room for the longest caption.
+The scene starts on load. Scrubbing pauses it. Test forward and backward, pause and resume,
+and compare the same frame reached from both directions. Check the still with scripts off.
+
+If animate is absent, use a regular demo or stepped diagram. In Codex mention the missing
+plugin in the report and give `codex plugin add animate@malanka-marketplace`.
 
 ## 8. Page: look
 

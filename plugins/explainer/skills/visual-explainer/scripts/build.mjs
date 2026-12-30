@@ -23,6 +23,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { arg, IMAGE_TYPES, KIT } from "./lib.mjs";
+import { inlineMotion } from "./motion.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -44,6 +45,12 @@ for (const e of result.errors) console.log(`  ✗ ${e}`);
 if (result.errors.length) { console.log(`✗ ${result.errors.length} source error(s); nothing written`); process.exit(1); }
 if (!result.kit) console.log('  ⚠ no kit marker: add <link rel="stylesheet" href="kit.css" data-ve-kit> to <head> to get the kit');
 let html = result.kit ? prepareRenderedHtml(result.html) : result.html;
+try {
+  html = inlineMotion(html, dirname(resolve(input)));
+} catch (error) {
+  console.error(`✗ ${error.message}; nothing written`);
+  process.exit(1);
+}
 
 // The kit numbers figures as "Fig. N"; a page in another language gets its own word.
 const FIG = { ru: "Рис.", uk: "Рис.", be: "Рыс.", de: "Abb.", fr: "Fig.", es: "Fig." };

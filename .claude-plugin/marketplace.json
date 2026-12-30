@@ -75,8 +75,8 @@
     {
       "name": "explainer",
       "source": "./plugins/explainer",
-      "description": "One visual-explainer skill, run only by command: explains any thing or a task analysis essence first, as a chat answer or one offline HTML page with self-playing step-by-step diagrams and demos (phone and Safari)",
-      "version": "0.2.0",
+      "description": "Visual explanations on command, as a chat answer or one offline HTML page with pictures, self-playing diagrams and interactive animations (phone and Safari)",
+      "version": "0.3.0",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
@@ -335,6 +335,21 @@
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
       },
       "category": "visualization"
+    },
+    {
+      "name": "animate",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/cth9191/animate.git",
+        "path": "plugins/animate",
+        "sha": "7e5eb56feb2dd573f890e1b7b34748af43d58263"
+      },
+      "description": "Draw short animations frame by frame in code, preview them in a single HTML file or export MP4 with FFmpeg. Seven visual styles, from isometric line art to cut paper",
+      "author": {
+        "name": "cth9191"
+      },
+      "category": "visualization",
+      "homepage": "https://github.com/cth9191/animate"
     },
     {
       "name": "impeccable",
