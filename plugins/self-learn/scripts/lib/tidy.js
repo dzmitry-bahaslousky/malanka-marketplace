@@ -33,7 +33,7 @@
 // Code runs the personal skill over the project one of the same name, so the
 // project's knowledge would be lost there. Global merges are named first and
 // keep the plain tool name; a project merge whose name is taken gets the
-// project's name in front ("cbs-gitlab-mr"). See skills.freeName.
+// project's name in front ("clinic-gitlab-mr"). See skills.freeName.
 //
 //   tidy.json        { lastRun, retryAt, last: { at, line, ok },
 //                      failed: { <what>: { times, until } } }

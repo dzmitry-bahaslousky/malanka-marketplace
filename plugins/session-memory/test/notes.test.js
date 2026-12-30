@@ -163,9 +163,9 @@ test('notes: quick questions are not listed, real work is', () => {
 });
 
 test('notes: keys come from the summary, else from the names in the topic and the edited files', () => {
-  const meta = { session: 's', folder: '/w', topic: 'look at TB-1/TB-2 and the README, then deploy' };
+  const meta = { session: 's', folder: '/w', topic: 'look at ORD-1/ORD-2 and the README, then deploy' };
   const plain = notes.render('', meta, { auto: '## What happened\n\n### Files edited\n- src/pay/webhook.ts\n- docs/notes\n\n### Tools used\nEdit' }, new Date());
-  assert.deepStrictEqual(notes.keysOf({ text: plain, meta }), ['TB-1', 'TB-2', 'webhook.ts']);
+  assert.deepStrictEqual(notes.keysOf({ text: plain, meta }), ['ORD-1', 'ORD-2', 'webhook.ts']);
   const summed = notes.render(plain, meta, { summary: '### Description\nwebhook race\n\n### Keys\nTICKET-7, `src/webhook.ts`, order lock, TICKET-7\n\n### Goal\nx' }, new Date());
   assert.deepStrictEqual(notes.keysOf({ text: summed, meta }), ['TICKET-7', 'src/webhook.ts', 'order lock']);
   const none = notes.render(plain, meta, { summary: '### Keys\nnone\n\n### Goal\nx' }, new Date());
@@ -178,19 +178,19 @@ test('notes: a request is matched by exact names, and a name many sessions share
     return { meta, changed: 1e12 - minutesAgo * 60000, text: notes.render('', meta, { summary: `### Keys\n${keys}\n\n### Goal\nx` }, new Date()) };
   };
   const all = [
-    session('accrual', 'TB-6423, AccrualRepricer, shop-api', 10),
-    session('sonar', 'TB-6423, !838, shop-api', 20),
-    session('iban', 'TB-6436, IGE-014, shop-api, release notes', 30),
+    session('discount', 'ORD-120, DiscountRounder, shop-api', 10),
+    session('sonar', 'ORD-120, !57, shop-api', 20),
+    session('address', 'ORD-135, ERR-042, shop-api, release notes', 30),
     session('deploy-1', 'shop-api', 40),
     session('deploy-2', 'shop-api', 50),
   ];
   const found = request => notes.matching(all, request).map(match => `${match.note.meta.session}:${match.keys.join('+')}`);
-  assert.deepStrictEqual(found('continue tb-6423 please'), ['accrual:TB-6423', 'sonar:TB-6423'], 'case does not matter; newest first');
-  assert.deepStrictEqual(found('MR !838 for TB-6423'), ['sonar:TB-6423+!838', 'accrual:TB-6423'], 'more matching names first');
-  assert.deepStrictEqual(found('error IGE-014?'), ['iban:IGE-014']);
+  assert.deepStrictEqual(found('continue ord-120 please'), ['discount:ORD-120', 'sonar:ORD-120'], 'case does not matter; newest first');
+  assert.deepStrictEqual(found('MR !57 for ORD-120'), ['sonar:ORD-120+!57', 'discount:ORD-120'], 'more matching names first');
+  assert.deepStrictEqual(found('error ERR-042?'), ['address:ERR-042']);
   assert.deepStrictEqual(found('deploy shop-api'), [], 'five sessions share it: it points nowhere');
   assert.deepStrictEqual(found('write the release notes'), [], 'ordinary words are not names');
-  assert.deepStrictEqual(found('TB-64231 and XIGE-0140'), [], 'a part of a longer name does not count');
+  assert.deepStrictEqual(found('ORD-1201 and XERR-0420'), [], 'a part of a longer name does not count');
 });
 
 test('notes: the project name and files found everywhere match nothing, a path to one does', () => {
@@ -205,12 +205,12 @@ test('notes: the project name and files found everywhere match nothing, a path t
 
 test('notes: a version number and a part of a longer name match nothing, a ticket in a branch name does', () => {
   const meta = { session: 's', folder: '/w', topic: 's' };
-  const all = [{ meta, changed: 1, text: notes.render('', meta, { summary: '### Keys\n0.2.1, v3.0, feature/spec, order-lock, TB-7\n\n### Goal\nx' }, new Date()) }];
+  const all = [{ meta, changed: 1, text: notes.render('', meta, { summary: '### Keys\n0.2.1, v3.0, feature/spec, order-lock, ORD-7\n\n### Goal\nx' }, new Date()) }];
   const found = request => notes.matching(all, request).flatMap(match => match.keys);
   assert.deepStrictEqual(found('release 0.2.1 and v3.0'), []);
   assert.deepStrictEqual(found('delete feature/spec-check and the pre-order-lock table'), []);
   assert.deepStrictEqual(found('merge feature/spec, then order-lock.'), ['feature/spec', 'order-lock']);
-  assert.deepStrictEqual(found('push feature/TB-7-timeout'), ['TB-7']);
+  assert.deepStrictEqual(found('push feature/ORD-7-timeout'), ['ORD-7']);
 });
 
 test('notes: the topic is the goal of the handoff or summary, else the first request', () => {

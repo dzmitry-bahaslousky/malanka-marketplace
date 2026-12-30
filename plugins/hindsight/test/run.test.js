@@ -77,8 +77,8 @@ test('project_tags off leaves only the agent tag', async () => {
 test('parses folder_context entries', async () => {
   const { parseFolderContext } = await load();
   assert.deepStrictEqual(
-    parseFolderContext(' ~/projects/cbs/ = mental_model:cbs, page:notes ; ~/mgmt=mental_model:mgmt;broken; ~/empty= '),
-    { '~/projects/cbs': ['mental_model:cbs', 'page:notes'], '~/mgmt': ['mental_model:mgmt'] }
+    parseFolderContext(' ~/projects/clinic/ = mental_model:clinic, page:notes ; ~/garden=mental_model:garden;broken; ~/empty= '),
+    { '~/projects/clinic': ['mental_model:clinic', 'page:notes'], '~/garden': ['mental_model:garden'] }
   );
   assert.deepStrictEqual(parseFolderContext(''), {});
 });
@@ -88,11 +88,11 @@ test('a folder loads its own items on top of the session_context list', async ()
   const cfg = buildConfig(options({
     api_url: 'http://x',
     session_context: 'mental_model:owner-rules',
-    folder_context: '~/projects/cbs=mental_model:cbs-conventions',
+    folder_context: '~/projects/clinic=mental_model:clinic-conventions',
   }));
   assert.deepStrictEqual(cfg.sessionContext, ['mental_model:owner-rules']);
   assert.deepStrictEqual(cfg.paths, {
-    '~/projects/cbs': { sessionContext: ['mental_model:owner-rules', 'mental_model:cbs-conventions'] },
+    '~/projects/clinic': { sessionContext: ['mental_model:owner-rules', 'mental_model:clinic-conventions'] },
   });
 });
 

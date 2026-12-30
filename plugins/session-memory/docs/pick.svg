@@ -57,12 +57,12 @@
 <rect x="288" y="48" width="492" height="112" rx="8" class="acc"/>
 <text x="304" y="72" class="b">The list in Claude's context: up to 5 sessions, none loaded</text>
 <text x="304" y="94" class="m">- 2026-12-04 09:14 · closed · summary</text>
-<text x="304" y="110" class="m">  TB-6423 accrual fix: AccrualRepricer, MR !838 open</text>
-<text x="304" y="126" class="m">  Keys: TB-6423, !838, AccrualRepricer</text>
+<text x="304" y="110" class="m">  ORD-120 discount fix: DiscountRounder, MR !57 open</text>
+<text x="304" y="126" class="m">  Keys: ORD-120, !57, DiscountRounder</text>
 <text x="304" y="142" class="m">  Left open: rounding rule not decided    Notes: &lt;file&gt;</text>
 <text x="24" y="198" class="h">You send a request</text>
 <rect x="20" y="212" width="230" height="98" rx="8" class="box"/>
-<text x="135" y="238" text-anchor="middle" class="b">"continue TB-6423"</text>
+<text x="135" y="238" text-anchor="middle" class="b">"continue ORD-120"</text>
 <text x="135" y="260" text-anchor="middle" class="s">the plugin compares your words</text>
 <text x="135" y="276" text-anchor="middle" class="s">with the Keys of each session.</text>
 <text x="135" y="292" text-anchor="middle" class="s">No model runs</text>
@@ -70,7 +70,7 @@
 <text x="269" y="252" text-anchor="middle" class="tok">match</text>
 <rect x="288" y="212" width="236" height="98" rx="8" class="ok"/>
 <text x="406" y="238" text-anchor="middle" class="b">A pointer for Claude</text>
-<text x="406" y="260" text-anchor="middle" class="s">"this request mentions TB-6423,</text>
+<text x="406" y="260" text-anchor="middle" class="s">"this request mentions ORD-120,</text>
 <text x="406" y="276" text-anchor="middle" class="s">which an earlier session worked on:</text>
 <text x="406" y="292" text-anchor="middle" class="s">read its notes before you answer"</text>
 <line x1="526" y1="261" x2="552" y2="261" class="ln" marker-end="url(#a)"/>

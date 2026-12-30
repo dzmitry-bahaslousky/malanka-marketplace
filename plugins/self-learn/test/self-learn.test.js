@@ -947,8 +947,8 @@ const allFiles = dir => fs.readdirSync(dir, { recursive: true }).sort().map(name
 test('the review sees every skill in reach, and marks those self-learn did not write', () => {
   const env = setup();
   const shop = project(env, 'shop');
-  skillFolder(userSkills(env), 'build-matrix', 'Build the release matrix and tag the final release', 'by hand');
-  skillFolder(projectSkills(shop), 'deploy-cbs', 'Deploy CBS apps to a stand', 'by hand');
+  skillFolder(userSkills(env), 'build-catalog', 'Build the product catalog and tag the print edition', 'by hand');
+  skillFolder(projectSkills(shop), 'deploy-apps', 'Deploy the apps to a stand', 'by hand');
   skillFolder(userSkills(env), 'google-chat', 'Google Chat via the gchat CLI', 'ours', {});
   skillFolder(path.join(env.root, 'managed', '.claude', 'skills'), 'company-rules', 'Company coding rules', 'managed');
   installPlugin(env, 'mermaid', 'mermaid', 'Render a Mermaid diagram to SVG or PNG with mmdc');
@@ -958,8 +958,8 @@ test('the review sees every skill in reach, and marks those self-learn did not w
 
   const known = knownSkills(calls(env)[0].input);
   assert.ok(known.includes('google-chat: Google Chat via the gchat CLI'), 'ours is unmarked');
-  assert.ok(known.includes('build-matrix [not ours, user]: Build the release matrix'));
-  assert.ok(known.includes('deploy-cbs [not ours, project shop]: Deploy CBS apps'));
+  assert.ok(known.includes('build-catalog [not ours, user]: Build the product catalog'));
+  assert.ok(known.includes('deploy-apps [not ours, project shop]: Deploy the apps'));
   assert.ok(known.includes('company-rules [not ours, managed]: Company coding rules'));
   assert.ok(known.includes('mermaid:mermaid [not ours, plugin mermaid]: Render a Mermaid diagram to SVG or PNG with mmdc'));
   assert.ok(!known.includes('old-skill'), 'a plugin that is turned off is not in reach');
@@ -970,13 +970,13 @@ test('the review sees every skill in reach, and marks those self-learn did not w
 test('a twin of a hand-made or plugin skill is not written: it becomes a proposal', () => {
   const env = setup();
   const shop = project(env, 'shop');
-  const hand = skillFolder(userSkills(env), 'build-matrix', 'Build the release matrix', 'by hand');
+  const hand = skillFolder(userSkills(env), 'build-catalog', 'Build the product catalog', 'by hand');
   const plugin = installPlugin(env, 'mermaid', 'mermaid', 'Render a Mermaid diagram');
   const before = [allFiles(hand), allFiles(plugin)];
   answer(env, {
     habits: [],
     skills: [{ update: null, name: 'mermaid', about: 'Use -p puppeteer.json when Chrome has no sandbox.' }],
-    proposals: [{ skill: 'build-matrix', add: 'Final release tags need "git push --tags" after the matrix build.' }, { skill: 'no-such-skill', add: 'x' }],
+    proposals: [{ skill: 'build-catalog', add: 'Print edition tags need "git push --tags" after the catalog build.' }, { skill: 'no-such-skill', add: 'x' }],
   });
   fs.writeFileSync(env.write, SKILL_ANSWER);
   run(env, ['review', 'monday', session(shop, 'monday', three)]);
@@ -985,7 +985,7 @@ test('a twin of a hand-made or plugin skill is not written: it becomes a proposa
   assert.ok(!fs.existsSync(path.join(userSkills(env), 'mermaid')) && !fs.existsSync(skillDir(shop, 'mermaid')));
   assert.deepStrictEqual([allFiles(hand), allFiles(plugin)], before, 'skills that are not ours are not touched');
   const pending = json(path.join(env.data, 'pending.json')).items;
-  assert.deepStrictEqual(pending.map(item => [item.type, item.name]), [['propose', 'build-matrix'], ['propose', 'mermaid:mermaid']]);
+  assert.deepStrictEqual(pending.map(item => [item.type, item.name]), [['propose', 'build-catalog'], ['propose', 'mermaid:mermaid']]);
   assert.ok(run(env, ['show', pending[0].id]).stdout.includes('self-learn never changes it'));
   const shown = run(env, ['show', pending[1].id]).stdout;
   assert.ok(shown.includes('Use -p puppeteer.json') && shown.includes("make the change in the plugin's source"));
@@ -1088,13 +1088,13 @@ test('the tidy-up never merges or edits a skill that is not ours, and a merge th
   const env = setup();
   const shop = project(env, 'shop');
   knowProject(env, shop);
-  const hand = skillFolder(userSkills(env), 'build-matrix', 'Build matrix', 'by hand');
+  const hand = skillFolder(userSkills(env), 'build-catalog', 'Build catalog', 'by hand');
   const plugin = installPlugin(env, 'mermaid', 'mermaid', 'Render a Mermaid diagram');
-  skillFolder(userSkills(env), 'build-matrix-final-release-tags', 'Final release tags', chatBody('git push --tags', 'x'), {});
+  skillFolder(userSkills(env), 'build-catalog-print-edition-tags', 'Print edition tags', chatBody('git push --tags', 'x'), {});
   skillFolder(userSkills(env), 'render-mermaid-diagram-cli', 'Render mermaid', chatBody('mmdc -i in.mmd', 'x'), {});
   const before = [allFiles(hand), allFiles(plugin)];
   fs.writeFileSync(env.group, JSON.stringify({ groups: [
-    { name: 'build-matrix', tool: 'build matrix', skills: ['build-matrix', 'build-matrix-final-release-tags'] },
+    { name: 'build-catalog', tool: 'build catalog', skills: ['build-catalog', 'build-catalog-print-edition-tags'] },
     { name: 'mermaid', tool: 'Mermaid', skills: ['render-mermaid-diagram-cli', 'mermaid:mermaid'] },
   ] }));
   fs.rmSync(path.join(env.data, 'tidy.json'));
@@ -1102,7 +1102,7 @@ test('the tidy-up never merges or edits a skill that is not ours, and a merge th
   assert.ok(result.stdout.includes('proposed 2 changes'), result.stdout);
   assert.deepStrictEqual([allFiles(hand), allFiles(plugin)], before);
   assert.strictEqual(calls(env).length, 1, 'one skill of ours per group: no merge run');
-  assert.ok(fs.existsSync(path.join(userSkills(env), 'build-matrix-final-release-tags', '.learned')), 'ours stays until the user decides');
+  assert.ok(fs.existsSync(path.join(userSkills(env), 'build-catalog-print-edition-tags', '.learned')), 'ours stays until the user decides');
   // A dropped proposal is not made again by the next tidy-up.
   assert.strictEqual(run(env, ['reject', 'all']).status, 0);
   run(env, ['tidy', '--wait'], { cwd: shop.dir, env: { CLAUDE_PROJECT_DIR: shop.dir } });
@@ -1318,30 +1318,30 @@ test('after a merge other skills of ours name the merged skill, files of the use
 test('a proposal of the tidy-up waits once per skill, whatever words the model uses', () => {
   const env = setup();
   const shop = project(env, 'shop');
-  skillFolder(userSkills(env), 'build-matrix', 'Build matrix', 'by hand');
-  skillFolder(userSkills(env), 'build-matrix-tags', 'Final release tags', chatBody('git push --tags', 'x'), {});
+  skillFolder(userSkills(env), 'build-catalog', 'Build catalog', 'by hand');
+  skillFolder(userSkills(env), 'build-catalog-tags', 'Print edition tags', chatBody('git push --tags', 'x'), {});
   skillFolder(userSkills(env), 'unrelated', 'Other', chatBody('make x', 'x'), {});
   const items = () => json(path.join(env.data, 'pending.json')).items;
   const tidyAs = tool => {
-    fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'build-matrix', tool, skills: ['build-matrix', 'build-matrix-tags'] }] }));
+    fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'build-catalog', tool, skills: ['build-catalog', 'build-catalog-tags'] }] }));
     run(env, ['tidy', '--wait'], inShop(shop));
   };
   // Two of them wait from before 0.9.1, next to a proposal of a review.
-  const add = "self-learn's skill build-matrix-tags covers the same tool (X). Fold it.";
+  const add = "self-learn's skill build-catalog-tags covers the same tool (X). Fold it.";
   fs.writeFileSync(path.join(env.data, 'pending.json'), JSON.stringify({ next: 4, items: [
-    { id: 'P1', type: 'propose', name: 'build-matrix', where: 'user', file: 'f', add },
-    { id: 'P2', type: 'propose', name: 'build-matrix', where: 'user', file: 'f', add: 'Tags need a push.' },
-    { id: 'P3', type: 'propose', name: 'build-matrix', where: 'user', file: 'f', add: add.replace('(X)', '(Y)') },
+    { id: 'P1', type: 'propose', name: 'build-catalog', where: 'user', file: 'f', add },
+    { id: 'P2', type: 'propose', name: 'build-catalog', where: 'user', file: 'f', add: 'Tags need a push.' },
+    { id: 'P3', type: 'propose', name: 'build-catalog', where: 'user', file: 'f', add: add.replace('(X)', '(Y)') },
   ] }));
-  tidyAs('Build matrix (page)');
+  tidyAs('Build catalog (page)');
   assert.deepStrictEqual(items().map(item => item.id).sort(), ['P1', 'P2']);
-  assert.ok(items().find(item => item.id === 'P1').add.includes('(Build matrix (page))'));
+  assert.ok(items().find(item => item.id === 'P1').add.includes('(Build catalog (page))'));
   // Dropped: not made again under another wording, but again for another twin.
   run(env, ['reject', 'P1']);
-  tidyAs('Matrix of builds');
+  tidyAs('Catalog of builds');
   assert.deepStrictEqual(items().map(item => item.id), ['P2']);
-  fs.renameSync(path.join(userSkills(env), 'build-matrix-tags'), path.join(userSkills(env), 'build-matrix-new'));
-  fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'build-matrix', tool: 'x', skills: ['build-matrix', 'build-matrix-new'] }] }));
+  fs.renameSync(path.join(userSkills(env), 'build-catalog-tags'), path.join(userSkills(env), 'build-catalog-new'));
+  fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'build-catalog', tool: 'x', skills: ['build-catalog', 'build-catalog-new'] }] }));
   run(env, ['tidy', '--wait'], inShop(shop));
   assert.strictEqual(items().length, 2);
 });
@@ -1370,54 +1370,54 @@ The merge request is merged.`;
 
 test('personal over project: a project merge whose tool name the global merge takes gets the project name in front', () => {
   const env = setup();
-  const cbs = project(env, 'cbs');
-  knowProject(env, cbs);
+  const clinic = project(env, 'clinic');
+  knowProject(env, clinic);
   skillFolder(userSkills(env), 'gitlab-mr-merge-and-ci-retry', 'Merge an MR, retry CI', mrBody, {});
   skillFolder(userSkills(env), 'fix-sonar-gate-failure-in-mr-pipeline', 'Sonar gate in MR pipeline', mrBody, {});
-  skillFolder(projectSkills(cbs), 'gitlab-mr-update-via-glab-api', 'Update an MR via the glab API', mrBody, { projects: [cbs.key] });
-  skillFolder(projectSkills(cbs), 'fetch-gitlab-mr-for-review', 'Fetch an MR for review', mrBody, { projects: [cbs.key] });
+  skillFolder(projectSkills(clinic), 'gitlab-mr-update-via-glab-api', 'Update an MR via the glab API', mrBody, { projects: [clinic.key] });
+  skillFolder(projectSkills(clinic), 'fetch-gitlab-mr-for-review', 'Fetch an MR for review', mrBody, { projects: [clinic.key] });
   fs.writeFileSync(env.group, JSON.stringify({ groups: [{ name: 'gitlab-mr', tool: 'GitLab merge requests', skills: [
     'gitlab-mr-merge-and-ci-retry', 'fix-sonar-gate-failure-in-mr-pipeline', 'gitlab-mr-update-via-glab-api', 'fetch-gitlab-mr-for-review'] }] }));
   fs.writeFileSync(env.merge, MR_MERGE_ANSWER);
   fs.rmSync(path.join(env.data, 'tidy.json'));
-  const options = { cwd: cbs.dir, env: { CLAUDE_PROJECT_DIR: cbs.dir } };
+  const options = { cwd: clinic.dir, env: { CLAUDE_PROJECT_DIR: clinic.dir } };
 
   const dry = run(env, ['tidy', '--dry-run'], options).stdout;
   assert.ok(dry.includes('would merge gitlab-mr-merge-and-ci-retry, fix-sonar-gate-failure-in-mr-pipeline into gitlab-mr (all projects)\n'), dry);
-  assert.ok(dry.includes('would merge gitlab-mr-update-via-glab-api, fetch-gitlab-mr-for-review into cbs-gitlab-mr (project cbs): "gitlab-mr" is taken by another skill'), dry);
+  assert.ok(dry.includes('would merge gitlab-mr-update-via-glab-api, fetch-gitlab-mr-for-review into clinic-gitlab-mr (project clinic): "gitlab-mr" is taken by another skill'), dry);
 
   const result = run(env, ['tidy', '--wait'], options);
-  assert.ok(result.stdout.includes('into gitlab-mr') && result.stdout.includes('into cbs-gitlab-mr'), result.stdout + result.stderr);
+  assert.ok(result.stdout.includes('into gitlab-mr') && result.stdout.includes('into clinic-gitlab-mr'), result.stdout + result.stderr);
   assert.ok(read(path.join(userSkills(env), 'gitlab-mr', 'SKILL.md')).startsWith('---\nname: gitlab-mr\n'));
-  assert.ok(read(path.join(skillDir(cbs, 'cbs-gitlab-mr'), 'SKILL.md')).startsWith('---\nname: cbs-gitlab-mr\n'), 'the model said gitlab-mr; the checked name wins');
-  assert.ok(!fs.existsSync(skillDir(cbs, 'gitlab-mr')), 'no project skill hidden behind the personal one');
+  assert.ok(read(path.join(skillDir(clinic, 'clinic-gitlab-mr'), 'SKILL.md')).startsWith('---\nname: clinic-gitlab-mr\n'), 'the model said gitlab-mr; the checked name wins');
+  assert.ok(!fs.existsSync(skillDir(clinic, 'gitlab-mr')), 'no project skill hidden behind the personal one');
 });
 
 test('a merge never takes the name of an existing skill at any level, nor the bare name of a plugin skill', () => {
   const env = setup();
-  const cbs = project(env, 'cbs');
+  const clinic = project(env, 'clinic');
   const shop = project(env, 'shop');
-  knowProject(env, cbs);
+  knowProject(env, clinic);
   knowProject(env, shop);
   // A hand-made skill in another project self-learn knows, and a plugin skill.
   skillFolder(projectSkills(shop), 'atlassian', 'My Jira notes', 'by hand');
   installPlugin(env, 'gradle', 'gradle', 'Run Gradle builds');
   skillFolder(userSkills(env), 'atlassian-mcp-via-project-folder', 'Atlassian MCP', mrBody, {});
   skillFolder(userSkills(env), 'confluence-draft-page-edits', 'Confluence drafts', mrBody, {});
-  skillFolder(projectSkills(cbs), 'run-gradle-check-and-fix-violations', 'Gradle check', mrBody, { projects: [cbs.key] });
-  skillFolder(projectSkills(cbs), 'run-gradle-integration-tests', 'Gradle integration tests', mrBody, { projects: [cbs.key] });
+  skillFolder(projectSkills(clinic), 'run-gradle-check-and-fix-violations', 'Gradle check', mrBody, { projects: [clinic.key] });
+  skillFolder(projectSkills(clinic), 'run-gradle-integration-tests', 'Gradle integration tests', mrBody, { projects: [clinic.key] });
   fs.writeFileSync(env.group, JSON.stringify({ groups: [
     { name: 'atlassian', tool: 'Jira and Confluence', skills: ['atlassian-mcp-via-project-folder', 'confluence-draft-page-edits'] },
     { name: 'gradle', tool: 'Gradle', skills: ['run-gradle-check-and-fix-violations', 'run-gradle-integration-tests'] },
   ] }));
-  const dry = run(env, ['tidy', '--dry-run'], { cwd: cbs.dir, env: { CLAUDE_PROJECT_DIR: cbs.dir } }).stdout;
+  const dry = run(env, ['tidy', '--dry-run'], { cwd: clinic.dir, env: { CLAUDE_PROJECT_DIR: clinic.dir } }).stdout;
   assert.ok(dry.includes('into atlassian-2 (all projects): "atlassian" is taken by another skill'), dry);
-  assert.ok(dry.includes('into cbs-gradle (project cbs): "gradle" is taken by another skill'), dry);
+  assert.ok(dry.includes('into clinic-gradle (project clinic): "gradle" is taken by another skill'), dry);
 });
 
 test('a review never creates or renames a skill to a name another skill has', () => {
   const env = setup();
-  const cbs = project(env, 'cbs');
+  const clinic = project(env, 'clinic');
   const shop = project(env, 'shop');
   knowProject(env, shop);
   skillFolder(projectSkills(shop), 'deploy-docs', 'Deploy the docs site', 'ours', { projects: [shop.key] });
@@ -1426,16 +1426,16 @@ test('a review never creates or renames a skill to a name another skill has', ()
   // A new skill whose name a skill of another project has.
   answer(env, { habits: [], skills: [{ update: null, name: 'deploy-docs', about: 'x' }] });
   fs.writeFileSync(env.write, SKILL_ANSWER);
-  run(env, ['review', 's1', session(cbs, 's1', three)]);
-  assert.ok(fs.existsSync(path.join(skillDir(cbs, 'cbs-deploy-docs'), '.learned')));
-  assert.ok(!fs.existsSync(skillDir(cbs, 'deploy-docs')));
+  run(env, ['review', 's1', session(clinic, 's1', three)]);
+  assert.ok(fs.existsSync(path.join(skillDir(clinic, 'clinic-deploy-docs'), '.learned')));
+  assert.ok(!fs.existsSync(skillDir(clinic, 'deploy-docs')));
 
   // A rename to a plugin skill's bare name does not happen.
-  answer(env, { habits: [], skills: [{ update: 'cbs-deploy-docs', name: '', about: 'y' }] });
+  answer(env, { habits: [], skills: [{ update: 'clinic-deploy-docs', name: '', about: 'y' }] });
   fs.writeFileSync(env.write, `NAME: gradle\n${SKILL_ANSWER}`);
-  run(env, ['review', 's2', session(cbs, 's2', three)]);
-  assert.ok(fs.existsSync(skillDir(cbs, 'cbs-deploy-docs')));
-  assert.ok(!fs.existsSync(skillDir(cbs, 'gradle')));
+  run(env, ['review', 's2', session(clinic, 's2', three)]);
+  assert.ok(fs.existsSync(skillDir(clinic, 'clinic-deploy-docs')));
+  assert.ok(!fs.existsSync(skillDir(clinic, 'gradle')));
 });
 
 // ---- the skill-authoring plugin ----
