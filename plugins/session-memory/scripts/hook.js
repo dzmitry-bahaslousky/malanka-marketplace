@@ -62,8 +62,8 @@ const settings = () => ({
   // A shorter session is not worth a model run when it closes, and is not
   // listed among the other sessions.
   summaryMinRequests: setting('SUMMARY_MIN_REQUESTS', 3, 1, 100),
-  // How many other sessions are listed, one line each. 0 lists none.
-  listedSessions: setting('LISTED_SESSIONS', 10, 0, 30),
+  // How many other sessions are listed, a few lines each. 0 lists none.
+  listedSessions: setting('LISTED_SESSIONS', 5, 0, 30),
 });
 
 function readStdin() {
@@ -162,10 +162,9 @@ function onEnd(event) {
   child.unref();
 }
 
-// The earlier sessions of the place this session is in.
-function earlier(event, now) {
+// The earlier sessions of the place this session is in (see place).
+function earlier(here, now) {
   const { maxAgeDays, summaryMinRequests } = settings();
-  const here = place(event.session_id, folderOf(event));
   return notes.related(notes.listNotes(), here, { now, maxAgeDays, minRequests: summaryMinRequests });
 }
 
@@ -178,7 +177,7 @@ function onStart(event) {
   // A resumed or forked session still has its whole conversation: add nothing.
   // A fresh start, /clear and a compaction all leave Claude without the list.
   if (!['startup', 'clear', 'compact'].includes(event.source)) return;
-  const sessions = earlier(event, now);
+  const sessions = earlier(place(event.session_id, folderOf(event)), now);
   const text = notes.forList(sessions, maxChars, listedSessions, now);
   if (!text) return;
   stats.note({ at: now, kind: 'start', session: event.session_id, listed: Math.min(sessions.length, listedSessions) });
@@ -195,8 +194,9 @@ function onPrompt(event) {
   if (!request.trim() || /^\s*[/$]/.test(request)) return;
   const now = Date.now();
   const told = stats.told(event.session_id);
-  const sessions = earlier(event, now).filter(note => !told.includes(note.meta.session));
-  const matches = notes.matching(sessions, request);
+  const here = place(event.session_id, folderOf(event));
+  const sessions = earlier(here, now).filter(note => !told.includes(note.meta.session));
+  const matches = notes.matching(sessions, request, here);
   if (!matches.length) return;
   stats.tell(event.session_id, matches.map(match => match.note.meta.session));
   stats.note({ at: now, kind: 'match', session: event.session_id, notes: matches.map(match => match.note.meta.session), keys: matches.flatMap(match => match.keys) });

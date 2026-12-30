@@ -193,6 +193,26 @@ test('notes: a request is matched by exact names, and a name many sessions share
   assert.deepStrictEqual(found('TB-64231 and XIGE-0140'), [], 'a part of a longer name does not count');
 });
 
+test('notes: the project name and files found everywhere match nothing, a path to one does', () => {
+  const meta = { session: 's', folder: '/work/shop-2', topic: 's' };
+  const all = [{ meta, changed: 1, text: notes.render('', meta, { summary: '### Keys\nshop-api, shop-2, README.md, plugins/pay/plugin.json, PayGate\n\n### Goal\nx' }, new Date()) }];
+  const here = { folder: '/work/shop-2', repo: '/work/shop-api/.git' };
+  const found = request => notes.matching(all, request, here).flatMap(match => match.keys);
+  assert.deepStrictEqual(found('Shop-API: fix a typo in README.md and plugin.json of shop-2'), []);
+  assert.deepStrictEqual(found('change plugins/pay/plugin.json'), ['plugins/pay/plugin.json']);
+  assert.deepStrictEqual(found('shop-api: PayGate fails'), ['PayGate']);
+});
+
+test('notes: a version number and a part of a longer name match nothing, a ticket in a branch name does', () => {
+  const meta = { session: 's', folder: '/w', topic: 's' };
+  const all = [{ meta, changed: 1, text: notes.render('', meta, { summary: '### Keys\n0.2.1, v3.0, feature/spec, order-lock, TB-7\n\n### Goal\nx' }, new Date()) }];
+  const found = request => notes.matching(all, request).flatMap(match => match.keys);
+  assert.deepStrictEqual(found('release 0.2.1 and v3.0'), []);
+  assert.deepStrictEqual(found('delete feature/spec-check and the pre-order-lock table'), []);
+  assert.deepStrictEqual(found('merge feature/spec, then order-lock.'), ['feature/spec', 'order-lock']);
+  assert.deepStrictEqual(found('push feature/TB-7-timeout'), ['TB-7']);
+});
+
 test('notes: the topic is the goal of the handoff or summary, else the first request', () => {
   const meta = { session: 's', folder: '/w', topic: 'fix the payment webhook' };
   const plain = notes.render('', meta, { auto: 'lists' }, new Date());

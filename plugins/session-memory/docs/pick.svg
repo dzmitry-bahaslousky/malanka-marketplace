@@ -55,7 +55,7 @@
 <text x="135" y="140" text-anchor="middle" class="s">3 requests or 20 tool calls</text>
 <line x1="252" y1="104" x2="286" y2="104" class="ln" marker-end="url(#a)"/>
 <rect x="288" y="48" width="492" height="112" rx="8" class="acc"/>
-<text x="304" y="72" class="b">The list in Claude's context: up to 10 sessions, none loaded</text>
+<text x="304" y="72" class="b">The list in Claude's context: up to 5 sessions, none loaded</text>
 <text x="304" y="94" class="m">- 2026-12-04 09:14 · closed · summary</text>
 <text x="304" y="110" class="m">  TB-6423 accrual fix: AccrualRepricer, MR !838 open</text>
 <text x="304" y="126" class="m">  Keys: TB-6423, !838, AccrualRepricer</text>
