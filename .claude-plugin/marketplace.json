@@ -326,6 +326,17 @@
       "homepage": "https://github.com/dzmitry-bahaslousky/malanka-marketplace/tree/main/plugins/skill-authoring"
     },
     {
+      "name": "illustrate",
+      "source": "./plugins/illustrate",
+      "description": "One picture that makes one idea clear, in the look of the place it goes to: a document, a slide, a README, a site. Uses the image generator when the session has one, and draws SVG otherwise",
+      "version": "0.1.0",
+      "author": {
+        "name": "Dzmitry Bahaslouski",
+        "email": "dzmitry.bahaslouski.jcs@gmail.com"
+      },
+      "category": "visualization"
+    },
+    {
       "name": "impeccable",
       "source": {
         "source": "git-subdir",

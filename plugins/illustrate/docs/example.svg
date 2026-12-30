@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t">
+<title id="t">When all the otters jump on the server's raft at once, it tips over; when they come one by one, it stays on its feet</title>
+<defs>
+  <clipPath id="panel"><rect width="590" height="560" rx="28"/></clipPath>
+  <g id="head">
+    <circle cx="-28" cy="-24" r="10" fill="#6d442b"/><circle cx="20" cy="-31" r="10" fill="#6d442b"/>
+    <path d="M-40 4C-42-24-20-38 4-37C30-36 45-18 44 4C43 26 24 36 2 36C-22 36-39 26-40 4Z" fill="#8a5a3c"/>
+    <path d="M-10 14C-10 0 4-3 17-2C32-2 43 4 42 16C41 28 28 34 15 33C1 33-10 26-10 14Z" fill="#f0d9bf"/>
+    <ellipse cx="18" cy="2" rx="9" ry="6" fill="#17323a"/>
+    <g stroke="#17323a" stroke-width="2" stroke-linecap="round"><path d="M-6 15L-26 12M-5 21L-24 25M38 15L56 11M37 21L55 24"/></g>
+  </g>
+  <g id="eyes"><circle cx="-7" cy="-9" r="5.5" fill="#17323a"/><circle cx="33" cy="-10" r="5.5" fill="#17323a"/><circle cx="-5" cy="-11" r="2" fill="#fff"/><circle cx="35" cy="-12" r="2" fill="#fff"/></g>
+  <path id="smile" d="M8 15Q13 21 18 14Q23 21 28 15" fill="none" stroke="#17323a" stroke-width="3" stroke-linecap="round"/>
+  <path id="yell" d="M8 14Q18 11 28 14Q27 29 18 29Q9 29 8 14Z" fill="#7c2f2b"/>
+  <g id="leap">
+    <path d="M-28 22L42 58" stroke="#6d442b" stroke-width="18" stroke-linecap="round"/>
+    <path d="M-118 38L-148 82" stroke="#6d442b" stroke-width="20" stroke-linecap="round"/>
+    <path d="M0-30C-60-38-116-14-146 22C-164 44-190 56-222 56C-190 78-150 76-122 62C-80 66-20 62 14 30Z" fill="#8a5a3c"/>
+    <path d="M10 30C-20 60-80 66-122 62C-84 50-50 42-24 18Z" fill="#c99a76"/>
+    <path d="M-100 48L-122 92" stroke="#8a5a3c" stroke-width="20" stroke-linecap="round"/>
+    <path d="M-14 26L56 34" stroke="#8a5a3c" stroke-width="18" stroke-linecap="round"/>
+    <use href="#head"/><use href="#eyes"/><use href="#yell"/>
+  </g>
+  <g id="swim">
+    <path d="M-176 34C-196 26-206 10-222 6C-218 24-206 36-196 40Z" fill="#6d442b"/>
+    <path d="M-10 34C-50-6-130-4-166 38Z" fill="#8a5a3c"/>
+    <path d="M-34 44C-36 20-24 8 0 8L34 44Z" fill="#8a5a3c"/>
+    <use href="#head"/><use href="#eyes"/><use href="#smile"/>
+    <path d="M-214 40Q-190 32-168 40T-120 40T-72 40T-24 40T24 40T64 38" fill="none" stroke="#eaf7f6" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g id="raft">
+    <path d="M-128-6C-128-18 128-18 128-6L120 22C80 34-80 34-120 22Z" fill="#b98a5e"/>
+    <path d="M-120 22C-80 34 80 34 120 22L124 8C80 20-80 20-124 8Z" fill="#8f6640"/>
+    <path d="M-62-14L-58 14M4-15V16M68-14L64 14" stroke="#8f6640" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g id="server">
+    <path d="M-44-14V2M44-14V2" stroke="#17323a" stroke-width="16" stroke-linecap="round"/>
+    <path d="M-66-184C-66-202-56-208-40-208H42C58-208 68-202 68-184V-30C68-14 58-8 42-8H-40C-56-8-66-14-66-30Z" fill="#ffb14e"/>
+    <path d="M42-208C58-208 68-202 68-184V-30C68-14 58-8 42-8H28C44-10 50-18 50-34V-184C50-200 48-206 42-208Z" fill="#e58f2c"/>
+    <path d="M-46-72H32M-46-42H32" stroke="#17323a" stroke-width="13" stroke-linecap="round"/>
+  </g>
+</defs>
+
+<g clip-path="url(#panel)">
+  <rect width="590" height="560" fill="#b9d3d8"/>
+  <path d="M0 260C90 190 190 220 280 250S480 200 590 240V400H0Z" fill="#94bbc3"/>
+  <path d="M0 335Q50 322 100 335T200 335T300 335T400 335T500 335T600 335V560H0Z" fill="#0f6e84"/>
+  <g transform="translate(425 362) rotate(24)"><use href="#raft"/>
+    <use href="#server"/>
+    <g fill="#fff" stroke="#17323a" stroke-width="4"><circle cx="-28" cy="-150" r="16"/><circle cx="22" cy="-150" r="16"/></g>
+    <circle cx="-32" cy="-148" r="6" fill="#17323a"/><circle cx="16" cy="-148" r="6" fill="#17323a"/>
+    <path d="M-48-180L-26-186M20-186L40-178" stroke="#17323a" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="-4" cy="-113" rx="11" ry="14" fill="#17323a"/>
+    <circle cx="28" cy="-72" r="5" fill="#ff5d4d"/><circle cx="28" cy="-42" r="5" fill="#ff5d4d"/>
+  </g>
+  <use href="#leap" transform="translate(388 88) rotate(16) scale(.76)"/>
+  <use href="#leap" transform="translate(342 186) rotate(2) scale(.84)"/>
+  <use href="#leap" transform="translate(292 288) rotate(-10) scale(.88)"/>
+  <use href="#leap" transform="translate(206 84) rotate(8) scale(.72)"/>
+  <use href="#leap" transform="translate(146 204) rotate(-6) scale(.78)"/>
+  <path d="M0 400Q40 386 80 400T160 400T240 400T320 396T400 404T480 396T600 396V560H0Z" fill="#0b5a6d"/>
+  <path d="M440 404C446 376 470 380 478 396C486 360 520 362 522 392C540 372 566 380 568 404Z" fill="#eaf7f6"/>
+  <g fill="#eaf7f6"><circle cx="562" cy="306" r="9"/><circle cx="536" cy="344" r="6"/><circle cx="60" cy="372" r="7"/><circle cx="92" cy="358" r="5"/><circle cx="572" cy="262" r="5"/></g>
+</g>
+
+<g transform="translate(610)"><g clip-path="url(#panel)">
+  <rect width="590" height="560" fill="#eaf7f6"/>
+  <circle cx="150" cy="150" r="66" fill="#ffe3b8"/>
+  <path d="M0 260C90 190 190 220 280 250S480 200 590 240V400H0Z" fill="#c3e2e0"/>
+  <path d="M0 315Q50 302 100 315T200 315T300 315T400 315T500 315T600 315V560H0Z" fill="#2f8b9e"/>
+  <use href="#swim" transform="translate(112 312) scale(.45)"/>
+  <path d="M0 384Q40 374 80 384T160 384T240 384T320 384T400 384T480 384T600 384V560H0Z" fill="#0f6e84"/>
+  <g transform="translate(425 362)"><use href="#raft"/>
+    <use href="#server" x="34"/>
+    <g transform="translate(34)">
+      <circle cx="-28" cy="-150" r="8" fill="#17323a"/><circle cx="22" cy="-150" r="8" fill="#17323a"/><circle cx="-31" cy="-153" r="3" fill="#fff"/><circle cx="19" cy="-153" r="3" fill="#fff"/>
+      <path d="M-22-124Q-4-102 14-124" fill="none" stroke="#17323a" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="28" cy="-72" r="5" fill="#8fe0a8"/><circle cx="28" cy="-42" r="5" fill="#8fe0a8"/>
+    </g>
+    <path d="M-86-14C-120-8-136-24-152-40C-150-8-124 8-84 4Z" fill="#6d442b"/>
+    <path d="M-100-100C-112-60-112-4-92 4H-50C-34-6-42-70-54-104Z" fill="#8a5a3c"/>
+    <path d="M-72-84C-86-50-84-14-72-4H-54C-42-16-48-60-58-88Z" fill="#c99a76"/>
+    <path d="M-88 4H-72M-60 4H-44" stroke="#6d442b" stroke-width="14" stroke-linecap="round"/>
+    <path d="M-66-78L-34-92" stroke="#8a5a3c" stroke-width="15" stroke-linecap="round"/>
+    <g transform="translate(-80 -120) scale(.84)"><use href="#head"/><use href="#eyes"/><use href="#smile"/></g>
+  </g>
+  <use href="#swim" transform="translate(210 418) scale(.8)"/>
+  <path d="M0 454Q40 444 80 454T160 454T240 454T320 454T400 454T480 454T600 454V560H0Z" fill="#0b5a6d"/>
+</g></g>
+
+<g font-family="Nunito, 'Trebuchet MS', 'Segoe UI', Arial, Helvetica, 'DejaVu Sans', sans-serif" font-size="44" font-weight="800" fill="#eaf7f6" text-anchor="middle">
+  <text x="295" y="520">All at once</text><text x="905" y="520">One by one</text>
+</g>
+</svg>
