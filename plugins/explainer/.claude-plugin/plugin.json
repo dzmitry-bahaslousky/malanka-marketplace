@@ -1,6 +1,6 @@
 {
   "name": "explainer",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Explain a sticking point in chat with plain words, a picture or an interactive scene. Use visual-explainer on command for a full offline page with diagrams and demos.",
   "author": {
     "name": "Dzmitry Bahaslouski",
