@@ -451,6 +451,19 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity"
+    },
+    {
+      "name": "site-clone",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/cth9191/site-clone.git",
+        "sha": "f01d396b64afa07870c6fc6757a35b92993791e2"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
     }
   ]
 }
