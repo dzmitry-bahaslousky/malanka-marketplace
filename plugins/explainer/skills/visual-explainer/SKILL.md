@@ -244,6 +244,7 @@ across; only then pick a form for it:
 | The thing to show | Build it as |
 |---|---|
 | The essence itself: the same thing behaving differently when its settings change, with and without X | **your own demo**, hand-written HTML/CSS/JS, one pure `model(settings)` function |
+| The situation: who is in trouble without X, what is different with it | **a picture** (section 7a) |
 | The parts of the whole and how they relate | a kit diagram without steps, or a part map where every part is one block |
 | A process, a path, a sequence, a state changing over time (rung 4) | **a kit diagram**, stepped (`.ve-steps`): you say which part lights at which step, the kit animates |
 | "Feel the parameter": drag or click something and see a result recomputed | your own demo |
@@ -289,6 +290,48 @@ setting, not a rebuild"), not the topic ("Configuration").
   list of what was simplified or not verified. Facts cite the documents they came from; public
   facts link official sources you actually opened. No link you could not open.
 - Demo numbers are labelled illustrative unless they come from the source.
+
+## 7a. Page: pictures
+
+Words in boxes are not a picture. Where the page tells of a situation, the reader should see it.
+The pictures come from the **`illustrate` skill** (plugin `illustrate`, a dependency of this one):
+load it (`illustrate:illustrate`) before the first picture and follow it for the idea, the scene and
+the drawing or generating.
+
+| Where | What |
+|---|---|
+| First screen, always | One scene of the purpose: the moment that goes wrong without X, or that goes right with it |
+| The model's section, if it uses a comparison (section 6) | One small scene of the comparison, honest to its limit |
+| A worked example with amounts or days | The example to scale, drawn as code; its numbers are the ones in the text |
+
+At most two scenes on a page: more of them compete with the explanation. A stepped diagram, a demo and
+the overview of the parts stay what they are; a scene never replaces them. The text-only test still
+holds: the page is complete without its pictures.
+
+What the page asks of a picture, beside what `illustrate` says:
+
+- **Give `illustrate` the page's place:** the palette and the background from section 8, the column
+  width, the language, "article for a general reader". So choose the palette before you draw.
+- **Keep the opening short.** At 390 px wide, aim to fit the title, the point, the scene and its caption
+  on the first screen. Cut repeated wording and extra space above the title before shrinking the picture.
+- **A scene has no words inside.** The words stand in the `<figcaption>` and beside the picture: an
+  `<img>` does not get the page's fonts, and a label shrinks to nothing on a phone. The main thing
+  must be recognisable at 358 px. A scene wider than 2:1 gets too small there.
+- **Embed a scene as a file** next to the source: `<figure><img src="scene.svg" alt="the idea in one
+  sentence"><figcaption>…</figcaption></figure>`. The build writes it into the page. A generated scene
+  is saved as JPEG or WebP, at most 1600 px wide.
+- **A worked example with numbers goes into the page as `<svg class="ve-svg">`,** drawn portrait
+  (section 8). Use `illustrate` for the scale and labels, even if the example is a stepped diagram.
+  The labels get the page's fonts and the check sees them.
+- **Look at every scene, in fast mode too,** before it goes into the page:
+  `node SKILL_DIR/scripts/picture.mjs scene.svg --bg "<page background>"`, and read the PNG it writes.
+  It shows the desktop and the phone width and needs only the browser of section 9a, so
+  `illustrate`'s own render package is not needed here.
+
+**`illustrate` is not there** (Codex does not install dependencies): build the page without scenes, as
+the table in section 6 says, and add one line to the report: the pictures are missing because the
+plugin `illustrate` is not installed, and how to add it (`codex plugin add
+illustrate@malanka-marketplace`). Do not install it yourself.
 
 ## 8. Page: look
 
@@ -393,7 +436,7 @@ node SKILL_DIR/scripts/build.mjs <name>.src.html --states <name>.states.json   #
 node SKILL_DIR/scripts/textonly.mjs <name>.html                              # text without figures, for self-test (a)
 ```
 
-The build inlines the kit, inlines the fonts as data URIs (only the alphabets the page uses), turns
+The build inlines the kit and the pictures, inlines the fonts as data URIs (only the alphabets the page uses), turns
 "Fig." into the page's word, lints, and writes `<name>.html` — **one self-contained file** that asks
 the network for nothing. It never opens a browser window. A source error writes nothing: fix it.
 
@@ -437,8 +480,8 @@ words (`dns-resolution.html`).
 Write the source → `build.mjs --fast` → fix every `✗` and lint line → reread the source once against
 the checklist in section 11, including both self-tests done by yourself on `<name>.text.md` →
 deliver. `--fast` builds and runs the **mechanical check only** (about 6 seconds, text output). It
-takes no screenshots and you look at none; there is no critique round and no fresh-eyes agent. Say
-in the report: *fast mode: checked by script, not looked at*.
+takes no screenshots of the page and you look at none (a scene is looked at on its own, section 7a); there is no critique round and no fresh-eyes agent. Say
+in the report: *fast mode: checked by script, page not looked at*.
 
 The mechanical check stays in fast mode for a measured reason: a trial page written blind and
 built without it shipped two diagram defects (overlapping arrow labels) that the check finds in
@@ -514,6 +557,8 @@ Craft:
 - [ ] Every term, abbreviation and proper name is explained at or before first use, diagram labels
       and table cells included. Make the list; do not judge by rereading.
 - [ ] No step where the reader asks "wait, why?".
+- [ ] The first screen has a scene, not words in boxes; every scene was looked at, has an `alt` and no words
+      inside (or `illustrate` is missing and the report says so).
 - [ ] At least two things to operate; at least one shows the essence.
 - [ ] Each step's caption says what changed and why; something visibly changes at every step.
 - [ ] Always alive (8a): every diagram and demo moves by itself from load; no click, hover or scroll
