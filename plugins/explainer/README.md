@@ -2,17 +2,20 @@
 
 Explains any thing — a concept, a rule, a tool, a process, a whole system — or a colleague's analysis of a task, simple in language and deep in content. The result is a short chat answer, or one self-contained offline HTML page with self-playing step-by-step diagrams and demos that opens on a phone and in Safari.
 
-## Skill
+## Skills
 
-One skill, `visual-explainer`. It runs **only when you call it**:
+**`explain`** picks up a question in the middle of a conversation. Ask why a cheaper policy
+can cost more after an accident. It walks through the difference using your numbers. If you
+need to see the difference, it can draw one picture. If the motion matters, it can build a
+short scene you control with a slider. You can also call `/explainer:explain` directly.
+
+**`visual-explainer`** runs only when you call it. Use it for a complete page:
 
 ```
 /explainer:visual-explainer <topic, file or pasted analysis> [fast|full]
 ```
 
-It never starts on its own and does not change how other answers look.
-
-## What it keeps to
+## What a full page keeps to
 
 - **Essence first:** why the thing exists → what it gives → all its parts → only then one mechanism, labelled "one case, not the essence of the whole".
 - **Completeness:** every part named on the page is shown, or marked as out of scope.
@@ -28,7 +31,7 @@ It never starts on its own and does not change how other answers look.
 
 **Motion comes from [animate](https://github.com/cth9191/animate).** When movement explains the idea, the page draws the scene frame by frame. A slider lets the reader stop and go back. The build embeds the renderer and a still for previews with scripts off. This uses the drawing kit directly. Exporting a standalone MP4 with animate requires FFmpeg.
 
-Claude Code installs both dependencies with explainer. Removing either prevents explainer from loading. In Codex install them separately with `codex plugin add illustrate@malanka-marketplace` and `codex plugin add animate@malanka-marketplace`. If one is missing, the page uses the regular diagrams and demos where needed and the report names the missing plugin.
+Claude Code installs both dependencies with explainer. Removing either prevents explainer from loading. If explainer reports a dependency as not installed after an automatic update, run `claude plugin update explainer@malanka-marketplace`: it adds what is missing. In Codex install them separately with `codex plugin add illustrate@malanka-marketplace` and `codex plugin add animate@malanka-marketplace`. If one is missing, the page uses the regular diagrams and demos where needed and the report names the missing plugin.
 
 ## Requirements
 

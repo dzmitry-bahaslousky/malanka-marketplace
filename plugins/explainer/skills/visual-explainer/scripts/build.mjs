@@ -145,10 +145,16 @@ if (!argv.includes("--no-fonts")) {
 
 // ── 3. lint (no browser) ────────────────────────────────────────────────────────────────────────────
 const lint = [];
+// A chat attachment shows one action. A full explanation still needs the entire ladder.
+const shortScene = /<html\b[^>]*\sdata-ve-scene(?:\s|>)/i.test(source)
+  && /<script data-ve-motion="[^"]+"><\/script>/.test(source)
+  && !/data-rung=/.test(source);
 const emoji = text.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu)?.filter((c) => !"✓✗✕✔".includes(c));
 if (emoji?.length) lint.push(`emoji used as icons (${[...new Set(emoji)].join(" ")}); draw SVG or use words`);
-const demos = (html.match(/\bdata-demo\b/g) ?? []).length, steppers = (html.match(/class="[^"]*\bve-steps\b/g) ?? []).length;
-if (demos + steppers < 2) lint.push(`only ${demos} demo(s) marked data-demo and ${steppers} stepper(s); the floor is two things the reader can play with, or say on the page why not`);
+const markup = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+const demos = (markup.match(/\bdata-demo\b/g) ?? []).length, steppers = (markup.match(/class="[^"]*\bve-steps\b/g) ?? []).length;
+if (shortScene && !demos) lint.push("a chat scene needs a data-demo container");
+if (!shortScene && demos + steppers < 2) lint.push(`only ${demos} demo(s) marked data-demo and ${steppers} stepper(s); the floor is two things the reader can play with, or say on the page why not`);
 if (!/class="[^"]*\bsources\b/.test(html)) lint.push('no <section class="sources">; name where the facts come from');
 if (!/<html\b[^>]*\blang=/i.test(source)) lint.push("no lang on <html>; set it to the page's language");
 if (/IntersectionObserver/.test(source) && /opacity:\s*0/.test(source)) lint.push("content may be hidden at opacity:0 until an IntersectionObserver fires; keep content visible by default");
@@ -162,7 +168,7 @@ if (outside.length) lint.push(`the page loads from the network: ${outside.slice(
   const want = ["why", "gives", "parts", "case"];
   const rungs = [...source.matchAll(/data-rung="([^"]+)"/g)].map((m) => ({ name: m[1], at: m.index }));
   const names = rungs.map((r) => r.name);
-  if (names.join() !== want.join()) lint.push(`ladder: expected sections data-rung="${want.join('", "')}" once each in this order, found [${names.join(", ") || "none"}]`);
+  if (!shortScene && names.join() !== want.join()) lint.push(`ladder: expected sections data-rung="${want.join('", "')}" once each in this order, found [${names.join(", ") || "none"}]`);
   const caseAt = rungs.find((r) => r.name === "case")?.at ?? -1;
   const stepAt = source.search(/class="[^"]*\bve-steps\b/);
   if (stepAt >= 0 && (caseAt < 0 || stepAt < caseAt)) lint.push("ladder: a stepped diagram stands before the case rung; mechanics come only after why / gives / parts");

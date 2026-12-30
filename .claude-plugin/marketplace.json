@@ -75,8 +75,8 @@
     {
       "name": "explainer",
       "source": "./plugins/explainer",
-      "description": "Visual explanations on command, as a chat answer or one offline HTML page with pictures, self-playing diagrams and interactive animations (phone and Safari)",
-      "version": "0.3.0",
+      "description": "Explain a sticking point in chat with plain words, a picture or an interactive scene. Use visual-explainer on command for a full offline page with diagrams and demos.",
+      "version": "0.4.0",
       "author": {
         "name": "Dzmitry Bahaslouski",
         "email": "dzmitry.bahaslouski.jcs@gmail.com"
