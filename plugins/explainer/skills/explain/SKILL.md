@@ -1,6 +1,6 @@
 ---
 name: explain
-description: Explain one idea in chat when the user asks what something means, why it works, or says they still don't understand, in any language. Use the current conversation, including a question about a line in a document, code or a previous answer. Choose plain text, one picture or a small interactive animation. For a full explainer page use visual-explainer. A request to fix, implement or investigate something belongs to that task.
+description: 'Use before answering whenever the user does not understand something, in any language: "I don''t get why...", "I still don''t understand", "what does this mean", "explain X", "why does it work like that". Load it even when the answer seems easy: it finds the step the reader lost and decides whether a few sentences, one picture or a short interactive animation shows it best. Covers a concept, a calculation, a line in a document or code, or a previous answer. Not for a request to fix, build or investigate something, even if it says "I don''t understand why", and not for a full explainer page (visual-explainer).'
 ---
 
 # Explain
