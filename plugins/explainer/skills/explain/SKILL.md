@@ -89,5 +89,5 @@ with scripts off and the file opens offline. Send the HTML and a short explanati
 ## When the reader asks for a full page
 
 Hand the question, the example and the part that was unclear to `explainer:visual-explainer`.
-If the host requires direct invocation, ask the reader to call that command. Keep working on
-the same example when they ask a follow-up. For a small question about a page, answer in chat.
+Load it yourself; the reader does not have to type a command. Keep working on the same example
+when they ask a follow-up. For a small question about a page, answer in chat.
