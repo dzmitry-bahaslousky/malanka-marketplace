@@ -7,7 +7,10 @@ Explains any thing — a concept, a rule, a tool, a process, a whole system — 
 **`explain`** picks up a question in the middle of a conversation. Ask why a cheaper policy
 can cost more after an accident. It walks through the difference using your numbers. If you
 need to see the difference, it can draw one picture. If the motion matters, it can build a
-short scene you control with a slider. You can also call `/explainer:explain` directly.
+short scene you control with a slider. It also loads when Claude presents
+something new, such as a plan, a tool or a plugin: the answer starts with what you get and what
+you do, walks through one ordinary use and only then names the parts. You can also call
+`/explainer:explain` directly.
 
 **`visual-explainer`** runs only when you call it. Use it for a complete page:
 

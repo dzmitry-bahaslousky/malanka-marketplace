@@ -1,12 +1,15 @@
 ---
 name: explain
-description: 'Use before answering whenever the user does not understand something, in any language: "I don''t get why...", "I still don''t understand", "what does this mean", "explain X", "why does it work like that". Load it even when the answer seems easy: it finds the step the reader lost and decides whether a few sentences, one picture or a short interactive animation shows it best. Covers a concept, a calculation, a line in a document or code, or a previous answer. Not for a request to fix, build or investigate something, even if it says "I don''t understand why", and not for a full explainer page (visual-explainer).'
+description: 'Use in two cases, in any language. (1) The user does not understand something: "I don''t get why...", "I still don''t understand", "what does this mean", "explain X", "why does it work like that". (2) Your answer will present something new to the user: you propose a plan, design, plugin or tool, compare tools to adopt, or tell how something you built works and what it consists of. Load it before writing that answer, even when it seems easy. It finds the step the reader lost, starts new things with what the reader gets, and decides whether a few sentences, one picture or a short interactive animation shows it best. Not for a request to fix, build or investigate something, even if it says "I don''t understand why", not for the cause of an error or a status report, and not for a full explainer page (visual-explainer).'
 ---
 
 # Explain
 
 Find the one step the reader couldn't follow. Give them that step in their language. A short
 question about a big subject still deserves a short answer.
+
+When nobody is stuck yet and you are the one presenting something new, start at "Present
+something new".
 
 ## Find the gap
 
@@ -25,6 +28,21 @@ Stop as soon as the reader can see why the answer follows. For a single sticking
 for one short paragraph, or a few lines of arithmetic. Use the case the reader gave you.
 Leave other years, edge cases and advice for a follow-up. If a table carries the calculation,
 give the conclusion once and stop.
+
+## Present something new
+
+For a plan, a design, a plugin, a tool or a draft the reader has not seen. Readers get lost here
+when the answer opens with the parts: they ask "what do I get, and what do I do with it?"
+
+1. Say what the reader will have in the end and what they do themselves, even if that is nothing.
+2. Walk through one ordinary use from start to finish, with real names and values: "You write
+   'show why two checks slow a payment, for a slide'. You get one PNG."
+3. Name the parts, each by what it does for the reader. Leave out parts that change nothing for
+   them. In a draft or a list written for somebody else, do the same for every line you show.
+4. Then what is not certain, and the decision you need.
+
+If the research or work behind the answer is not done, do it first: this is only the order in
+which you tell it.
 
 ## Pick the smallest useful form
 
