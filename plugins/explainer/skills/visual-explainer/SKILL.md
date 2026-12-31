@@ -1,7 +1,6 @@
 ---
 name: visual-explainer
-description: Explain any thing (a concept, a term, a rule, a tool, a process, a whole system or project, from any field) or a colleague's analysis of a task in simple words without losing depth - essence first (why it exists, what it gives, all its parts), then one mechanism as a labelled example. Makes a short structured chat answer, or one self-contained offline HTML page with self-playing step-by-step diagrams and demos that works on a phone and in Safari, in a fast or a full mode. Runs only when the user calls it with /explainer:visual-explainer; never starts on its own. Not for flashcards, slide decks, video or pptx.
-disable-model-invocation: true
+description: Explain any thing (a concept, a rule, a tool, a process, a whole system or project, from any field) or a colleague's analysis of a task on one self-contained offline HTML page - essence first, then one mechanism as a labelled example, with self-playing step-by-step diagrams and demos that work on a phone and in Safari, in a fast or a full mode. Use when the user directly asks for it, in any language, typed or spoken, with no command needed - names the visual explainer, asks for an explainer page or a visual explanation ("make an explainer page about X", "explain this visually", "run the visual explainer on this file"), agrees to your offer of a page, or types /explainer:visual-explainer. A page takes time, so never start it on your own initiative. Not for a plain "explain X" or "I don't get it" (that is explain), one picture (illustrate), flashcards, slide decks, video or pptx.
 argument-hint: "[topic, file or pasted analysis] [fast|full]"
 ---
 
@@ -20,8 +19,10 @@ build → screenshot → critique → fix loop) and the *diagram kit* of visual-
 diagrams you describe, the kit draws). `SKILL_DIR` below is the folder that holds this SKILL.md;
 run the scripts by their full path from there.
 
-The skill runs only when the user calls it (`/explainer:visual-explainer <topic>`); the text after the
-command is the topic, a file, or a pasted analysis, optionally with `fast` or `full`.
+The skill runs when the user asks for it, in plain words or with `/explainer:visual-explainer <topic>`.
+Take the topic, a file or a pasted analysis, and `fast` or `full` if given, from the request or the text
+after the command. "Explain this visually" with no topic means what the conversation is about. A request
+for a page or a visual explanation is a request for the page, not for the chat answer.
 
 Section 0 is the order of every explanation. Sections 1–4 apply to every explanation. Section 5 is
 the chat answer, 5a an analysis of a task. Sections 6–11 are the page (8a, always alive, is mandatory

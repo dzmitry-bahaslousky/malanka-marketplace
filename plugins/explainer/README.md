@@ -12,7 +12,9 @@ something new, such as a plan, a tool or a plugin: the answer starts with what y
 you do, walks through one ordinary use and only then names the parts. You can also call
 `/explainer:explain` directly.
 
-**`visual-explainer`** runs only when you call it. Use it for a complete page:
+**`visual-explainer`** makes a complete page. Ask for it in your own words, typed or spoken, in any
+language: "make an explainer page about DNS", "explain this visually". It never starts unless you ask.
+The command works too:
 
 ```
 /explainer:visual-explainer <topic, file or pasted analysis> [fast|full]
